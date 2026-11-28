@@ -125,6 +125,7 @@ namespace NaprawaPC.WindowsSwitcher
 
     internal class BackupResult
     {
+        public readonly XmlDocument Inventory = new XmlDocument();
         public string Folder;
         public string Manifest;
         public bool FileComplete;
@@ -1236,7 +1237,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.77";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.78";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1584,7 +1585,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.77";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.78";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2908,7 +2909,7 @@ namespace NaprawaPC.WindowsSwitcher
             restorePathBox=TextAt(src,18,46,690,27,"");
             ButtonAt(src,"Wskaż backup",720,42,195,delegate{
                 FolderBrowserDialog d=new FolderBrowserDialog();d.Description="Wskaż folder NaprawaPC_Backup zawierający Backup.xml.";
-                if(d.ShowDialog()==DialogResult.OK)restorePathBox.Text=d.SelectedPath;
+                if(d.ShowDialog()==DialogResult.OK) { restorePathBox.Text=d.SelectedPath; InspectRestore(false); }
             });
             Panel mode=Card(p,"Opcje przywracania plików",10,140,950,218);
             LabelAt(mode,"Tryb",18,47,80,24);
@@ -2920,6 +2921,8 @@ namespace NaprawaPC.WindowsSwitcher
                 if(td.ShowDialog()==DialogResult.OK)restoreTargetBox.Text=td.SelectedPath;
             });
             overwriteCheck=CheckAt(mode,"Nadpisuj istniejące pliki (domyślnie wyłączone)",18,88,400,false);
+            ButtonAt(mode,"Podgląd przywracania",18,120,202,delegate{InspectRestore(false);});
+            ButtonAt(mode,"Sprawdź kopię",231,120,190,delegate{InspectRestore(true);});
             restoreButton=ButtonAt(mode,"PRZYWRÓĆ PLIKI",450,120,240,delegate{StartRestore();});
             LabelAt(mode,"Domyślnie istniejące pliki są pomijane. Nic nie jest usuwane.",18,173,900,32);
             Panel image=Card(p,"Przywracanie pełnego obrazu systemu",10,375,950,170);
@@ -3773,7 +3776,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX163" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX165" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
@@ -4400,6 +4403,7 @@ namespace NaprawaPC.WindowsSwitcher
         {
             BackupJob job=(BackupJob)e.Argument;
             BackupResult result=new BackupResult();result.Folder=job.Destination;result.Manifest=Path.Combine(job.Destination,"Backup.xml");result.ImageTarget=job.TargetDrive;
+            result.Inventory.AppendChild(result.Inventory.CreateElement("Files"));
             List<string> errors=new List<string>();List<BackupRoot> copiedRoots=new List<BackupRoot>();
             Directory.CreateDirectory(job.Destination);
             BackgroundWorker bw=(BackgroundWorker)sender;
@@ -4408,7 +4412,7 @@ namespace NaprawaPC.WindowsSwitcher
                 BackupRoot src=job.Roots[i];
                 string target=Path.Combine(job.Destination,src.Relative);
                 try {
-                    int before=count;CopyDirectory(src.Source,target,job.Verify,ref count,errors,bw);
+                    CopyDirectory(src.Source,target,job.Verify,ref count,errors,bw,result);
                     BackupRoot map=new BackupRoot();map.Source=src.Source;map.Relative=src.Relative;copiedRoots.Add(map);
                     bw.ReportProgress(0,"Skopiowano folder: "+src.Source);
                 } catch(Exception ex){filesOk=false;errors.Add(src.Source+": "+ex.Message);}
@@ -4422,7 +4426,7 @@ namespace NaprawaPC.WindowsSwitcher
             e.Result=result;
         }
 
-        private void CopyDirectory(string source,string dest,bool verify,ref int copied,List<string> errors,BackgroundWorker bw)
+        private void CopyDirectory(string source,string dest,bool verify,ref int copied,List<string> errors,BackgroundWorker bw,BackupResult result)
         {
             Directory.CreateDirectory(dest);
             string[] files;
@@ -4433,10 +4437,15 @@ namespace NaprawaPC.WindowsSwitcher
                     File.Copy(file,target,true);
                     FileInfo fi=new FileInfo(file);File.SetLastWriteTimeUtc(target,fi.LastWriteTimeUtc);
                     try{File.SetCreationTimeUtc(target,fi.CreationTimeUtc);File.SetAttributes(target,fi.Attributes & ~(FileAttributes.Directory|FileAttributes.ReparsePoint));}catch{}
+                    XmlElement entry = result.Inventory.CreateElement("File");
+                    entry.SetAttribute("Path",Path.GetFullPath(target).Substring(Path.GetFullPath(result.Folder).TrimEnd(Path.DirectorySeparatorChar).Length + 1));
+                    entry.SetAttribute("Size",new FileInfo(target).Length.ToString(CultureInfo.InvariantCulture));
                     if(verify) {
                         string h1=HashFile(file);string h2=HashFile(target);
                         if(!String.Equals(h1,h2,StringComparison.OrdinalIgnoreCase))throw new IOException("SHA-256 nie jest zgodny: "+file);
+                        entry.SetAttribute("SHA256",h2);
                     }
+                    result.Inventory.DocumentElement.AppendChild(entry);
                     copied++;
                     if(copied%25==0)bw.ReportProgress(0,"Zweryfikowano plików: "+copied);
                 } catch(Exception ex){errors.Add(file+": "+ex.Message);}
@@ -4447,12 +4456,12 @@ namespace NaprawaPC.WindowsSwitcher
                 try {
                     DirectoryInfo di=new DirectoryInfo(dir);
                     if((di.Attributes & FileAttributes.ReparsePoint)==FileAttributes.ReparsePoint)continue;
-                    CopyDirectory(dir,Path.Combine(dest,di.Name),verify,ref copied,errors,bw);
+                    CopyDirectory(dir,Path.Combine(dest,di.Name),verify,ref copied,errors,bw,result);
                 } catch(Exception ex){errors.Add(dir+": "+ex.Message);}
             }
         }
 
-        private string HashFile(string path)
+        private static string HashFile(string path)
         {
             using(FileStream fs=File.OpenRead(path))
             using(SHA256 sha=SHA256.Create()) {
@@ -4570,6 +4579,7 @@ namespace NaprawaPC.WindowsSwitcher
             foreach(BackupRoot x in roots) {
                 XmlElement n=d.CreateElement("Root");n.SetAttribute("Source",x.Source);n.SetAttribute("Relative",x.Relative);list.AppendChild(n);
             }
+            root.AppendChild(d.ImportNode(r.Inventory.DocumentElement,true));
             XmlElement errs=d.CreateElement("Errors");root.AppendChild(errs);
             foreach(string err in errors) {XmlElement n=d.CreateElement("Error");n.InnerText=err;errs.AppendChild(n);}
             SaveXmlSafely(d,r.Manifest,5);
@@ -4598,6 +4608,183 @@ namespace NaprawaPC.WindowsSwitcher
             if(backupStateLabel!=null)backupStateLabel.Text=s;
         }
 
+        private static string RestoreDestination(XmlNode node, RestoreJob job)
+        {
+            string original = node.Attributes["Source"].Value;
+            if (job.Original) return original;
+            if (String.IsNullOrWhiteSpace(job.Target) || !Path.IsPathRooted(job.Target))
+                throw new IOException("Wybierz pełną ścieżkę folderu docelowego.");
+            return Path.Combine(job.Target, Path.GetFileName(original));
+        }
+
+        private static string RestoreSource(string folder, XmlNode node)
+        {
+            string prefix = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string path = Path.GetFullPath(Path.Combine(prefix, node.Attributes["Relative"].Value));
+            if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Folder plików wskazany w manifeście leży poza kopią.");
+            return path;
+        }
+
+        private sealed class RestoreInspection
+        {
+            public int Found, NewFiles, Skipped, Compared;
+            public readonly List<string> Replacements = new List<string>();
+            public readonly List<string> Problems = new List<string>();
+            public readonly List<string> Targets = new List<string>();
+            public readonly Dictionary<string,long> Required = new Dictionary<string,long>(StringComparer.OrdinalIgnoreCase);
+            public readonly Dictionary<string,XmlElement> Expected = new Dictionary<string,XmlElement>(StringComparer.OrdinalIgnoreCase);
+            public readonly HashSet<string> Planned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            public string Summary;
+        }
+
+        private void InspectRestore(bool verify)
+        {
+            if (isBusy) return;
+            string manifest = Path.Combine(restorePathBox.Text.Trim(), "Backup.xml");
+            if (!File.Exists(manifest)) { MessageBox.Show("Wskaż folder zawierający Backup.xml."); return; }
+            RestoreJob job = new RestoreJob();
+            job.Manifest = Path.GetFullPath(manifest);
+            job.Original = restoreModeBox.SelectedIndex == 0;
+            job.Target = restoreTargetBox.Text;
+            job.Overwrite = overwriteCheck.Checked;
+            BackgroundWorker scan = new BackgroundWorker();
+            scan.DoWork += delegate(object sender, DoWorkEventArgs args) { args.Result = InspectBackupFiles(job, verify); };
+            scan.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args) {
+                SetBusy(false, "");
+                scan.Dispose();
+                if (args.Error != null) { MessageBox.Show(args.Error.Message, "Odczyt kopii"); return; }
+                RestoreInspection result = (RestoreInspection)args.Result;
+                using (Form dialog = new Form()) {
+                    dialog.Text = verify ? "Wynik sprawdzania kopii" : "Podgląd przywracania";
+                    dialog.StartPosition = FormStartPosition.CenterParent;
+                    dialog.Size = new Size(760,480);
+                    TabControl tabs = new TabControl(); tabs.Dock = DockStyle.Fill; dialog.Controls.Add(tabs);
+                    AddInspectionTab(tabs,"Podsumowanie",result.Summary);
+                    if (!verify) AddInspectionTab(tabs,"Do nadpisania (" + result.Replacements.Count + ")",String.Join(Environment.NewLine,result.Replacements.ToArray()));
+                    if (result.Problems.Count > 0) AddInspectionTab(tabs,"Problemy (" + result.Problems.Count + ")",String.Join(Environment.NewLine,result.Problems.ToArray()));
+                    dialog.ShowDialog(this);
+                }
+            };
+            SetBusy(true, verify ? "Sprawdzanie kopii…" : "Obliczanie podglądu…");
+            scan.RunWorkerAsync();
+        }
+
+        private static void AddInspectionTab(TabControl tabs, string title, string text)
+        {
+            TabPage tab = new TabPage(title);
+            TextBox view = new TextBox(); view.Multiline = true; view.ReadOnly = true;
+            view.ScrollBars = ScrollBars.Both; view.WordWrap = false; view.Dock = DockStyle.Fill;
+            view.Text = text; tab.Controls.Add(view); tabs.TabPages.Add(tab);
+        }
+
+        private static RestoreInspection InspectBackupFiles(RestoreJob job, bool verify)
+        {
+            RestoreInspection r = new RestoreInspection();
+            string folder = Path.GetDirectoryName(job.Manifest);
+            XmlDocument doc = new XmlDocument(); doc.XmlResolver = null; doc.Load(job.Manifest);
+            XmlNodeList roots = doc.SelectNodes("/NaprawaPCBackup/Roots/Root");
+            if (roots.Count == 0) throw new IOException("Manifest nie zawiera folderów plików.");
+            bool indexed = doc.SelectSingleNode("/NaprawaPCBackup/Files") != null;
+            if (verify && indexed)
+                foreach (XmlElement entry in doc.SelectNodes("/NaprawaPCBackup/Files/File"))
+                    r.Expected.Add(entry.GetAttribute("Path"),entry);
+            string sidecar = Path.Combine(folder,"NaprawaPC_SHA256_INDEX.txt");
+            if (verify && File.Exists(sidecar)) {
+                foreach (string line in File.ReadLines(sidecar)) {
+                    if (String.IsNullOrWhiteSpace(line)) continue;
+                    int split = line.IndexOf(" *",StringComparison.Ordinal);
+                    if (split != 64 || !Regex.IsMatch(line.Substring(0,64),"^[a-fA-F0-9]{64}$")) {
+                        r.Problems.Add("Nieprawidłowy wpis indeksu SHA-256."); continue;
+                    }
+                    string path = line.Substring(split + 2);
+                    foreach (XmlNode root in roots) {
+                        string prefix = root.Attributes["Relative"].Value.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                        if (!path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)) continue;
+                        XmlElement item;
+                        if (!r.Expected.TryGetValue(path,out item)) {
+                            item = doc.CreateElement("File"); r.Expected.Add(path,item);
+                        }
+                        item.SetAttribute("IndexSHA256",line.Substring(0,64)); break;
+                    }
+                }
+            }
+            if (String.Equals(doc.DocumentElement.GetAttribute("FileBackupComplete"),"false",StringComparison.OrdinalIgnoreCase))
+                r.Problems.Add("Tworzenie kopii plików zakończyło się błędami.");
+            foreach (XmlNode root in roots) {
+                try {
+                    string src = RestoreSource(folder,root);
+                    string dst = verify ? "" : RestoreDestination(root,job);
+                    if (!verify && !r.Targets.Contains(dst)) r.Targets.Add(dst);
+                    InspectRestoreTree(src,dst,folder,job.Overwrite,verify,indexed,r);
+                } catch (Exception ex) { r.Problems.Add(ex.Message); }
+            }
+            foreach (string missing in r.Expected.Keys) r.Problems.Add("Brak pliku lub dostępu: " + missing);
+            int count;
+            if (Int32.TryParse(doc.DocumentElement.GetAttribute("FilesCopied"),out count) && count != r.Found)
+                r.Problems.Add("Liczba plików w manifeście: " + count + ", znaleziono: " + r.Found);
+            StringBuilder summary = new StringBuilder();
+            summary.AppendLine("Kopia: " + folder);
+            if (verify) {
+                summary.AppendLine("Znalezione pliki: " + r.Found);
+                summary.AppendLine("Pliki porównane z zapisaną sumą SHA-256: " + r.Compared);
+                if (!indexed) summary.AppendLine("Starsza kopia: sprawdzono możliwość odczytu. Manifest nie zawiera spisu plików ani sum kontrolnych.");
+            } else {
+                summary.AppendLine("Foldery docelowe: " + String.Join(", ",r.Targets.ToArray()));
+                summary.AppendLine("Do skopiowania: " + (r.NewFiles + r.Replacements.Count) + "  |  w tym do nadpisania: " + r.Replacements.Count + "  |  pominięte: " + r.Skipped);
+                foreach (KeyValuePair<string,long> volume in r.Required) {
+                    string free;
+                    try { free = new DriveInfo(volume.Key).AvailableFreeSpace.ToString("N0") + " B"; }
+                    catch { free = "brak odczytu"; }
+                    summary.AppendLine(volume.Key + "  •  dane do zapisu: " + volume.Value.ToString("N0") + " B  •  dostępne: " + free);
+                }
+            }
+            summary.AppendLine("Liczba problemów: " + r.Problems.Count);
+            r.Summary = summary.ToString(); return r;
+        }
+
+        private static void InspectRestoreTree(string src,string dst,string folder,bool overwrite,bool verify,bool indexed,RestoreInspection r)
+        {
+            foreach (string file in Directory.GetFiles(src)) {
+                try {
+                    r.Found++;
+                    FileInfo info = new FileInfo(file);
+                    if (verify) {
+                        string rel = file.Substring(folder.TrimEnd(Path.DirectorySeparatorChar).Length + 1);
+                        XmlElement entry;
+                        bool known = r.Expected.TryGetValue(rel,out entry);
+                        if (known) r.Expected.Remove(rel);
+                        else if (indexed) r.Problems.Add("Plik spoza spisu: " + rel);
+                        string digest = HashFile(file);
+                        if (known) {
+                            if (entry.HasAttribute("Size") && entry.GetAttribute("Size") != info.Length.ToString(CultureInfo.InvariantCulture)) r.Problems.Add("Inny rozmiar: " + rel);
+                            string expected = entry.GetAttribute("SHA256");
+                            string external = entry.GetAttribute("IndexSHA256");
+                            if (expected.Length > 0 || external.Length > 0) {
+                                r.Compared++;
+                                if ((expected.Length > 0 && !String.Equals(digest,expected,StringComparison.OrdinalIgnoreCase)) || (external.Length > 0 && !String.Equals(digest,external,StringComparison.OrdinalIgnoreCase))) r.Problems.Add("Niezgodna suma SHA-256: " + rel);
+                            }
+                        }
+                    } else {
+                        string target = Path.Combine(dst,info.Name);
+                        string volume = Path.GetPathRoot(Path.GetFullPath(target));
+                        if (!r.Required.ContainsKey(volume)) r.Required.Add(volume,0);
+                        if (Directory.Exists(target)) { r.Problems.Add("Folder zamiast pliku: " + target); continue; }
+                        bool exists = File.Exists(target) || r.Planned.Contains(target);
+                        if (exists && !overwrite) { r.Skipped++; continue; }
+                        if (exists) r.Replacements.Add(target); else r.NewFiles++;
+                        r.Planned.Add(target); r.Required[volume] += info.Length;
+                    }
+                } catch (Exception ex) { r.Problems.Add(file + ": " + ex.Message); }
+            }
+            foreach (string dir in Directory.GetDirectories(src)) {
+                try {
+                    if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) continue;
+                    InspectRestoreTree(dir,verify ? "" : Path.Combine(dst,Path.GetFileName(dir)),folder,overwrite,verify,indexed,r);
+                } catch (Exception ex) { r.Problems.Add(dir + ": " + ex.Message); }
+            }
+        }
+
         private void StartRestore()
         {
             if(isBusy)return;
@@ -4620,10 +4807,11 @@ namespace NaprawaPC.WindowsSwitcher
             XmlNodeList nodes=d.SelectNodes("/NaprawaPCBackup/Roots/Root");
             int copied=0,errors=0;List<string> problems=new List<string>();
             foreach(XmlNode n in nodes) {
-                string source=n.Attributes["Source"].Value;
-                string rel=n.Attributes["Relative"].Value;
-                string from=Path.Combine(backupFolder,rel);
-                string to=job.Original?source:Path.Combine(job.Target,Path.GetFileName(source));
+                string from=RestoreSource(backupFolder,n);
+                string to=RestoreDestination(n,job);
+                string fromPrefix=Path.GetFullPath(from).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
+                string toPrefix=Path.GetFullPath(to).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
+                if(toPrefix.StartsWith(fromPrefix,StringComparison.OrdinalIgnoreCase)) throw new IOException("Folder docelowy znajduje się w źródle kopii.");
                 try {CopyRestoreTree(from,to,job.Overwrite,ref copied,problems,bw);}
                 catch(Exception ex){errors++;problems.Add(from+": "+ex.Message);}
             }

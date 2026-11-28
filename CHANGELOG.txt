@@ -1,4 +1,6 @@
-﻿FIX164 - automatyczne otwarcie strony po publicznej weryfikacji.
+﻿FIX165 / 1.0.0.78 - Podglad przywracania, lista nadpisan, miejsce na dyskach, sprawdzanie plikow i sum zapisanych w nowych kopiach.
+
+FIX164 - automatyczne otwarcie strony po publicznej weryfikacji.
 
 FIX163 / 1.0.0.77 - dodatkowe miejsce na opis przywracania plikow i odstep przed karta obrazu systemu.
 
