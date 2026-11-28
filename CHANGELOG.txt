@@ -1,4 +1,6 @@
-﻿FIX162 - identyfikacja pakietu przy starcie, test listy 50 plikow przed budowaniem i diagnostyka blokady publikacji.
+﻿FIX163 / 1.0.0.77 - dodatkowe miejsce na opis przywracania plikow i odstep przed karta obrazu systemu.
+
+FIX162 - identyfikacja pakietu przy starcie, test listy 50 plikow przed budowaniem i diagnostyka blokady publikacji.
 
 FIX161 - ponowne wykorzystanie kompletnego wydania przy zmianach w trzech skryptach sterujacych. Odczyt VERSION.txt z BOM/LF/CRLF i sprawdzenie kompilatora XP przed weryfikacja plikow.
 

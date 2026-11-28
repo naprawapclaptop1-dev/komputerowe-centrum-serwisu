@@ -1236,7 +1236,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.76";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.77";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1584,7 +1584,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.76";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.77";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2910,7 +2910,7 @@ namespace NaprawaPC.WindowsSwitcher
                 FolderBrowserDialog d=new FolderBrowserDialog();d.Description="Wskaż folder NaprawaPC_Backup zawierający Backup.xml.";
                 if(d.ShowDialog()==DialogResult.OK)restorePathBox.Text=d.SelectedPath;
             });
-            Panel mode=Card(p,"Opcje przywracania plików",10,140,950,190);
+            Panel mode=Card(p,"Opcje przywracania plików",10,140,950,218);
             LabelAt(mode,"Tryb",18,47,80,24);
             restoreModeBox=ComboAt(mode,new string[]{"Oryginalne lokalizacje (scalanie)","Wybrany folder (bezpieczny podgląd)"},100,43,330);
             LabelAt(mode,"Folder do podglądu",450,47,240,24);
@@ -2921,8 +2921,8 @@ namespace NaprawaPC.WindowsSwitcher
             });
             overwriteCheck=CheckAt(mode,"Nadpisuj istniejące pliki (domyślnie wyłączone)",18,88,400,false);
             restoreButton=ButtonAt(mode,"PRZYWRÓĆ PLIKI",450,120,240,delegate{StartRestore();});
-            LabelAt(mode,"Domyślnie istniejące pliki są pomijane. Nic nie jest usuwane.",18,155,850,22);
-            Panel image=Card(p,"Przywracanie pełnego obrazu systemu",10,310,950,170);
+            LabelAt(mode,"Domyślnie istniejące pliki są pomijane. Nic nie jest usuwane.",18,173,900,32);
+            Panel image=Card(p,"Przywracanie pełnego obrazu systemu",10,375,950,170);
             LabelAt(image,"Pełnego obrazu systemu nie można bezpiecznie odtworzyć z działającego Windows. Uruchom komputer z nośnika odzyskiwania Windows, wybierz Napraw komputer → Rozwiąż problemy → Odzyskiwanie obrazu systemu (nazwa zależy od wersji).",18,48,900,62);
             ButtonAt(image,"Instrukcja odzyskiwania obrazu",18,118,260,delegate{ShowImageRestoreGuide();});
             ButtonAt(image,"Otwórz folder backupów",292,118,220,delegate{OpenDataFolder();});
@@ -3773,7 +3773,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX141" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX163" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

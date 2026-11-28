@@ -13,10 +13,19 @@ Add-Check ($refreshDecl.Count -eq 1) 'Exactly one table refresh loader declarati
 Add-Check ($badDocDecl.Count -eq 0) 'No conflicting XML-returning method with refresh method name'
 Add-Check ($mod.Contains('XmlDocument d=LoadServiceProAppointmentsDocument();')) 'XML consumers call the document loader'
 Add-Check ($mod.Contains('ButtonAt(form,"ODŚWIEŻ"') -and $mod.Contains('LoadServiceProAppointments();')) 'Refresh UI still calls the table refresh method'
-Add-Check (($version -match '(?m)^1\.0\.0\.76\s*$') -and (([IO.File]::ReadAllLines((Join-Path $root 'VERSION.txt'))[1]).Trim() -eq 'FIX141')) 'VERSION.txt identifies immutable FIX141 release'
-Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.76")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.76")') -and $assembly.Contains('AssemblyInformationalVersion("FIX141")')) 'Assembly metadata matches FIX141 release'
+Add-Check (($version -match '(?m)^1\.0\.0\.77\s*$') -and (([IO.File]::ReadAllLines((Join-Path $root 'VERSION.txt'))[1]).Trim() -eq 'FIX163')) 'VERSION.txt identifies immutable FIX163 release'
+Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.77")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.77")') -and $assembly.Contains('AssemblyInformationalVersion("FIX163")')) 'Assembly metadata matches FIX163 release'
+$form = [IO.File]::ReadAllText((Join-Path $root 'WindowsVersionSwitcherPRO.cs'))
+$restore = [regex]::Match($form,'(?s)private void BuildRestore\(\)(.*?)private void BuildTools').Groups[1].Value
+$mode = [regex]::Match($restore,'Panel mode=Card\(p,"[^"]+",10,(\d+),950,(\d+)\)')
+$image = [regex]::Match($restore,'Panel image=Card\(p,"[^"]+",10,(\d+),950,')
+$button = [regex]::Match($restore,'restoreButton=ButtonAt\(mode,"[^"]+",450,(\d+),240,')
+$height = [regex]::Match($form,'return ButtonAt\(p,text,x,y,w,(\d+),click\)')
+$note = [regex]::Match($restore,'LabelAt\(mode,"Domyślnie[^"]+",18,(\d+),900,(\d+)\)')
+Add-Check ($mode.Success -and $image.Success -and ([int]$image.Groups[1].Value - [int]$mode.Groups[1].Value - [int]$mode.Groups[2].Value -ge 12)) 'FIX163: separate restore cards'
+Add-Check ($button.Success -and $height.Success -and $note.Success -and ([int]$note.Groups[1].Value - [int]$button.Groups[1].Value - [int]$height.Groups[1].Value -ge 8) -and ([int]$mode.Groups[2].Value - [int]$note.Groups[1].Value - [int]$note.Groups[2].Value -ge 8)) 'FIX163: restore action and description fit inside the card'
 $failed = @($checks | Where-Object { -not $_.Passed })
 foreach ($check in $checks) { if ($check.Passed) { Write-Host ('[PASS] ' + $check.Name) } else { Write-Host ('[FAIL] ' + $check.Name) } }
-if ($failed.Count) { Write-Host ('[FAIL] FIX141 calendar compile guard: ' + (($failed | ForEach-Object { $_.Name }) -join '; ')); exit 1 }
-Write-Host ('[PASS] FIX141 calendar compile guard: {0}/{0}' -f $checks.Count)
+if ($failed.Count) { Write-Host ('[FAIL] FIX163 calendar compile guard: ' + (($failed | ForEach-Object { $_.Name }) -join '; ')); exit 1 }
+Write-Host ('[PASS] FIX163 calendar compile guard: {0}/{0}' -f $checks.Count)
 exit 0
