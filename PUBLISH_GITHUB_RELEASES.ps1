@@ -272,6 +272,11 @@ try {
       Write-Host ("[INFO] GitHub Compare: status={0}; ahead={1}; behind={2}; changedFiles={3}; tagIsAncestor={4}" -f $compare.status,$compare.ahead_by,$compare.behind_by,$changedPaths.Count,$tagIsAncestor)
       $safeReuse=Test-KcsReleaseIndependentChangeSet -Status ([string]$compare.status) -ChangedPaths $changedPaths -ReportedPathCount $changedPaths.Count -AssetsComplete $true -TagIsAncestor ([bool]$tagIsAncestor)
       if(-not $safeReuse){
+        foreach($path in $changedPaths){
+          if(-not (Test-KcsReleaseIndependentChangeSet -Status 'ahead' -ChangedPaths @($path) -ReportedPathCount 1 -AssetsComplete $true -TagIsAncestor $true)){
+            Write-Host ("[BLOKADA] Plik spoza reguly ponownego uzycia wydania: " + $path)
+          }
+        }
         $changedSummary=if($changedPaths.Count){$changedPaths -join ', '}else{'brak pełnej listy zmian'}
         throw ("Publiczne wydanie $Tag ma już własne assety i nie może być nadpisane. Zmiany od tagu zawierają pliki aplikacji/instalatora albo nie dają się bezpiecznie sklasyfikować. Nie zmieniam wersji produktu automatycznie. Zmiany: $changedSummary")
       }

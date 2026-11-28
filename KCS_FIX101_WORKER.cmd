@@ -23,6 +23,8 @@ if exist "%STATUS%" del /q "%STATUS%" >nul 2>&1
 if exist "%ROOT%PUBLICATION_VERIFICATION.status" del /q "%ROOT%PUBLICATION_VERIFICATION.status" >nul 2>&1
 echo ============================================================
 echo KOMPUTEROWE CENTRUM SERWISU - FIX141
+echo Pakiet narzedzi FIX162 - produkt FIX141
+>>"%LOG%" echo Pakiet narzedzi FIX162
 echo AUTOMATYCZNA BUDOWA + PUBLIKACJA + INSTALACJA
 echo ============================================================
 echo Repozytorium: %GHREPO%

@@ -16,32 +16,17 @@ if exist "%LOGDIR%\XP_INSTALLER.status" del /q "%LOGDIR%\XP_INSTALLER.status" >n
 if not exist "%DIST%\installers" mkdir "%DIST%\installers"
 rem Read the active immutable product identity; never pin an old version/FIX in this optional stage.
 if not exist "%~dp0VERSION.txt" goto :identity_fail
-set /p PRODUCT_VERSION=<"%~dp0VERSION.txt"
-for /f "usebackq skip=1 tokens=1" %%F in ("%~dp0VERSION.txt") do if not defined PRODUCT_FIX set "PRODUCT_FIX=%%F"
+for /f "tokens=1,2" %%V in ('powershell.exe -NoProfile -NonInteractive -Command "$v = @(Get-Content -LiteralPath VERSION.txt -Encoding UTF8 -ErrorAction Stop); if ($v.Count -ge 2 -and $v[0].Trim() -match '^[0-9]+(?:\.[0-9]+){3}$' -and $v[1].Trim() -cmatch '^FIX[0-9]{3}$') { $v[0].Trim() + ' ' + $v[1].Trim() }"') do (
+  set "PRODUCT_VERSION=%%V"
+  set "PRODUCT_FIX=%%W"
+)
 if not defined PRODUCT_VERSION goto :identity_fail
 if not defined PRODUCT_FIX goto :identity_fail
-echo(%PRODUCT_VERSION%| findstr /r /x "[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*" >nul
-if errorlevel 1 goto :identity_fail
-echo(%PRODUCT_FIX%| findstr /r /x "FIX[0-9][0-9][0-9]" >nul
-if errorlevel 1 goto :identity_fail
 set "FINAL=%DIST%\installers\KomputeroweCentrumSerwisu_%PRODUCT_FIX%_INSTALATOR_XP.exe"
 >"%LOG%" echo KOMPUTEROWE CENTRUM SERWISU %PRODUCT_FIX% - OPTIONAL WINDOWS XP SETUP
 >>"%LOG%" echo Date: %DATE% %TIME%
 
 rem XP installer is optional; it still requires a fresh payload matching VERSION.txt.
-set "PAYLOAD_OK=0"
-if exist "%PAYLOAD%" if exist "%STAMP%" (
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0VERIFY_PAYLOAD.ps1" -ExePath "%PAYLOAD%" -ExpectedVersion "%PRODUCT_VERSION%" -ExpectedFix "%PRODUCT_FIX%" -StampPath "%STAMP%" -SourceRoot "%~dp0." -CheckStamp >>"%LOG%" 2>&1
-  if not errorlevel 1 set "PAYLOAD_OK=1"
-)
-if "%PAYLOAD_OK%"=="0" (
-  >>"%LOG%" echo [INFO] No current verified %PRODUCT_FIX% payload. Rebuilding Portable first.
-  call "%~dp0BUILD_PORTABLE.cmd" /nopause >>"%LOG%" 2>&1
-  if errorlevel 1 goto :optional_fail
-)
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0VERIFY_PAYLOAD.ps1" -ExePath "%PAYLOAD%" -ExpectedVersion "%PRODUCT_VERSION%" -ExpectedFix "%PRODUCT_FIX%" -StampPath "%STAMP%" -SourceRoot "%~dp0." -CheckStamp >>"%LOG%" 2>&1
-if errorlevel 1 goto :optional_fail
-for %%F in (SETUP_LEGACY_XP.iss NaprawaPC.ico InstallerWizard.bmp InstallerSmall.bmp CentrumMigracjiHero.png) do if not exist "%~dp0%%F" (>>"%LOG%" echo [FAIL] Missing installer asset %%F.& goto :optional_fail)
 if defined INNO5_ISCC if exist "%INNO5_ISCC%" set "ISCC5=%INNO5_ISCC%"
 if not defined ISCC5 if exist "%ProgramFiles(x86)%\Inno Setup 5\ISCC.exe" set "ISCC5=%ProgramFiles(x86)%\Inno Setup 5\ISCC.exe"
 if not defined ISCC5 if exist "%ProgramFiles%\Inno Setup 5\ISCC.exe" set "ISCC5=%ProgramFiles%\Inno Setup 5\ISCC.exe"
@@ -54,6 +39,17 @@ if not defined ISCC5 (
   popd
   exit /b 0
 )
+if not exist "%PAYLOAD%" goto :rebuild_portable
+if not exist "%STAMP%" goto :rebuild_portable
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0VERIFY_PAYLOAD.ps1" -ExePath "%PAYLOAD%" -ExpectedVersion "%PRODUCT_VERSION%" -ExpectedFix "%PRODUCT_FIX%" -StampPath "%STAMP%" -SourceRoot "%~dp0." -CheckStamp >>"%LOG%" 2>&1
+if not errorlevel 1 goto :payload_ready
+:rebuild_portable
+call "%~dp0BUILD_PORTABLE.cmd" /nopause >>"%LOG%" 2>&1
+if errorlevel 1 goto :optional_fail
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0VERIFY_PAYLOAD.ps1" -ExePath "%PAYLOAD%" -ExpectedVersion "%PRODUCT_VERSION%" -ExpectedFix "%PRODUCT_FIX%" -StampPath "%STAMP%" -SourceRoot "%~dp0." -CheckStamp >>"%LOG%" 2>&1
+if errorlevel 1 goto :optional_fail
+:payload_ready
+for %%F in (SETUP_LEGACY_XP.iss NaprawaPC.ico InstallerWizard.bmp InstallerSmall.bmp CentrumMigracjiHero.png) do if not exist "%~dp0%%F" (>>"%LOG%" echo [FAIL] Missing installer asset %%F.& goto :optional_fail)
 set "TEMP_OUT=%DIST%\build-temp\xp"
 if not exist "%TEMP_OUT%" mkdir "%TEMP_OUT%"
 if exist "%TEMP_OUT%\KomputeroweCentrumSerwisu_%PRODUCT_FIX%_INSTALATOR_XP.exe" del /q "%TEMP_OUT%\KomputeroweCentrumSerwisu_%PRODUCT_FIX%_INSTALATOR_XP.exe" >nul 2>&1

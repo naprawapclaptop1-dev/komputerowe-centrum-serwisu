@@ -1,4 +1,8 @@
-﻿FIX153 - test odczytu wersji XP obsluguje CRLF i LF. Dodano test przebiegu BUILD_ALL w katalogu ze spacjami i nawiasami.
+﻿FIX162 - identyfikacja pakietu przy starcie, test listy 50 plikow przed budowaniem i diagnostyka blokady publikacji.
+
+FIX161 - ponowne wykorzystanie kompletnego wydania przy zmianach w trzech skryptach sterujacych. Odczyt VERSION.txt z BOM/LF/CRLF i sprawdzenie kompilatora XP przed weryfikacja plikow.
+
+FIX153 - test odczytu wersji XP obsluguje CRLF i LF. Dodano test przebiegu BUILD_ALL w katalogu ze spacjami i nawiasami.
 
 FIX152 - naprawa etapu opcjonalnego instalatora XP
 Osobny proces CMD dla etapu XP, jawna obsluga braku statusu, poprawione kodowanie CMD i testu PowerShell.
