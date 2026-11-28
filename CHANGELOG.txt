@@ -1,4 +1,6 @@
-﻿FIX163 / 1.0.0.77 - dodatkowe miejsce na opis przywracania plikow i odstep przed karta obrazu systemu.
+﻿FIX164 - automatyczne otwarcie strony po publicznej weryfikacji.
+
+FIX163 / 1.0.0.77 - dodatkowe miejsce na opis przywracania plikow i odstep przed karta obrazu systemu.
 
 FIX162 - identyfikacja pakietu przy starcie, test listy 50 plikow przed budowaniem i diagnostyka blokady publikacji.
 

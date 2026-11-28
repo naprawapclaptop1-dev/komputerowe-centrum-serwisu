@@ -23,8 +23,8 @@ if exist "%STATUS%" del /q "%STATUS%" >nul 2>&1
 if exist "%ROOT%PUBLICATION_VERIFICATION.status" del /q "%ROOT%PUBLICATION_VERIFICATION.status" >nul 2>&1
 echo ============================================================
 echo KOMPUTEROWE CENTRUM SERWISU - FIX163
-echo Pakiet narzedzi FIX163 - produkt FIX163
->>"%LOG%" echo Pakiet narzedzi FIX163
+echo Pakiet narzedzi FIX164 - produkt FIX163
+>>"%LOG%" echo Pakiet narzedzi FIX164
 echo AUTOMATYCZNA BUDOWA + PUBLIKACJA + INSTALACJA
 echo ============================================================
 echo Repozytorium: %GHREPO%
@@ -108,6 +108,10 @@ set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto :online_verify_fail
 
 echo.
+echo Otwieram zweryfikowana strone: %PAGEURL%
+start "" "%PAGEURL%"
+if errorlevel 1 echo [UWAGA] Otworz adres recznie: %PAGEURL%
+
 echo [5/5] Instalacja i kontrola lokalnej aplikacji...
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%ROOT%INSTALL_PUBLISHED_BUILD.ps1" >>"%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
