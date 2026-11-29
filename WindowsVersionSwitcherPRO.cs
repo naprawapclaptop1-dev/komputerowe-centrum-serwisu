@@ -146,22 +146,7 @@ namespace NaprawaPC.WindowsSwitcher
         public string InterfaceStyle = "PROFESJONALNY";
         public Color SurfaceColorAt(int childY)
         {
-            float t=Height<=1?0.5F:Math.Max(0F,Math.Min(1F,(float)childY/(float)Height));
-            Color a=bottomColor,b=bottomColor;
-            if(InterfaceStyle=="SZKLANY")
-            {
-                a=Color.FromArgb(255,Math.Min(255,bottomColor.R+31),Math.Min(255,bottomColor.G+35),Math.Min(255,bottomColor.B+42));
-                b=Color.FromArgb(255,Math.Max(0,bottomColor.R-3),Math.Max(0,bottomColor.G-4),Math.Max(0,bottomColor.B-5));
-            }
-            else if(InterfaceStyle=="FUTURYSTYCZNY")
-            {
-                a=topColor;
-                b=Color.FromArgb(255,Math.Max(0,bottomColor.R-7),Math.Max(0,bottomColor.G-7),Math.Max(0,bottomColor.B-7));
-            }
-            return Color.FromArgb(255,
-                (int)(a.R+(b.R-a.R)*t),
-                (int)(a.G+(b.G-a.G)*t),
-                (int)(a.B+(b.B-a.B)*t));
+            return bottomColor;
         }
         public NeonCardPanel(Color top, Color bottom, Color accent)
         {
@@ -171,59 +156,18 @@ namespace NaprawaPC.WindowsSwitcher
         }
         public void SetColors(Color top,Color bottom,Color accent)
         {topColor=top;bottomColor=bottom;accentColor=accent;Invalidate();}
-        private GraphicsPath RoundPath(Rectangle r,int radius)
-        {
-            GraphicsPath p=new GraphicsPath();int d=radius*2;
-            p.AddArc(r.Left,r.Top,d,d,180,90);p.AddArc(r.Right-d,r.Top,d,d,270,90);
-            p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.Left,r.Bottom-d,d,d,90,90);p.CloseFigure();return p;
-        }
         protected override void OnPaintBackground(PaintEventArgs e)
         {
-            if(ClientRectangle.Width<3||ClientRectangle.Height<3)return;
-            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-            // Fully clear the client area first. Prevent stale frames and underlying
-            // pixels from bleeding through when rounded glass cards are repainted.
-            using(SolidBrush clear=new SolidBrush(BackColor))e.Graphics.FillRectangle(clear,ClientRectangle);
-            Rectangle r=new Rectangle(1,1,Width-3,Height-3);int radius=InterfaceStyle=="SZKLANY"?22:InterfaceStyle=="FUTURYSTYCZNY"?7:16;
-            using(GraphicsPath path=RoundPath(r,radius))
-            {
-                if(InterfaceStyle=="SZKLANY")
-                {
-                    Color glassTop=Color.FromArgb(255,Math.Min(255,bottomColor.R+31),Math.Min(255,bottomColor.G+35),Math.Min(255,bottomColor.B+42));
-                    Color glassBottom=Color.FromArgb(255,Math.Max(0,bottomColor.R-3),Math.Max(0,bottomColor.G-4),Math.Max(0,bottomColor.B-5));
-                    using(LinearGradientBrush brush=new LinearGradientBrush(r,glassTop,glassBottom,LinearGradientMode.Vertical))e.Graphics.FillPath(brush,path);
-                }
-                else if(InterfaceStyle=="FUTURYSTYCZNY")
-                {
-                    using(LinearGradientBrush brush=new LinearGradientBrush(r,Color.FromArgb(255,topColor.R,topColor.G,topColor.B),Color.FromArgb(255,Math.Max(0,bottomColor.R-7),Math.Max(0,bottomColor.G-7),Math.Max(0,bottomColor.B-7)),LinearGradientMode.ForwardDiagonal))e.Graphics.FillPath(brush,path);
-                }
-                else
-                {
-                    using(SolidBrush brush=new SolidBrush(bottomColor))e.Graphics.FillPath(brush,path);
-                }
-            }
+            e.Graphics.Clear(bottomColor);
         }
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-            Rectangle r=new Rectangle(1,1,Width-3,Height-3);int radius=InterfaceStyle=="SZKLANY"?22:InterfaceStyle=="FUTURYSTYCZNY"?7:16;
-            Color border=InterfaceStyle=="SZKLANY"?Color.FromArgb(205,150,190,214):InterfaceStyle=="FUTURYSTYCZNY"?Color.FromArgb(230,accentColor):Color.FromArgb(105,117,139);
-            using(GraphicsPath path=RoundPath(r,radius))using(Pen pen=new Pen(border,InterfaceStyle=="FUTURYSTYCZNY"?1.4F:1.0F))e.Graphics.DrawPath(pen,path);
-            if(InterfaceStyle=="FUTURYSTYCZNY")
-            {
-                using(Pen p=new Pen(Color.FromArgb(185,accentColor),2F))e.Graphics.DrawLine(p,18,2,Width-22,2);
-                using(SolidBrush b=new SolidBrush(accentColor))e.Graphics.FillRectangle(b,2,20,3,Math.Max(6,Height-40));
-            }
-            else if(InterfaceStyle=="SZKLANY")
-            {
-                using(Pen p=new Pen(Color.FromArgb(150,255,255,255),1F))e.Graphics.DrawLine(p,22,2,Width-24,2);
-            }
-            else
-            {
-                using(Pen p=new Pen(Color.FromArgb(48,accentColor),1F))e.Graphics.DrawLine(p,20,40,Width-20,40);
-            }
+            base.OnPaint(e);
+            using (Pen divider = new Pen(topColor))
+                e.Graphics.DrawLine(divider, 0, Height-1, Width, Height-1);
+            using (SolidBrush marker = new SolidBrush(accentColor))
+                e.Graphics.FillRectangle(marker, 0, 10, 4, Math.Min(26, Height));
         }
-
     }
 
     internal static class NavIconRenderer
@@ -440,32 +384,16 @@ namespace NaprawaPC.WindowsSwitcher
             Color clearColor=parentCard!=null?parentCard.SurfaceColorAt(Top+Height/2):(Parent==null?BackColor:Parent.BackColor);
             using(SolidBrush clearBrush=new SolidBrush(Color.FromArgb(255,clearColor.R,clearColor.G,clearColor.B)))g.FillRectangle(clearBrush,ClientRectangle);
             Rectangle r=ClientRectangle;r.Inflate(-1,-1);if(r.Width<4||r.Height<4)return;
-            int radius=InterfaceStyle=="FUTURYSTYCZNY"?7:InterfaceStyle=="SZKLANY"?16:12;
-            Color top,bottom,border;
-            if(InterfaceStyle=="FUTURYSTYCZNY")
-            {top=Color.FromArgb(255,18,30,51);bottom=Color.FromArgb(255,10,16,30);border=Color.FromArgb(205,AccentColor);}
-            else if(InterfaceStyle=="SZKLANY")
-            {top=Color.FromArgb(255,49,70,91);bottom=Color.FromArgb(255,25,41,58);border=Color.FromArgb(220,174,205,226);}
-            else
-            {top=Color.FromArgb(255,38,53,66);bottom=Color.FromArgb(255,25,37,49);border=Color.FromArgb(85,113,129);}
-            if(!Enabled){top=Color.FromArgb(255,37,48,58);bottom=Color.FromArgb(255,29,38,47);border=Color.FromArgb(125,115,132,148);}
-            else if(hover){top=ControlPaint.Light(top,0.20F);bottom=ControlPaint.Light(bottom,0.12F);border=AccentColor;}
-            using(GraphicsPath path=new GraphicsPath())
-            {
-                path.AddArc(r.Left,r.Top,radius*2,radius*2,180,90);path.AddArc(r.Right-radius*2,r.Top,radius*2,radius*2,270,90);
-                path.AddArc(r.Right-radius*2,r.Bottom-radius*2,radius*2,radius*2,0,90);path.AddArc(r.Left,r.Bottom-radius*2,radius*2,radius*2,90,90);path.CloseFigure();
-                if(InterfaceStyle=="FUTURYSTYCZNY")
-                {using(LinearGradientBrush brush=new LinearGradientBrush(r,top,bottom,LinearGradientMode.ForwardDiagonal))g.FillPath(brush,path);}
-                else
-                {using(SolidBrush brush=new SolidBrush(bottom))g.FillPath(brush,path);}
-                using(Pen pen=new Pen(border,InterfaceStyle=="FUTURYSTYCZNY"?1.4F:1F))g.DrawPath(pen,path);
-                if(InterfaceStyle=="FUTURYSTYCZNY")using(Pen glow=new Pen(Color.FromArgb(hover?125:55,AccentColor),2F))g.DrawLine(glow,r.Left+12,r.Top+2,r.Right-12,r.Top+2);
-                if(InterfaceStyle=="SZKLANY")using(Pen shine=new Pen(Color.FromArgb(165,255,255,255),1F))g.DrawLine(shine,r.Left+16,r.Top+2,r.Right-16,r.Top+2);
-                if(InterfaceStyle=="PROFESJONALNY" && hover)using(Pen line=new Pen(AccentColor,2F))g.DrawLine(line,r.Left+14,r.Bottom-2,r.Right-14,r.Bottom-2);
-            }
+            bool primary = Enabled && Name == "RestorePrimary";
+            Color fill = primary ? AccentColor : Color.FromArgb(48,55,70);
+            if (!Enabled) fill = Color.FromArgb(44,46,54);
+            else if (hover) fill = ControlPaint.Light(fill, 0.14F);
+            using (SolidBrush brush = new SolidBrush(fill)) g.FillRectangle(brush,r);
+            using (Pen edge = new Pen(hover && Enabled ? AccentColor : Color.FromArgb(86,94,113)))
+                g.DrawRectangle(edge,r);
             Rectangle textRect=r;
             if(Image!=null){int img=Math.Min(20,Math.Min(r.Height-8,Image.Width));Rectangle ir=new Rectangle(r.Left+10,r.Top+(r.Height-img)/2,img,img);g.DrawImage(Image,ir);textRect=new Rectangle(r.Left+34,r.Top,r.Width-38,r.Height);}
-            TextRenderer.DrawText(g,PolishDisplayText(Text),Font,textRect,Enabled?ForeColor:Color.FromArgb(169,184,198),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g,PolishDisplayText(Text),Font,textRect,primary?Color.FromArgb(15,19,27):Enabled?ForeColor:Color.FromArgb(169,184,198),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
             if(Focused)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(r,-5,-5));
         }
         private string PolishDisplayText(string value)
@@ -539,6 +467,11 @@ namespace NaprawaPC.WindowsSwitcher
         private string savedRelease = "Nie wybrano — użyj ISO / katalogu";
         private string dataRoot;
         private string configPath;
+        private readonly List<string> recentTools = new List<string>();
+        private readonly List<string> pinnedTools = new List<string>();
+        private ComboBox recentPicker, pinnedPicker;
+        private Label operationSummary;
+        private string operationDetail = "", operationError = "";
         private string savedLastPage = "Pulpit";
         private int savedWindowWidth = 1600;
         private int savedWindowHeight = 1000;
@@ -644,16 +577,16 @@ namespace NaprawaPC.WindowsSwitcher
 
 
         private readonly Theme[] themes = new Theme[] {
-            new Theme("GRANATOWY","#020815","#0B2340","#00BCEB","#F2FAFF"),
-            new Theme("TURKUSOWY","#020B17","#0B2A4A","#00D5C7","#F0FCFF"),
-            new Theme("FIOLETOWY","#080719","#17183C","#9A83FF","#F7F4FF"),
-            new Theme("SZMARAGDOWY","#03130F","#0C3028","#19C98D","#EDFFF8"),
-            new Theme("LODOWY","#041322","#102B48","#60CFEA","#F6FCFF"),
-            new Theme("GRAFITOWY","#080F1A","#17283B","#4CC8F4","#F0F8FF"),
-            new Theme("BURSZTYNOWY","#150D08","#2C1D12","#FFC04F","#FFF9EF"),
-            new Theme("RUBINOWY","#16080D","#351522","#FF668A","#FFF3F6"),
-            new Theme("SŁONECZNY","#151307","#30280E","#F4D35E","#FFFCED"),
-            new Theme("OCEANICZNY","#03131A","#0B3040","#31C6D8","#F0FCFF")
+            new Theme("GRANATOWY","#191C24","#262B36","#00BCEB","#F2FAFF"),
+            new Theme("TURKUSOWY","#191C24","#262B36","#00D5C7","#F0FCFF"),
+            new Theme("FIOLETOWY","#191C24","#262B36","#9A83FF","#F7F4FF"),
+            new Theme("SZMARAGDOWY","#191C24","#262B36","#19C98D","#EDFFF8"),
+            new Theme("LODOWY","#191C24","#262B36","#60CFEA","#F6FCFF"),
+            new Theme("GRAFITOWY","#191C24","#262B36","#4CC8F4","#F0F8FF"),
+            new Theme("BURSZTYNOWY","#191C24","#262B36","#FFC04F","#FFF9EF"),
+            new Theme("RUBINOWY","#191C24","#262B36","#FF668A","#FFF3F6"),
+            new Theme("SŁONECZNY","#191C24","#262B36","#F4D35E","#FFFCED"),
+            new Theme("OCEANICZNY","#191C24","#262B36","#31C6D8","#F0FCFF")
         };
 
         public MainForm()
@@ -1062,14 +995,14 @@ namespace NaprawaPC.WindowsSwitcher
             RadioLabel(radioBubbleWindow,"SZYBKI WYBÓR — POLSKIE STACJE, KATALOG I ULUBIONE",16,67,580,18,true);
             radioStationSelector=new ComboBox();radioStationSelector.DropDownStyle=ComboBoxStyle.DropDownList;
             radioStationSelector.Location=new Point(16,88);radioStationSelector.Size=new Size(580,27);
-            radioStationSelector.BackColor=Color.FromArgb(2,12,25);radioStationSelector.ForeColor=Color.White;
+            radioStationSelector.BackColor=Color.FromArgb(31,35,45);radioStationSelector.ForeColor=Color.White;
             radioBubbleWindow.Controls.Add(radioStationSelector);
             foreach(RadioStation s in radioStations)radioStationSelector.Items.Add(s);
             if(radioStationSelector.Items.Count>0)radioStationSelector.SelectedIndex=0;
 
             RadioLabel(radioBubbleWindow,"WYSZUKAJ STACJE — POLSKA JEST DOMYŚLNA, KRAJ MOŻESZ ZMIENIĆ",16,122,580,18,true);
             radioWorldSearchBox=new TextBox();radioWorldSearchBox.Location=new Point(16,144);radioWorldSearchBox.Size=new Size(260,27);
-            radioWorldSearchBox.BackColor=Color.FromArgb(2,12,25);radioWorldSearchBox.ForeColor=Color.White;
+            radioWorldSearchBox.BackColor=Color.FromArgb(31,35,45);radioWorldSearchBox.ForeColor=Color.White;
             radioWorldSearchBox.Text="";radioWorldSearchBox.TextChanged+=delegate{};radioBubbleWindow.Controls.Add(radioWorldSearchBox);
             radioSearchButton=RadioButton(radioBubbleWindow,"SZUKAJ",286,142,92,delegate{LoadRadioCatalog(false);});
             RadioButton(radioBubbleWindow,"POLSKA • START",386,142,105,delegate{radioCountryFilter.Text="Polska";radioLanguageFilter.Text="polish";radioWorldSearchBox.Text="";LoadRadioCatalog(false);});
@@ -1078,24 +1011,24 @@ namespace NaprawaPC.WindowsSwitcher
             RadioLabel(radioBubbleWindow,"KRAJ",16,177,150,16,true);
             radioCountryFilter=new ComboBox();radioCountryFilter.DropDownStyle=ComboBoxStyle.DropDown;
             radioCountryFilter.Location=new Point(16,195);radioCountryFilter.Size=new Size(170,24);
-            radioCountryFilter.BackColor=Color.FromArgb(2,12,25);radioCountryFilter.ForeColor=Color.White;
+            radioCountryFilter.BackColor=Color.FromArgb(31,35,45);radioCountryFilter.ForeColor=Color.White;
             radioCountryFilter.Items.Add("Polska");radioCountryFilter.Items.Add("Cały świat");radioCountryFilter.Items.Add("Wszystkie kraje");radioCountryFilter.Text="Polska";radioBubbleWindow.Controls.Add(radioCountryFilter);
             radioCountryFilter.SelectionChangeCommitted+=delegate{LoadRadioCatalog(false);};
             RadioLabel(radioBubbleWindow,"JĘZYK",198,177,150,16,true);
             radioLanguageFilter=new ComboBox();radioLanguageFilter.DropDownStyle=ComboBoxStyle.DropDown;
             radioLanguageFilter.Location=new Point(198,195);radioLanguageFilter.Size=new Size(170,24);
-            radioLanguageFilter.BackColor=Color.FromArgb(2,12,25);radioLanguageFilter.ForeColor=Color.White;
+            radioLanguageFilter.BackColor=Color.FromArgb(31,35,45);radioLanguageFilter.ForeColor=Color.White;
             radioLanguageFilter.Items.Add("Wszystkie języki");radioLanguageFilter.Items.Add("polish");radioLanguageFilter.Text="polish";radioBubbleWindow.Controls.Add(radioLanguageFilter);
             RadioLabel(radioBubbleWindow,"GATUNEK / TAG",380,177,170,16,true);
             radioGenreFilter=new ComboBox();radioGenreFilter.DropDownStyle=ComboBoxStyle.DropDown;
             radioGenreFilter.Location=new Point(380,195);radioGenreFilter.Size=new Size(171,24);
-            radioGenreFilter.BackColor=Color.FromArgb(2,12,25);radioGenreFilter.ForeColor=Color.White;
+            radioGenreFilter.BackColor=Color.FromArgb(31,35,45);radioGenreFilter.ForeColor=Color.White;
             radioGenreFilter.Items.Add("Wszystkie gatunki");radioGenreFilter.Text="Wszystkie gatunki";radioBubbleWindow.Controls.Add(radioGenreFilter);
 
             RadioLabel(radioBubbleWindow,"KODEK",16,226,110,16,true);
             radioCodecFilter=new ComboBox();radioCodecFilter.DropDownStyle=ComboBoxStyle.DropDownList;
             radioCodecFilter.Location=new Point(16,244);radioCodecFilter.Size=new Size(135,24);
-            radioCodecFilter.BackColor=Color.FromArgb(2,12,25);radioCodecFilter.ForeColor=Color.White;
+            radioCodecFilter.BackColor=Color.FromArgb(31,35,45);radioCodecFilter.ForeColor=Color.White;
             radioCodecFilter.Items.AddRange(new object[]{"MP3 (polecany)","Wszystkie","AAC","AAC+","OGG","OPUS","FLAC"});radioCodecFilter.SelectedIndex=1;
             radioBubbleWindow.Controls.Add(radioCodecFilter);
             radioHideBrokenCheck=new CheckBox();radioHideBrokenCheck.Text="Tylko działające wg katalogu";
@@ -1104,7 +1037,7 @@ namespace NaprawaPC.WindowsSwitcher
             RadioButton(radioBubbleWindow,"ODŚWIEŻ KATALOG",398,241,153,delegate{LoadRadioCatalog(false);});
 
             radioWorldResults=new ListBox();radioWorldResults.Location=new Point(16,276);radioWorldResults.Size=new Size(580,150);
-            radioWorldResults.BackColor=Color.FromArgb(2,12,25);radioWorldResults.ForeColor=Color.FromArgb(225,243,255);
+            radioWorldResults.BackColor=Color.FromArgb(31,35,45);radioWorldResults.ForeColor=Color.FromArgb(225,243,255);
             radioWorldResults.BorderStyle=BorderStyle.FixedSingle;radioWorldResults.HorizontalScrollbar=true;
             radioBubbleWindow.Controls.Add(radioWorldResults);
             radioWorldResults.DoubleClick+=delegate{UseSelectedWorldStation();};
@@ -1115,10 +1048,10 @@ namespace NaprawaPC.WindowsSwitcher
 
             RadioLabel(radioBubbleWindow,"NAZWA STACJI",16,493,180,16,true);
             radioStationNameInput=new TextBox();radioStationNameInput.Location=new Point(16,511);radioStationNameInput.Size=new Size(180,26);
-            radioStationNameInput.BackColor=Color.FromArgb(2,12,25);radioStationNameInput.ForeColor=Color.White;radioBubbleWindow.Controls.Add(radioStationNameInput);
+            radioStationNameInput.BackColor=Color.FromArgb(31,35,45);radioStationNameInput.ForeColor=Color.White;radioBubbleWindow.Controls.Add(radioStationNameInput);
             RadioLabel(radioBubbleWindow,"ADRES STRUMIENIA HTTP / HTTPS",207,493,390,16,true);
             radioStreamUrlInput=new TextBox();radioStreamUrlInput.Location=new Point(207,511);radioStreamUrlInput.Size=new Size(389,26);
-            radioStreamUrlInput.BackColor=Color.FromArgb(2,12,25);radioStreamUrlInput.ForeColor=Color.White;radioBubbleWindow.Controls.Add(radioStreamUrlInput);
+            radioStreamUrlInput.BackColor=Color.FromArgb(31,35,45);radioStreamUrlInput.ForeColor=Color.White;radioBubbleWindow.Controls.Add(radioStreamUrlInput);
             radioStreamUrlInput.TextChanged+=delegate{if(!radioStreamUrlInput.Focused) return;radioSelectedUuid="";};
 
             RadioButton(radioBubbleWindow,"▶ ODTWARZAJ",16,548,125,delegate{StartRadioPlayback();});
@@ -1826,17 +1759,12 @@ namespace NaprawaPC.WindowsSwitcher
 
             header.Paint+=delegate(object sender,PaintEventArgs e){
                 e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-                Color a=currentInterfaceStyle=="FUTURYSTYCZNY"?Color.FromArgb(8,16,36):currentInterfaceStyle=="SZKLANY"?Color.FromArgb(38,54,72):Color.FromArgb(17,26,39);
-                Color b=currentInterfaceStyle=="FUTURYSTYCZNY"?Color.FromArgb(5,9,22):currentInterfaceStyle=="SZKLANY"?Color.FromArgb(21,35,52):Color.FromArgb(11,17,27);
-                using(LinearGradientBrush bg=new LinearGradientBrush(header.ClientRectangle,a,b,LinearGradientMode.Horizontal))e.Graphics.FillRectangle(bg,header.ClientRectangle);
-                using(Pen line=new Pen(Color.FromArgb(110,76,151,174),1F))e.Graphics.DrawLine(line,22,header.Height-1,header.Width-22,header.Height-1);
-                if(currentInterfaceStyle=="FUTURYSTYCZNY")using(Pen p=new Pen(Color.FromArgb(95,0,205,255),2F))e.Graphics.DrawLine(p,22,header.Height-2,header.Width-22,header.Height-2);
+                e.Graphics.Clear(header.BackColor);
+                using(Pen line=new Pen(Color.FromArgb(75,82,99)))
+                    e.Graphics.DrawLine(line,0,header.Height-1,header.Width,header.Height-1);
             };
             sidebar.Paint+=delegate(object sender,PaintEventArgs e){
-                Color a=currentInterfaceStyle=="SZKLANY"?Color.FromArgb(34,51,70):Color.FromArgb(15,24,37);
-                Color b=currentInterfaceStyle=="FUTURYSTYCZNY"?Color.FromArgb(7,12,29):currentInterfaceStyle=="SZKLANY"?Color.FromArgb(19,31,46):Color.FromArgb(10,17,27);
-                using(LinearGradientBrush bg=new LinearGradientBrush(sidebar.ClientRectangle,a,b,LinearGradientMode.Vertical))e.Graphics.FillRectangle(bg,sidebar.ClientRectangle);
-                using(Pen edge=new Pen(Color.FromArgb(68,104,129),1F))e.Graphics.DrawLine(edge,sidebar.Width-1,0,sidebar.Width-1,sidebar.Height);
+                e.Graphics.Clear(sidebar.BackColor);
             };
 
             // Left brand/search area. All modules are preserved below in searchable grouped navigation.
@@ -2216,6 +2144,15 @@ namespace NaprawaPC.WindowsSwitcher
             b.Click+=delegate{ShowPage((string)b.Tag);};
             b.MouseEnter+=delegate{if(activePage!=(string)b.Tag){b.BackColor=Color.FromArgb(34,48,64);}};
             b.MouseLeave+=delegate{UpdateNavState();};
+            ContextMenuStrip pinMenu=new ContextMenuStrip();
+            ToolStripMenuItem pin=new ToolStripMenuItem();
+            pinMenu.Items.Add(pin);
+            pinMenu.Opening+=delegate{pin.Text=pinnedTools.Contains(id)?"Odepnij z ulubionych":"Przypnij do ulubionych";};
+            pin.Click+=delegate{
+                if(!pinnedTools.Remove(id))pinnedTools.Add(id);
+                FillToolPicker(pinnedPicker,pinnedTools);SaveConfig();
+            };
+            b.ContextMenuStrip=pinMenu;b.Disposed+=delegate{pinMenu.Dispose();};
             navButtons.Add(b);
         }
         private void UpdateNavState()
@@ -2223,9 +2160,9 @@ namespace NaprawaPC.WindowsSwitcher
             foreach(Button b in navButtons)
             {
                 bool active=String.Equals(Convert.ToString(b.Tag),activePage,StringComparison.OrdinalIgnoreCase);
-                b.BackColor=active?Color.FromArgb(24,83,101):Color.FromArgb(16,27,41);
+                b.BackColor=active?Color.FromArgb(63,68,85):Color.FromArgb(32,36,47);
                 b.ForeColor=active?Color.White:Color.FromArgb(194,208,219);
-                b.FlatAppearance.BorderSize=active?1:0;b.FlatAppearance.BorderColor=Color.FromArgb(80,158,183);
+                b.FlatAppearance.BorderSize=active?1:0;b.FlatAppearance.BorderColor=GetCurrentTheme().Accent;
                 if(b.Image!=null)b.Image.Dispose();
                 b.Image=NavIconRenderer.Create(Convert.ToString(b.Tag),active?Color.FromArgb(158,226,226):Color.FromArgb(117,165,180),20,true);
             }
@@ -2399,6 +2336,13 @@ namespace NaprawaPC.WindowsSwitcher
             if(id=="Pulpit" && riskAccepted && IsHandleCreated && Visible) StartDashboardMonitor();
             if(id=="Windows Performance" && riskAccepted && IsHandleCreated && Visible) StartPerformanceMonitor();
             // Remember the last module after it has been created successfully.
+            if(id!="Pulpit" && FindPage(id)!=null){
+                recentTools.Remove(id);recentTools.Insert(0,id);
+                if(recentTools.Count>8)recentTools.RemoveAt(8);
+            }
+            if(id=="Pulpit"){FillToolPicker(recentPicker,recentTools);FillToolPicker(pinnedPicker,pinnedTools);}
+            Panel displayed=FindPage(id);
+            if(displayed!=null)EnableFlexibleCards(displayed);
             savedLastPage=id;
             SaveConfig();
         }
@@ -2508,7 +2452,11 @@ namespace NaprawaPC.WindowsSwitcher
 
             dashUpdatedLabel=LabelAt(p,"ODCZYT SPRZĘTU: uruchamianie...",12,830,width,18);
             dashUpdatedLabel.ForeColor=Color.FromArgb(133,158,176);
-            p.AutoScrollMinSize=new Size(0,UY(860));
+            Panel shortcuts=Card(p,"Skróty serwisowe",12,860,width,145);
+            int half=(width-50)/2;
+            pinnedPicker=ToolPicker(shortcuts,"Ulubione",18,half,pinnedTools);
+            recentPicker=ToolPicker(shortcuts,"Ostatnio otwierane",30+half,half,recentTools);
+            p.AutoScrollMinSize=new Size(0,UY(1020));
             RefreshBackupStatus();
         }
 
@@ -2907,7 +2855,7 @@ namespace NaprawaPC.WindowsSwitcher
             Panel p=NewPage("Przywracanie","Przywracanie");
             Panel src=Card(p,"Wybierz kopię",10,8,950,115);
             restorePathBox=TextAt(src,18,46,690,27,"");
-            ButtonAt(src,"Wskaż backup",720,42,195,delegate{
+            ButtonAt(src,"Wybierz folder kopii",720,42,195,delegate{
                 FolderBrowserDialog d=new FolderBrowserDialog();d.Description="Wskaż folder NaprawaPC_Backup zawierający Backup.xml.";
                 if(d.ShowDialog()==DialogResult.OK) { restorePathBox.Text=d.SelectedPath; InspectRestore(false); }
             });
@@ -2924,6 +2872,7 @@ namespace NaprawaPC.WindowsSwitcher
             ButtonAt(mode,"Podgląd przywracania",18,120,202,delegate{InspectRestore(false);});
             ButtonAt(mode,"Sprawdź kopię",231,120,190,delegate{InspectRestore(true);});
             restoreButton=ButtonAt(mode,"PRZYWRÓĆ PLIKI",450,120,240,delegate{InspectRestore(false,true);});
+            restoreButton.Name="RestorePrimary";
             ButtonAt(mode,"Wznów…",705,120,205,delegate{ResumeRestoreSession();});
             LabelAt(mode,"Domyślnie istniejące pliki są pomijane. Nic nie jest usuwane.",18,173,900,32);
             ButtonAt(p,"Historia, wersje kopii i raporty",10,563,355,delegate{if(!isBusy)RestoreTools167();});
@@ -2931,6 +2880,62 @@ namespace NaprawaPC.WindowsSwitcher
             LabelAt(image,"Pełnego obrazu systemu nie można bezpiecznie odtworzyć z działającego Windows. Uruchom komputer z nośnika odzyskiwania Windows, wybierz Napraw komputer → Rozwiąż problemy → Odzyskiwanie obrazu systemu (nazwa zależy od wersji).",18,48,900,62);
             ButtonAt(image,"Instrukcja odzyskiwania obrazu",18,118,260,delegate{ShowImageRestoreGuide();});
             ButtonAt(image,"Otwórz folder backupów",292,118,220,delegate{OpenDataFolder();});
+        }
+
+        private void LoadToolList(XmlDocument doc,string key,List<string> tools)
+        {
+            tools.Clear();
+            XmlNode node=doc.SelectSingleNode("/Settings/"+key);
+            if(node==null)return;
+            foreach(string id in node.InnerText.Split('|'))
+                if(IsKnownPageId(id) && !tools.Contains(id))tools.Add(id);
+        }
+        private void FillToolPicker(ComboBox box,List<string> tools)
+        {
+            if(box==null || box.IsDisposed)return;
+            box.Items.Clear();
+            foreach(string id in tools)box.Items.Add(GetPolishModuleName(id));
+            if(box.Items.Count>0)box.SelectedIndex=0;
+        }
+        private ComboBox ToolPicker(Panel panel,string caption,int left,int width,List<string> tools)
+        {
+            LabelAt(panel,caption,left,40,width,22);
+            ComboBox box=ComboAt(panel,new string[]{"—"},left,68,width-12);
+            FillToolPicker(box,tools);
+            ButtonAt(panel,"Otwórz",left,99,width-12,delegate{
+                int i=box.SelectedIndex;if(i>=0 && i<tools.Count)ShowPage(tools[i]);
+            });
+            return box;
+        }
+        private void EnableFlexibleCards(Panel page)
+        {
+            if(page.Tag!=null || page.AutoScrollPosition.X!=0)return;
+            int extent=0;
+            Dictionary<Control,Rectangle> bounds=new Dictionary<Control,Rectangle>();
+            foreach(Control control in page.Controls){
+                if(!(control is NeonCardPanel) && !(control is Button) && !(control is Label))return;
+                extent=Math.Max(extent,control.Right);
+                bounds.Add(control,control.Bounds);
+                foreach(Control child in control.Controls){
+                    if(child.Dock!=DockStyle.None)return;
+                    bounds.Add(child,child.Bounds);
+                }
+            }
+            if(extent<=0)return;
+            page.Tag="FlexibleCards171";
+            EventHandler resize=delegate{
+                if(!page.Visible)return;
+                double ratio=Math.Max(1.0,(page.ClientSize.Width-page.Padding.Right-18)/(double)extent);
+                page.SuspendLayout();
+                try{
+                    foreach(KeyValuePair<Control,Rectangle> item in bounds){
+                        Control c=item.Key;if(c.IsDisposed)continue;
+                        Rectangle b=item.Value;int offset=c.Parent==page?page.AutoScrollPosition.X:0;
+                        c.SetBounds(offset+(int)Math.Round(b.X*ratio),0,(int)Math.Round(b.Width*ratio),0,BoundsSpecified.X|BoundsSpecified.Width);
+                    }
+                }finally{page.ResumeLayout(false);}
+            };
+            page.SizeChanged+=resize;page.VisibleChanged+=resize;resize(page,EventArgs.Empty);
         }
 
         private void BuildTools()
@@ -3102,15 +3107,56 @@ namespace NaprawaPC.WindowsSwitcher
             Panel p=NewPage("Dziennik operacji","Dziennik operacji");
             logBox=new TextBox(); logBox.Multiline=true; logBox.ReadOnly=true; logBox.ScrollBars=ScrollBars.Vertical;
             logBox.Font=new Font("Consolas",9F); logBox.BackColor=Color.FromArgb(7,13,23); logBox.ForeColor=Color.FromArgb(190,235,220);
-            logBox.Location=new Point(10,10); logBox.Size=new Size(930,555); p.Controls.Add(logBox);
+            logBox.Dock=DockStyle.Fill;p.Controls.Add(logBox);
+            operationSummary=new Label();operationSummary.Dock=DockStyle.Top;operationSummary.Height=UY(66);
+            operationSummary.AutoEllipsis=true;p.Controls.Add(operationSummary);RefreshOperationSummary();
+            FlowLayoutPanel actions=new FlowLayoutPanel();actions.Dock=DockStyle.Bottom;actions.AutoSize=true;
+            p.Controls.Add(actions);
             if(logHistory.Count>0) {
                 logBox.Lines=logHistory.ToArray();
                 logBox.SelectionStart=logBox.TextLength;
                 logBox.ScrollToCaret();
             }
-            ButtonAt(p,"Otwórz folder danych",10,575,210,delegate{OpenDataFolder();});
+            ButtonAt(actions,"Otwórz folder danych",0,0,210,delegate{OpenDataFolder();});
+            ButtonAt(actions,"Porównaj raporty TXT / CSV",0,0,250,delegate{CompareTextReports();});
         }
 
+        private void RefreshOperationSummary()
+        {
+            if(operationSummary!=null && !operationSummary.IsDisposed)
+                operationSummary.Text=(isBusy?"W trakcie":"Stan")+" • "+operationDetail+Environment.NewLine+
+                    "Ostatni błąd: "+(operationError.Length==0?"brak w tej sesji":operationError);
+        }
+        private void CompareTextReports()
+        {
+            using(OpenFileDialog picker=new OpenFileDialog()){
+                picker.Filter="Raport tekstowy (*.txt;*.csv;*.log)|*.txt;*.csv;*.log";
+                picker.Title="Wybierz raport przed naprawą";if(picker.ShowDialog(this)!=DialogResult.OK)return;
+                string before=picker.FileName;picker.FileName="";picker.Title="Wybierz raport po naprawie";
+                if(picker.ShowDialog(this)!=DialogResult.OK)return;
+                try{
+                    SortedDictionary<string,int> counts=new SortedDictionary<string,int>(StringComparer.Ordinal);
+                    string[] paths={before,picker.FileName};
+                    for(int i=0;i<paths.Length;i++){string path=paths[i];
+                        using(StreamReader reader=new StreamReader(path,true)){
+                            string line;while((line=reader.ReadLine())!=null){
+                                int count;counts.TryGetValue(line,out count);counts[line]=count+(i==0?-1:1);
+                            }
+                        }
+                    }
+                    StringBuilder result=new StringBuilder();
+                    foreach(KeyValuePair<string,int> row in counts)if(row.Value!=0)
+                        result.AppendLine((row.Value>0?"Dodano":"Usunięto")+" ("+Math.Abs(row.Value)+")  "+row.Key);
+                    using(Form view=new Form()){
+                        view.Text="Porównanie raportów • "+Path.GetFileName(before)+" → "+Path.GetFileName(picker.FileName);
+                        view.Size=new Size(840,530);TextBox body=new TextBox();body.Multiline=true;body.ReadOnly=true;
+                        body.ScrollBars=ScrollBars.Both;body.WordWrap=false;body.Dock=DockStyle.Fill;
+                        body.Text=result.Length==0?"Oba raporty zawierają te same wiersze.":result.ToString();
+                        view.Controls.Add(body);view.ShowDialog(this);
+                    }
+                }catch(Exception ex){MessageBox.Show(this,ex.Message,"Porównanie raportów");}
+            }
+        }
         private void BuildCatalogPage()
         {
             if(FindPage("Katalog Windows")!=null)return;
@@ -3667,10 +3713,10 @@ namespace NaprawaPC.WindowsSwitcher
             foreach(Control c in parent.Controls)
             {
                 NeonCardPanel card=c as NeonCardPanel;
-                if(card!=null){card.BackColor=parent.BackColor;card.SetColors(ControlPaint.Light(t.Panel,0.22F),Color.FromArgb(5,19,35),t.Accent);card.Invalidate(true);}
+                if(card!=null){card.BackColor=parent.BackColor;card.SetColors(ControlPaint.Light(t.Panel,0.22F),t.Panel,t.Accent);card.Invalidate(true);}
                 Panel genericPanel=c as Panel;
                 if(genericPanel!=null && card==null && genericPanel!=sidebar && genericPanel!=header && genericPanel!=content)
-                    genericPanel.BackColor=genericPanel.Dock==DockStyle.Fill?t.Back:Color.FromArgb(5,20,37);
+                    genericPanel.BackColor=genericPanel.Dock==DockStyle.Fill?t.Back:Color.FromArgb(32,36,47);
                 PremiumButton premium=c as PremiumButton;
                 if(premium!=null){premium.AccentColor=t.Accent;premium.ForeColor=Color.White;premium.Invalidate();}
                 Button b=c as Button;
@@ -3698,26 +3744,27 @@ namespace NaprawaPC.WindowsSwitcher
                     b.Font=new Font("Segoe UI",Math.Max(8.6F,b.Font.Size),FontStyle.Bold);
                 }
                 TextBox tb=c as TextBox;
-                if(tb!=null){tb.BackColor=Color.FromArgb(2,12,25);tb.ForeColor=t.Text;tb.BorderStyle=BorderStyle.FixedSingle;}
+                if(tb!=null){tb.BackColor=Color.FromArgb(31,35,45);tb.ForeColor=t.Text;tb.BorderStyle=BorderStyle.FixedSingle;}
                 RichTextBox rtb=c as RichTextBox;
-                if(rtb!=null){rtb.BackColor=Color.FromArgb(2,12,25);rtb.ForeColor=t.Text;rtb.BorderStyle=BorderStyle.FixedSingle;}
+                if(rtb!=null){rtb.BackColor=Color.FromArgb(31,35,45);rtb.ForeColor=t.Text;rtb.BorderStyle=BorderStyle.FixedSingle;}
                 ComboBox cb=c as ComboBox;
                 if(cb!=null)StyleModernComboBox(cb,t);
                 ListBox lb=c as ListBox;
-                if(lb!=null){lb.BackColor=Color.FromArgb(2,12,25);lb.ForeColor=t.Text;lb.BorderStyle=BorderStyle.FixedSingle;}
+                if(lb!=null){lb.BackColor=Color.FromArgb(31,35,45);lb.ForeColor=t.Text;lb.BorderStyle=BorderStyle.FixedSingle;}
                 ListView lv=c as ListView;
-                if(lv!=null){lv.BackColor=Color.FromArgb(2,12,25);lv.ForeColor=t.Text;lv.BorderStyle=BorderStyle.FixedSingle;}
+                if(lv!=null){lv.BackColor=Color.FromArgb(31,35,45);lv.ForeColor=t.Text;lv.BorderStyle=BorderStyle.FixedSingle;}
                 DataGridView dgv=c as DataGridView;
                 if(dgv!=null)
                 {
-                    dgv.BackgroundColor=Color.FromArgb(2,12,25);dgv.GridColor=Color.FromArgb(24,107,150);
+                    dgv.BackgroundColor=Color.FromArgb(31,35,45);dgv.GridColor=Color.FromArgb(58,64,77);
                     dgv.EnableHeadersVisualStyles=false;dgv.DefaultCellStyle.BackColor=Color.FromArgb(5,23,40);
+                    dgv.AlternatingRowsDefaultCellStyle.BackColor=t.Panel;
                     dgv.DefaultCellStyle.ForeColor=t.Text;dgv.DefaultCellStyle.SelectionBackColor=Color.FromArgb(0,94,143);
                     dgv.DefaultCellStyle.SelectionForeColor=Color.White;dgv.ColumnHeadersDefaultCellStyle.BackColor=Color.FromArgb(7,55,87);
                     dgv.ColumnHeadersDefaultCellStyle.ForeColor=Color.White;dgv.RowHeadersDefaultCellStyle.BackColor=Color.FromArgb(7,55,87);
                 }
                 CheckedListBox clb=c as CheckedListBox;
-                if(clb!=null){clb.BackColor=Color.FromArgb(2,12,25);clb.ForeColor=t.Text;}
+                if(clb!=null){clb.BackColor=Color.FromArgb(31,35,45);clb.ForeColor=t.Text;}
                 CheckBox chk=c as CheckBox;
                 if(chk!=null)
                 {
@@ -3741,10 +3788,11 @@ namespace NaprawaPC.WindowsSwitcher
                 GroupBox gb=c as GroupBox;
                 if(gb!=null){gb.BackColor=c.Parent==null?t.Panel:c.Parent.BackColor;gb.ForeColor=Color.FromArgb(92,228,255);}
                 DateTimePicker dtp=c as DateTimePicker;
-                if(dtp!=null){dtp.CalendarForeColor=t.Text;dtp.CalendarMonthBackground=Color.FromArgb(2,12,25);dtp.CalendarTitleBackColor=Color.FromArgb(7,55,87);dtp.CalendarTitleForeColor=Color.White;}
+                if(dtp!=null){dtp.CalendarForeColor=t.Text;dtp.CalendarMonthBackground=Color.FromArgb(31,35,45);dtp.CalendarTitleBackColor=Color.FromArgb(7,55,87);dtp.CalendarTitleForeColor=Color.White;}
                 NumericUpDown nud=c as NumericUpDown;
-                if(nud!=null){nud.BackColor=Color.FromArgb(2,12,25);nud.ForeColor=t.Text;}
+                if(nud!=null){nud.BackColor=Color.FromArgb(31,35,45);nud.ForeColor=t.Text;}
                 Label lab=c as Label;
+                if(lab!=null && card==null && lab.Parent is NeonCardPanel) lab.BackColor=t.Panel;
                 if(lab!=null && lab!=pageTitle && lab!=topStatusLabel)
                     lab.ForeColor=String.Equals(Convert.ToString(lab.Tag),"CardTitle",StringComparison.Ordinal)?t.Accent:t.Text;
                 if(c.HasChildren)ApplyThemeRecursive(c,t);
@@ -3877,7 +3925,7 @@ namespace NaprawaPC.WindowsSwitcher
             if(text!=null && (text.IndexOf("BŁĄD",StringComparison.OrdinalIgnoreCase)>=0 ||
                               text.IndexOf("ERROR",StringComparison.OrdinalIgnoreCase)>=0 ||
                               text.IndexOf("FAIL",StringComparison.OrdinalIgnoreCase)>=0))
-                NotifyUser("ERROR","Wykryto błąd",text,false);
+                {operationError=text;RefreshOperationSummary();NotifyUser("ERROR","Wykryto błąd",text,false);}
             if(logBox==null || logBox.IsDisposed)return;
             logBox.AppendText(line+Environment.NewLine);
             logBox.SelectionStart=logBox.TextLength;
@@ -3885,7 +3933,7 @@ namespace NaprawaPC.WindowsSwitcher
         }
         private void SetBusy(bool busy,string status)
         {
-            isBusy=busy;
+            isBusy=busy;operationDetail=status??"";RefreshOperationSummary();
             if(backupButton!=null)backupButton.Enabled=!busy;
             if(restoreButton!=null)restoreButton.Enabled=!busy;
             if(scanButton!=null)scanButton.Enabled=!busy;
@@ -3932,7 +3980,7 @@ namespace NaprawaPC.WindowsSwitcher
             error="";
             if(document==null || document.DocumentElement==null || document.DocumentElement.Name!="Settings")
             {error="Nieprawidłowy element główny konfiguracji; oczekiwano Settings.";return false;}
-            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
+            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","RecentTools","PinnedTools","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
             HashSet<string> encountered=new HashSet<string>(StringComparer.Ordinal);
             foreach(XmlNode child in document.DocumentElement.ChildNodes)
             {
@@ -4161,6 +4209,8 @@ namespace NaprawaPC.WindowsSwitcher
                 AddXml(d,root,"InstallMode",installationModeBox==null?savedInstallMode:installationModeBox.Text);
                 AddXml(d,root,"SelectedIso",selectedIso);
                 AddXml(d,root,"Release",migrationReleaseLabel==null?savedRelease:migrationReleaseLabel.Text);
+                AddXml(d,root,"RecentTools",String.Join("|",recentTools.ToArray()));
+                AddXml(d,root,"PinnedTools",String.Join("|",pinnedTools.ToArray()));
                 AddXml(d,root,"LastPage",IsKnownPageId(activePage)?activePage:"Pulpit");
                 AddXml(d,root,"WindowWidth",savedWindowWidth.ToString(CultureInfo.InvariantCulture));
                 AddXml(d,root,"WindowHeight",savedWindowHeight.ToString(CultureInfo.InvariantCulture));
@@ -4222,6 +4272,8 @@ namespace NaprawaPC.WindowsSwitcher
                 n=d.SelectSingleNode("/Settings/InstallMode");if(n!=null)savedInstallMode=n.InnerText;
                 n=d.SelectSingleNode("/Settings/SelectedIso");if(n!=null)savedIsoPath=n.InnerText;
                 n=d.SelectSingleNode("/Settings/Release");if(n!=null)savedRelease=n.InnerText;
+                LoadToolList(d,"RecentTools",recentTools);
+                LoadToolList(d,"PinnedTools",pinnedTools);
                 n=d.SelectSingleNode("/Settings/LastPage");if(n!=null && IsKnownPageId(n.InnerText))savedLastPage=n.InnerText;
                 int parsed;
                 n=d.SelectSingleNode("/Settings/WindowWidth");if(n!=null && Int32.TryParse(n.InnerText,out parsed))savedWindowWidth=Math.Max(1200,Math.Min(7680,parsed));
@@ -4606,7 +4658,7 @@ namespace NaprawaPC.WindowsSwitcher
         private void WorkerProgress(object sender,ProgressChangedEventArgs e)
         {
             string s=Convert.ToString(e.UserState);
-            AppendLog(s);
+            operationDetail=s;RefreshOperationSummary();AppendLog(s);
             if(backupStateLabel!=null)backupStateLabel.Text=s;
         }
 
