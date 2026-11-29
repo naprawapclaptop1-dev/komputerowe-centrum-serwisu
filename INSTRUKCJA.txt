@@ -18,3 +18,10 @@ Logi: dist\build-logs\00-AUTOMATYCZNY-START.log
 
 
 FIX081: walidacja obejmuje wyłącznie pliki PS1 z manifestu FIX081_POWERSHELL_MANIFEST.txt. Dodatkowe stare pliki PS1 pozostałe w folderze po poprzednich poprawkach nie blokują już startu. Mimo to zalecany jest osobny folder. Uruchamiaj wyłącznie główny CMD.
+
+FIX167 — odzyskiwanie i kopie wersjonowane
+W Przywracanie danych wybierz kopię i pliki. Filtr zaznacza pasujące pliki. Własne daty i typ można zachować przyciskiem Zapisz filtr. W oknie konfliktów dla pojedynczego pliku można wybrać działanie inne od wspólnej reguły.
+Przed zapisem sprawdź identyfikatory nośników, pojemność i wolne miejsce. Próbne odtworzenie zapisuje zaznaczone pliki w osobnym folderze. Pauza zachowuje częściową kopię. Po wznowieniu program czyta i sprawdza poprzednią część, a dopisuje brakującą lub różniącą się zawartość.
+Historia, wersje kopii i raporty zawiera sesje, ponawianie, protokół PDF, odbiór i przegląd retencji. Po terminie można zatwierdzić przeniesienie katalogu do przeglądu przed ręcznym usunięciem. Zlecenie wybrane w Serwis PRO podpowiada numer do sesji.
+Nowa wersja przyrostowa zapisuje zawartość w KCS-Wersje/objects i tworzy manifest snapshot.xml. Przechowuj razem cały folder KCS-Wersje. Porównaj wersje pokazuje dodane, usunięte i zmienione pliki. Odtwórz wersję tworzy nowy katalog z zaznaczonymi plikami.
+Test instalacji i aktualizacji działa w Windows Sandbox. Po zbudowaniu uruchom CHECK_FIX167_WINDOWS_SANDBOX.ps1 i wskaż wcześniejszy instalator. Wynik znajduje się w podanym katalogu testowym. Test współrzędnych dla skal 100–200 procent nie zastępuje wzrokowej kontroli na monitorze użytkownika.

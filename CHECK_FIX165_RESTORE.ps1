@@ -34,5 +34,64 @@ try {
     $r = $method.Invoke($null,@($job,$true))
     if ($r.Problems.Count -eq 0) { throw 'Missing file not detected' }
     if ([IO.File]::ReadAllText((Join-Path $target 'a.txt')) -ne 'original') { throw 'Preview wrote to destination' }
-    Write-Host '[PASS] FIX165 restore preview and verification'
+
+    [IO.File]::WriteAllText($file,'abc')
+    $session=Join-Path $dir 'session.xml'
+    $plan=New-Object System.Xml.XmlDocument
+    $plan.LoadXml('<Restore mode="2" date="2026-01-01"><File/></Restore>')
+    $root=$plan.DocumentElement
+    $root.SetAttribute('manifest',$job.Manifest)
+    $root.SetAttribute('manifestHash',(Get-FileHash -LiteralPath $job.Manifest -Algorithm SHA256).Hash)
+    $row=$root.SelectSingleNode('File')
+    $row.SetAttribute('src',$file)
+    $row.SetAttribute('dst',(Join-Path $target 'a.txt'))
+    $row.SetAttribute('hash',(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash)
+    $plan.Save($session)
+    $run=$form.GetMethod('ExecuteRestoreSession',[Reflection.BindingFlags]'Static,NonPublic')
+    $r=$run.Invoke($null,@($session,$null))
+    if($r.Done -ne 1 -or $r.Errors -ne 0){throw 'Restore commit failed'}
+    $r=$run.Invoke($null,@($session,$null))
+    if($r.Done -ne 1 -or @(Get-ChildItem $target -Filter '*.txt').Count -ne 2){throw 'Resume duplicated output'}
+    if([IO.File]::ReadAllText((Join-Path $target 'a.txt')) -ne 'original'){throw 'Conflict changed original'}
+    [IO.File]::Delete((Join-Path $target 'a (z kopii 2026-01-01).txt'))
+    [IO.File]::WriteAllText($file,'bad')
+    $row.SetAttribute('dst',(Join-Path $target 'other.txt'))
+    $plan.Save($session+'.second')
+    $r=$run.Invoke($null,@($session+'.second',$null))
+    if($r.Errors -ne 1 -or (Test-Path (Join-Path $target 'other.txt'))){throw 'Invalid copy was committed'}
+
+    $blockCopy=$form.GetMethod('TransferBlocks',[Reflection.BindingFlags]'Static,NonPublic')
+    $inputBytes=New-Object byte[] (9MB)
+    (New-Object Random 167).NextBytes($inputBytes)
+    $big=Join-Path $dir 'blocks.bin';$part=Join-Path $dir 'blocks.part'
+    [IO.File]::WriteAllBytes($big,$inputBytes)
+    $stream=[IO.File]::Create($part)
+    try{$stream.Write($inputBytes,0,4MB);$stream.WriteByte(0)}finally{$stream.Dispose()}
+    $blockCopy.Invoke($null,@($big,$part,$null))
+    if((Get-FileHash $big).Hash -ne (Get-FileHash $part).Hash){throw 'Block resume failed'}
+    $flags=[Reflection.BindingFlags]'Instance,NonPublic'
+    $shell=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($form)
+    foreach($scale in 1.0,1.25,1.5,2.0){
+        $form.GetField('layoutScaleY',$flags).SetValue($shell,[single]$scale)
+        $uy=$form.GetMethod('UY',$flags)
+        $cardEnd=$uy.Invoke($shell,@(140))+$uy.Invoke($shell,@(218))
+        if($cardEnd -gt $uy.Invoke($shell,@(375))){throw "Overlapping panels at $scale"}
+    }
+    $identity=$form.GetMethod('VolumeIdentity',[Reflection.BindingFlags]'Static,NonPublic')
+    $mounted=$form.GetMethod('MountedPath',[Reflection.BindingFlags]'Static,NonPublic')
+    $id=$identity.Invoke($null,@([IO.Path]::GetPathRoot($big)))
+    if(!$id -or $mounted.Invoke($null,@($big,$id)) -ne $big){throw 'Volume resolution failed'}
+    $readSnapshot=$form.GetMethod('ReadSnapshot',[Reflection.BindingFlags]'Static,NonPublic')
+    $snapshot=Join-Path $dir 'test.snapshot.xml'
+    $digest=(Get-FileHash $big).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText($snapshot,('<Snapshot><File name="folder/a.txt" hash="'+$digest+'" /></Snapshot>'))
+    $map=$readSnapshot.Invoke($null,@($snapshot))
+    if($map['folder/a.txt'] -ne $digest){throw 'Snapshot catalog mismatch'}
+    [IO.File]::WriteAllText($snapshot,('<Snapshot><File name="../outside" hash="'+$digest+'" /></Snapshot>'))
+    $rejected=$false
+    try{$null=$readSnapshot.Invoke($null,@($snapshot))}catch{$rejected=$true}
+    if(!$rejected){throw 'Invalid snapshot accepted'}
+    Write-Host '[PASS] FIX167 block resume and restore panel coordinates at four scales.'
+    Write-Host '[PASS] FIX167 keep both, resume, verified commit'
+    Write-Host '[PASS] FIX167 restore preview and verification'
 } finally { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir,$true) } }

@@ -69,7 +69,7 @@ namespace NaprawaPC.WindowsSwitcher
         private string pendingUpdateChannel = "", pendingUpdateRegion = "", pendingUpdateLanguage = "", pendingUpdateFeed = "";
         private string pendingUpdateSignerThumbprint = "";
         private string updaterSettingsPath = "";
-        private const string ProgramVersion = "1.0.0.78";
+        private const string ProgramVersion = "1.0.0.80";
         // Jeden adres wbudowany w aplikację — użytkownicy nie wpisują manifestów ani serwerów.
         private string GitHubReleaseBaseUrl
         {
@@ -956,7 +956,7 @@ namespace NaprawaPC.WindowsSwitcher
 
         private string GetOfficialUpdatePackageUrl()
         {
-            return OfficialUpdateBaseUrl+"KomputeroweCentrumSerwisu_FIX165_INSTALATOR.exe";
+            return OfficialUpdateBaseUrl+"KomputeroweCentrumSerwisu_FIX167_INSTALATOR.exe";
         }
         private string GetOfficialReleaseCatalogUrl()
         {
@@ -1245,7 +1245,7 @@ namespace NaprawaPC.WindowsSwitcher
                 using(StreamReader reader=new StreamReader(response.GetResponseStream(),Encoding.UTF8))
                 {
                     string json=reader.ReadToEnd();
-                    string[] required={"KomputeroweCentrumSerwisu_FIX165_INSTALATOR.exe","KomputeroweCentrumSerwisu_FIX165_PORTABLE.exe","manifest-stable.xml","manifest-beta.xml","releases.json","SHA256SUMS.txt"};
+                    string[] required={"KomputeroweCentrumSerwisu_FIX167_INSTALATOR.exe","KomputeroweCentrumSerwisu_FIX167_PORTABLE.exe","manifest-stable.xml","manifest-beta.xml","releases.json","SHA256SUMS.txt"};
                     List<string> missing=new List<string>();foreach(string name in required)if(json.IndexOf(name,StringComparison.OrdinalIgnoreCase)<0)missing.Add(name);
                     if(missing.Count>0)throw new InvalidDataException("W najnowszym wydaniu GitHub brakuje assetów: "+String.Join(", ",missing.ToArray()));
                     string tag=ReadJsonStringProperty(json,"tag_name");
@@ -1967,7 +1967,7 @@ namespace NaprawaPC.WindowsSwitcher
             if(d.ShowDialog()!=DialogResult.OK)return;
             string channel=updaterChannelBox!=null && updaterChannelBox.SelectedIndex==1?"beta":"stable";
             string sample="<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"+
-                "<Update version=\"1.0.0.78\" channel=\""+channel+"\" region=\"global\" language=\"all\" architecture=\"any\" packageUrl=\""+
+                "<Update version=\"1.0.0.80\" channel=\""+channel+"\" region=\"global\" language=\"all\" architecture=\"any\" packageUrl=\""+
                 GetOfficialUpdatePackageUrl()+"\" sha256=\"WSTAW_64_ZNAKI_SHA256\">\r\n"+
                 "  <Notes lang=\"pl\">Wydanie "+ProgramVersion+"</Notes>\r\n"+
                 "  <Notes lang=\"en\">Release "+ProgramVersion+"</Notes>\r\n"+
@@ -1994,7 +1994,7 @@ namespace NaprawaPC.WindowsSwitcher
             string channel=updaterChannelBox!=null && updaterChannelBox.SelectedIndex==1?"beta":"stable";
             string manifestName=channel=="beta"?"manifest-beta.xml":"manifest-stable.xml";
             string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"GlobalUpdateServer");
-            string packageName="KomputeroweCentrumSerwisu_FIX165_INSTALATOR.exe";
+            string packageName="KomputeroweCentrumSerwisu_FIX167_INSTALATOR.exe";
             string packagePath=Path.Combine(folder,packageName);
             string manifestPath=Path.Combine(folder,manifestName);
             try
@@ -7075,6 +7075,16 @@ try {
             try{using(ManagementObjectSearcher q=CreateTimedWmiSearcher("root\\WMI","SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature",5))foreach(ManagementObject o in q.Get()){double raw=Convert.ToDouble(o["CurrentTemperature"]);double c=(raw/10.0)-273.15;b.AppendLine(String.Format(CultureInfo.InvariantCulture,"  Strefa ACPI: {0:0.0} °C (odczyt strefy, nie zawsze temperatura CPU)",c));tempSeen=true;}}
             catch(Exception ex){b.AppendLine("  Niedostępne: "+ex.GetBaseException().Message);}
             if(!tempSeen)b.AppendLine("  Brak dostępnego odczytu strefy ACPI.");
+            try {
+                var query=new System.Diagnostics.Eventing.Reader.EventLogQuery("Microsoft-Windows-Diagnostics-Performance/Operational",System.Diagnostics.Eventing.Reader.PathType.LogName,"*[System[EventID=100]]");
+                query.ReverseDirection=true;
+                using(var reader=new System.Diagnostics.Eventing.Reader.EventLogReader(query))
+                using(var ev=reader.ReadEvent()){
+                    if(ev!=null){XmlDocument boot=new XmlDocument();boot.XmlResolver=null;boot.LoadXml(ev.ToXml());
+                        XmlNode value=boot.SelectSingleNode("//*[local-name()='Data' and @Name='BootTime']");
+                        if(value!=null)b.AppendLine("Ostatni start Windows: "+value.InnerText+" ms");}
+                }
+            }catch(Exception ex){b.AppendLine("Czas rozruchu niedostępny: "+ex.Message);}
             b.AppendLine();b.AppendLine("UWAGA: snapshot jest odczytem w chwili pomiaru, nie testem obciążeniowym ani certyfikatem sprawności.");
             return b.ToString();
         }
