@@ -1,4 +1,6 @@
-﻿FIX167 / 1.0.0.80 - wznawianie blokowe, identyfikacja woluminow i NAS, kontrola miejsca, filtry i konflikty, przyrostowe wersje, proba odzyskania, historia zlecen, odbior i retencja.
+﻿FIX168 - naprawa wywolan refleksji w tescie Windows PowerShell 5.1 i diagnostyki biezacego przebiegu budowy.
+
+FIX167 / 1.0.0.80 - wznawianie blokowe, identyfikacja woluminow i NAS, kontrola miejsca, filtry i konflikty, przyrostowe wersje, proba odzyskania, historia zlecen, odbior i retencja.
 
 FIX166 / 1.0.0.79 - Wybieranie plikow, wznowienie sesji USB/NAS, atomowe przywracanie po SHA-256, zachowanie obu wersji i protokol PDF.
 

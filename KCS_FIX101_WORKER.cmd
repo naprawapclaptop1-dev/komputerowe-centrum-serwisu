@@ -23,8 +23,8 @@ if exist "%STATUS%" del /q "%STATUS%" >nul 2>&1
 if exist "%ROOT%PUBLICATION_VERIFICATION.status" del /q "%ROOT%PUBLICATION_VERIFICATION.status" >nul 2>&1
 echo ============================================================
 echo KOMPUTEROWE CENTRUM SERWISU - FIX167
-echo Pakiet narzedzi FIX167 - produkt FIX167
->>"%LOG%" echo Pakiet narzedzi FIX167
+echo Pakiet narzedzi FIX168 - produkt FIX167
+>>"%LOG%" echo Pakiet narzedzi FIX168
 echo AUTOMATYCZNA BUDOWA + PUBLIKACJA + INSTALACJA
 echo ============================================================
 echo Repozytorium: %GHREPO%
@@ -162,7 +162,6 @@ goto :end_fail
 :build_fail
 >>"%LOG%" echo [FAIL] Budowanie kod=%RC%
 echo [BLAD] Budowanie aplikacji lub instalatora nie powiodlo sie. Podsumowanie:
-if exist "%LOGDIR%\02-build-all.log" type "%LOGDIR%\02-build-all.log"
 if exist "%LOGDIR%\02-build-all.log" type "%LOGDIR%\02-build-all.log"
 if exist "%LOGDIR%\BUILD_SUMMARY.txt" type "%LOGDIR%\BUILD_SUMMARY.txt"
 echo --- PORTABLE ---

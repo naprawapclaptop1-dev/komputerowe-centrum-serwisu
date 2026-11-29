@@ -5,6 +5,7 @@ pushd "%~dp0"
 set "LOGDIR=%~dp0dist\build-logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%"
 for %%F in (PORTABLE.status MODERN_INSTALLER.status XP_INSTALLER.status) do if exist "%LOGDIR%\%%F" del /q "%LOGDIR%\%%F" >nul 2>&1
+for %%F in (stage-source-output.log stage-portable-output.log stage-modern-output.log stage-xp-output.log stage-verification-output.log) do if exist "%LOGDIR%\%%F" del /q "%LOGDIR%\%%F" >nul 2>&1
 set "S_RC=1"
 set "P_RC=1"
 set "M_RC=1"

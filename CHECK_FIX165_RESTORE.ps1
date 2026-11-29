@@ -1,5 +1,41 @@
 ﻿param([Parameter(Mandatory=$true)][string]$ExePath)
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 can keep ETS wrappers inside object[] even for filesystem paths.
+Add-Type -ReferencedAssemblies ([System.Management.Automation.PSObject].Assembly.Location) -TypeDefinition @'
+using System;
+using System.Reflection;
+using System.Management.Automation;
+
+public static class KcsRestoreReflection168
+{
+    private static object Unwrap(object value)
+    {
+        while (value is PSObject)
+            value = ((PSObject)value).BaseObject;
+        return value;
+    }
+
+    public static object Call(MethodInfo method, object instance, object[] arguments)
+    {
+        ParameterInfo[] parameters = method.GetParameters();
+        if (parameters.Length != arguments.Length)
+            throw new ArgumentException(method.Name + ": incorrect argument count");
+        object[] values = new object[arguments.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            values[i] = Unwrap(arguments[i]);
+            if (values[i] != null && !parameters[i].ParameterType.IsInstanceOfType(values[i]))
+                throw new ArgumentException(method.Name + ": " + parameters[i].Name +
+                    " expects " + parameters[i].ParameterType + ", received " + values[i].GetType());
+        }
+        try { return method.Invoke(Unwrap(instance), values); }
+        catch (TargetInvocationException ex)
+        {
+            throw new InvalidOperationException(method.Name + ": " + ex.InnerException.Message, ex.InnerException);
+        }
+    }
+}
+'@
 $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($ExePath))
 $form = $asm.GetType('NaprawaPC.WindowsSwitcher.MainForm',$true)
 $method = $form.GetMethod('InspectBackupFiles',[Reflection.BindingFlags]'Static,NonPublic')
@@ -16,22 +52,22 @@ try {
     $prefix = '<NaprawaPCBackup FilesCopied="1"><Roots><Root Source="C:\Docs" Relative="Files\Docs"/></Roots>'
     $index = '<Files><File Path="Files\Docs\a.txt" Size="3" SHA256="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"/></Files>'
     [IO.File]::WriteAllText($job.Manifest,$prefix+$index+'</NaprawaPCBackup>')
-    $r = $method.Invoke($null,@($job,$false))
+    $r = [KcsRestoreReflection168]::Call($method,$null,@($job,$false))
     if ($r.Skipped -ne 1 -or $r.NewFiles -ne 0) { throw 'Skip preview failed' }
     $job.Overwrite = $true
-    $r = $method.Invoke($null,@($job,$false))
+    $r = [KcsRestoreReflection168]::Call($method,$null,@($job,$false))
     if ($r.Replacements.Count -ne 1 -or $r.Replacements[0] -ne (Join-Path $target 'a.txt')) { throw 'Overwrite preview failed' }
-    $r = $method.Invoke($null,@($job,$true))
+    $r = [KcsRestoreReflection168]::Call($method,$null,@($job,$true))
     if ($r.Problems.Count -or $r.Compared -ne 1) { throw 'Valid backup failed verification' }
     [IO.File]::WriteAllText($file,'xyz')
-    $r = $method.Invoke($null,@($job,$true))
+    $r = [KcsRestoreReflection168]::Call($method,$null,@($job,$true))
     if ($r.Problems.Count -eq 0) { throw 'Corruption not detected' }
     [IO.File]::WriteAllText($job.Manifest,$prefix+'</NaprawaPCBackup>')
-    $r = $method.Invoke($null,@($job,$true))
+    $r = [KcsRestoreReflection168]::Call($method,$null,@($job,$true))
     if ($r.Problems.Count -or $r.Compared -ne 0 -or $r.Found -ne 1) { throw 'Legacy verification failed' }
     [IO.File]::WriteAllText($job.Manifest,$prefix+$index+'</NaprawaPCBackup>')
     [IO.File]::Delete($file)
-    $r = $method.Invoke($null,@($job,$true))
+    $r = [KcsRestoreReflection168]::Call($method,$null,@($job,$true))
     if ($r.Problems.Count -eq 0) { throw 'Missing file not detected' }
     if ([IO.File]::ReadAllText((Join-Path $target 'a.txt')) -ne 'original') { throw 'Preview wrote to destination' }
 
@@ -48,16 +84,16 @@ try {
     $row.SetAttribute('hash',(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash)
     $plan.Save($session)
     $run=$form.GetMethod('ExecuteRestoreSession',[Reflection.BindingFlags]'Static,NonPublic')
-    $r=$run.Invoke($null,@($session,$null))
+    $r=[KcsRestoreReflection168]::Call($run,$null,@($session,$null))
     if($r.Done -ne 1 -or $r.Errors -ne 0){throw 'Restore commit failed'}
-    $r=$run.Invoke($null,@($session,$null))
+    $r=[KcsRestoreReflection168]::Call($run,$null,@($session,$null))
     if($r.Done -ne 1 -or @(Get-ChildItem $target -Filter '*.txt').Count -ne 2){throw 'Resume duplicated output'}
     if([IO.File]::ReadAllText((Join-Path $target 'a.txt')) -ne 'original'){throw 'Conflict changed original'}
     [IO.File]::Delete((Join-Path $target 'a (z kopii 2026-01-01).txt'))
     [IO.File]::WriteAllText($file,'bad')
     $row.SetAttribute('dst',(Join-Path $target 'other.txt'))
     $plan.Save($session+'.second')
-    $r=$run.Invoke($null,@($session+'.second',$null))
+    $r=[KcsRestoreReflection168]::Call($run,$null,@($session+'.second',$null))
     if($r.Errors -ne 1 -or (Test-Path (Join-Path $target 'other.txt'))){throw 'Invalid copy was committed'}
 
     $blockCopy=$form.GetMethod('TransferBlocks',[Reflection.BindingFlags]'Static,NonPublic')
@@ -67,29 +103,29 @@ try {
     [IO.File]::WriteAllBytes($big,$inputBytes)
     $stream=[IO.File]::Create($part)
     try{$stream.Write($inputBytes,0,4MB);$stream.WriteByte(0)}finally{$stream.Dispose()}
-    $blockCopy.Invoke($null,@($big,$part,$null))
+    [KcsRestoreReflection168]::Call($blockCopy,$null,@($big,$part,$null))
     if((Get-FileHash $big).Hash -ne (Get-FileHash $part).Hash){throw 'Block resume failed'}
     $flags=[Reflection.BindingFlags]'Instance,NonPublic'
     $shell=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($form)
     foreach($scale in 1.0,1.25,1.5,2.0){
         $form.GetField('layoutScaleY',$flags).SetValue($shell,[single]$scale)
         $uy=$form.GetMethod('UY',$flags)
-        $cardEnd=$uy.Invoke($shell,@(140))+$uy.Invoke($shell,@(218))
-        if($cardEnd -gt $uy.Invoke($shell,@(375))){throw "Overlapping panels at $scale"}
+        $cardEnd=[KcsRestoreReflection168]::Call($uy,$shell,@(140))+[KcsRestoreReflection168]::Call($uy,$shell,@(218))
+        if($cardEnd -gt [KcsRestoreReflection168]::Call($uy,$shell,@(375))){throw "Overlapping panels at $scale"}
     }
     $identity=$form.GetMethod('VolumeIdentity',[Reflection.BindingFlags]'Static,NonPublic')
     $mounted=$form.GetMethod('MountedPath',[Reflection.BindingFlags]'Static,NonPublic')
-    $id=$identity.Invoke($null,@([IO.Path]::GetPathRoot($big)))
-    if(!$id -or $mounted.Invoke($null,@($big,$id)) -ne $big){throw 'Volume resolution failed'}
+    $id=[KcsRestoreReflection168]::Call($identity,$null,@([IO.Path]::GetPathRoot($big)))
+    if(!$id -or [KcsRestoreReflection168]::Call($mounted,$null,@($big,$id)) -ne $big){throw 'Volume resolution failed'}
     $readSnapshot=$form.GetMethod('ReadSnapshot',[Reflection.BindingFlags]'Static,NonPublic')
     $snapshot=Join-Path $dir 'test.snapshot.xml'
     $digest=(Get-FileHash $big).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText($snapshot,('<Snapshot><File name="folder/a.txt" hash="'+$digest+'" /></Snapshot>'))
-    $map=$readSnapshot.Invoke($null,@($snapshot))
+    $map=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))
     if($map['folder/a.txt'] -ne $digest){throw 'Snapshot catalog mismatch'}
     [IO.File]::WriteAllText($snapshot,('<Snapshot><File name="../outside" hash="'+$digest+'" /></Snapshot>'))
     $rejected=$false
-    try{$null=$readSnapshot.Invoke($null,@($snapshot))}catch{$rejected=$true}
+    try{$null=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))}catch{if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw};$rejected=$true}
     if(!$rejected){throw 'Invalid snapshot accepted'}
     Write-Host '[PASS] FIX167 block resume and restore panel coordinates at four scales.'
     Write-Host '[PASS] FIX167 keep both, resume, verified commit'
