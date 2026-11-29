@@ -92,8 +92,9 @@ try {
     [IO.File]::Delete((Join-Path $target 'a (z kopii 2026-01-01).txt'))
     [IO.File]::WriteAllText($file,'bad')
     $row.SetAttribute('dst',(Join-Path $target 'other.txt'))
-    $plan.Save($session+'.second')
-    $r=[KcsRestoreReflection168]::Call($run,$null,@($session+'.second',$null))
+    $secondSession = $session + '.second'
+    $plan.Save($secondSession)
+    $r=[KcsRestoreReflection168]::Call($run,$null,@($secondSession,$null))
     if($r.Errors -ne 1 -or (Test-Path (Join-Path $target 'other.txt'))){throw 'Invalid copy was committed'}
 
     $blockCopy=$form.GetMethod('TransferBlocks',[Reflection.BindingFlags]'Static,NonPublic')
