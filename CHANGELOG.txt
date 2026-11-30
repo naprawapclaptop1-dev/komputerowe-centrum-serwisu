@@ -1,4 +1,5 @@
-﻿FIX172 / 1.0.0.81 - osobna wersja wydania dla zmian interfejsu.
+﻿FIX174 / 1.0.0.83 - historia folderów kopii, rozmiar w potwierdzeniu i eksport pominiętych plików.
+FIX172 / 1.0.0.81 - osobna wersja wydania dla zmian interfejsu.
 FIX168 - naprawa wywolan refleksji w tescie Windows PowerShell 5.1 i diagnostyki biezacego przebiegu budowy.
 
 FIX167 / 1.0.0.80 - wznawianie blokowe, identyfikacja woluminow i NAS, kontrola miejsca, filtry i konflikty, przyrostowe wersje, proba odzyskania, historia zlecen, odbior i retencja.

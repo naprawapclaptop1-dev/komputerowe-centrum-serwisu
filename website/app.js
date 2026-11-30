@@ -7,10 +7,10 @@
   const RELEASES_API = `https://api.github.com/repos/${REPOSITORY}/releases?per_page=20`;
   const RELEASES_PAGE = `https://github.com/${REPOSITORY}/releases`;
   const ISSUES_PAGE = `https://github.com/${REPOSITORY}/issues/new`;
-  const setupName = 'KomputeroweCentrumSerwisu_FIX172_INSTALATOR.exe';
-  const portableName = 'KomputeroweCentrumSerwisu_FIX172_PORTABLE.exe';
+  const setupName = 'KomputeroweCentrumSerwisu_FIX174_INSTALATOR.exe';
+  const portableName = 'KomputeroweCentrumSerwisu_FIX174_PORTABLE.exe';
   const checksumName = 'SHA256SUMS.txt';
-  const productVersion = '1.0.0.81';
+  const productVersion = '1.0.0.83';
 
   const $ = (id) => document.getElementById(id);
   const elements = {

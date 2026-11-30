@@ -1170,7 +1170,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.81";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.83";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1518,7 +1518,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.81";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.83";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2849,6 +2849,24 @@ namespace NaprawaPC.WindowsSwitcher
             RefreshBackupStatus();
         }
 
+        private readonly List<string> restoreFolders=new List<string>();
+        private ComboBox restoreHistory;
+        private Button restorePreview, restoreVerify, restoreBrowseTarget;
+        private Label restoreHint;
+        private void UpdateRestoreControls()
+        {
+            if(restoreHint==null || restoreHint.IsDisposed || restoreButton==null || restoreButton.IsDisposed)return;
+            bool separate=restoreModeBox.SelectedIndex==1;
+            bool source=restorePathBox.Text.Trim().Length>0;
+            bool ready=!isBusy && source && (!separate || restoreTargetBox.Text.Trim().Length>0);
+            restoreTargetBox.Enabled=restoreBrowseTarget.Enabled=separate && !isBusy;
+            restorePreview.Enabled=restoreVerify.Enabled=restoreButton.Enabled=ready;
+            restoreHint.Text=!source?"Wybierz folder kopii zawierający plik Backup.xml.":
+                separate && restoreTargetBox.Text.Trim().Length==0?"Wskaż folder docelowy.":
+                overwriteCheck.Checked?"Włączono nadpisywanie istniejących plików.":
+                "Nadpisywanie jest wyłączone. Przed przywróceniem możesz sprawdzić kopię.";
+        }
+
         private void BuildRestore()
         {
             if(FindPage("Przywracanie")!=null)return;
@@ -2859,22 +2877,33 @@ namespace NaprawaPC.WindowsSwitcher
                 FolderBrowserDialog d=new FolderBrowserDialog();d.Description="Wskaż folder NaprawaPC_Backup zawierający Backup.xml.";
                 if(d.ShowDialog()==DialogResult.OK) { restorePathBox.Text=d.SelectedPath; InspectRestore(false); }
             });
+            LabelAt(src,"Ostatnie kopie",18,81,120,23);
+            restoreHistory=ComboAt(src,new string[0],142,78,566);
+            restoreHistory.Items.AddRange(restoreFolders.ToArray());
+            restoreHistory.SelectionChangeCommitted+=delegate{
+                restorePathBox.Text=Convert.ToString(restoreHistory.SelectedItem);
+            };
             Panel mode=Card(p,"Opcje przywracania plików",10,140,950,218);
             LabelAt(mode,"Tryb",18,47,80,24);
             restoreModeBox=ComboAt(mode,new string[]{"Oryginalne lokalizacje (scalanie)","Wybrany folder (bezpieczny podgląd)"},100,43,330);
             LabelAt(mode,"Folder do podglądu",450,47,240,24);
             restoreTargetBox=TextAt(mode,450,75,330,26,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-            ButtonAt(mode,"Wybierz",790,71,125,delegate{
+            restoreBrowseTarget=ButtonAt(mode,"Wybierz",790,71,125,delegate{
                 FolderBrowserDialog td=new FolderBrowserDialog();td.Description="Wybierz osobny folder docelowy do przywrócenia.";
                 if(td.ShowDialog()==DialogResult.OK)restoreTargetBox.Text=td.SelectedPath;
             });
             overwriteCheck=CheckAt(mode,"Nadpisuj istniejące pliki (domyślnie wyłączone)",18,88,400,false);
-            ButtonAt(mode,"Podgląd przywracania",18,120,202,delegate{InspectRestore(false);});
-            ButtonAt(mode,"Sprawdź kopię",231,120,190,delegate{InspectRestore(true);});
+            restorePreview=ButtonAt(mode,"Podgląd przywracania",18,120,202,delegate{InspectRestore(false);});
+            restoreVerify=ButtonAt(mode,"Sprawdź kopię",231,120,190,delegate{InspectRestore(true);});
             restoreButton=ButtonAt(mode,"PRZYWRÓĆ PLIKI",450,120,240,delegate{InspectRestore(false,true);});
             restoreButton.Name="RestorePrimary";
             ButtonAt(mode,"Wznów…",705,120,205,delegate{ResumeRestoreSession();});
-            LabelAt(mode,"Domyślnie istniejące pliki są pomijane. Nic nie jest usuwane.",18,173,900,32);
+            restoreHint=LabelAt(mode,"",18,173,900,32);
+            restorePathBox.TextChanged+=delegate{UpdateRestoreControls();};
+            restoreTargetBox.TextChanged+=delegate{UpdateRestoreControls();};
+            restoreModeBox.SelectedIndexChanged+=delegate{UpdateRestoreControls();};
+            overwriteCheck.CheckedChanged+=delegate{UpdateRestoreControls();};
+            UpdateRestoreControls();
             ButtonAt(p,"Historia, wersje kopii i raporty",10,563,355,delegate{if(!isBusy)RestoreTools167();});
             Panel image=Card(p,"Przywracanie pełnego obrazu systemu",10,375,950,170);
             LabelAt(image,"Pełnego obrazu systemu nie można bezpiecznie odtworzyć z działającego Windows. Uruchom komputer z nośnika odzyskiwania Windows, wybierz Napraw komputer → Rozwiąż problemy → Odzyskiwanie obrazu systemu (nazwa zależy od wersji).",18,48,900,62);
@@ -3826,7 +3855,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX172" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX174" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
@@ -3935,7 +3964,7 @@ namespace NaprawaPC.WindowsSwitcher
         {
             isBusy=busy;operationDetail=status??"";RefreshOperationSummary();
             if(backupButton!=null)backupButton.Enabled=!busy;
-            if(restoreButton!=null)restoreButton.Enabled=!busy;
+            UpdateRestoreControls();
             if(scanButton!=null)scanButton.Enabled=!busy;
             if(progress!=null)progress.Style=busy?ProgressBarStyle.Marquee:ProgressBarStyle.Blocks;
             if(backupStateLabel!=null)backupStateLabel.Text=status;
@@ -3980,7 +4009,7 @@ namespace NaprawaPC.WindowsSwitcher
             error="";
             if(document==null || document.DocumentElement==null || document.DocumentElement.Name!="Settings")
             {error="Nieprawidłowy element główny konfiguracji; oczekiwano Settings.";return false;}
-            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","RecentTools","PinnedTools","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
+            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","RecentTools","PinnedTools","RestoreFolders","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
             HashSet<string> encountered=new HashSet<string>(StringComparer.Ordinal);
             foreach(XmlNode child in document.DocumentElement.ChildNodes)
             {
@@ -4209,6 +4238,7 @@ namespace NaprawaPC.WindowsSwitcher
                 AddXml(d,root,"InstallMode",installationModeBox==null?savedInstallMode:installationModeBox.Text);
                 AddXml(d,root,"SelectedIso",selectedIso);
                 AddXml(d,root,"Release",migrationReleaseLabel==null?savedRelease:migrationReleaseLabel.Text);
+                AddXml(d,root,"RestoreFolders",String.Join("|",restoreFolders.ToArray()));
                 AddXml(d,root,"RecentTools",String.Join("|",recentTools.ToArray()));
                 AddXml(d,root,"PinnedTools",String.Join("|",pinnedTools.ToArray()));
                 AddXml(d,root,"LastPage",IsKnownPageId(activePage)?activePage:"Pulpit");
@@ -4272,6 +4302,10 @@ namespace NaprawaPC.WindowsSwitcher
                 n=d.SelectSingleNode("/Settings/InstallMode");if(n!=null)savedInstallMode=n.InnerText;
                 n=d.SelectSingleNode("/Settings/SelectedIso");if(n!=null)savedIsoPath=n.InnerText;
                 n=d.SelectSingleNode("/Settings/Release");if(n!=null)savedRelease=n.InnerText;
+                XmlNode history=d.SelectSingleNode("/Settings/RestoreFolders");
+                restoreFolders.Clear();
+                if(history!=null)foreach(string path in history.InnerText.Split('|'))
+                    if(path.Length>0 && restoreFolders.Count<8)restoreFolders.Add(path);
                 LoadToolList(d,"RecentTools",recentTools);
                 LoadToolList(d,"PinnedTools",pinnedTools);
                 n=d.SelectSingleNode("/Settings/LastPage");if(n!=null && IsKnownPageId(n.InnerText))savedLastPage=n.InnerText;
@@ -4697,7 +4731,9 @@ namespace NaprawaPC.WindowsSwitcher
         private void InspectRestore(bool verify, bool choose = false)
         {
             if (isBusy) return;
-            string manifest = Path.Combine(restorePathBox.Text.Trim(), "Backup.xml");
+            string manifest;
+            try { manifest=Path.Combine(restorePathBox.Text.Trim(),"Backup.xml"); }
+            catch(ArgumentException){MessageBox.Show("Ścieżka folderu kopii zawiera niedozwolone znaki.");return;}
             if (!File.Exists(manifest)) { MessageBox.Show("Wskaż folder zawierający Backup.xml."); return; }
             RestoreJob job = new RestoreJob();
             job.Manifest = Path.GetFullPath(manifest);
@@ -4711,6 +4747,12 @@ namespace NaprawaPC.WindowsSwitcher
                 scan.Dispose();
                 if (args.Error != null) { MessageBox.Show(args.Error.Message, "Odczyt kopii"); return; }
                 RestoreInspection result = (RestoreInspection)args.Result;
+                if(result.Problems.Count==0){
+                    string path=Path.GetDirectoryName(job.Manifest);
+                    restoreFolders.RemoveAll(delegate(string previous){return String.Equals(path,previous,StringComparison.OrdinalIgnoreCase);});
+                    restoreFolders.Insert(0,path);if(restoreFolders.Count>8)restoreFolders.RemoveAt(8);
+                    restoreHistory.Items.Clear();restoreHistory.Items.AddRange(restoreFolders.ToArray());SaveConfig();
+                }
                 if (choose) { ChooseRestoreFiles(result,job); return; }
                 using (Form dialog = new Form()) {
                     dialog.Text = verify ? "Wynik sprawdzania kopii" : "Podgląd przywracania";
@@ -4904,7 +4946,7 @@ namespace NaprawaPC.WindowsSwitcher
                 Button start = new Button(); start.Text = "Przywróć wybrane"; start.AutoSize = true;
                 options.Controls.AddRange(new Control[]{new Label(){Text="Przy konflikcie",AutoSize=true},conflict,new Label(){Text="Nr zlecenia",AutoSize=true},order,start});
                 long selectedSize=0; foreach(RestoreFile file in inspection.Files) selectedSize+=file.Size;
-                Label total = new Label(); total.AutoSize=true; total.Text=selectedSize.ToString("N0")+" B";
+                Label total = new Label(); total.AutoSize=true; total.Text="Wybrano: "+selectedSize.ToString("N0")+" B";
                 tools.Controls.Add(total);
                 Label comparison=new Label();comparison.Dock=DockStyle.Bottom;comparison.Height=54;comparison.AutoEllipsis=true;
                 files.SelectedIndexChanged+=delegate {
@@ -4918,11 +4960,11 @@ namespace NaprawaPC.WindowsSwitcher
 
                 files.ItemCheck += delegate(object sender,ItemCheckEventArgs args) {
                     if(args.CurrentValue!=args.NewValue) selectedSize+=((RestoreFile)files.Items[args.Index]).Size*(args.NewValue==CheckState.Checked?1L:-1L);
-                    total.Text=selectedSize.ToString("N0")+" B";
+                    total.Text="Wybrano: "+selectedSize.ToString("N0")+" B";
                 };
                 start.Click += delegate {
                     if(files.CheckedItems.Count==0)return;
-                    if(MessageBox.Show(form,"Przywrócić pliki: "+files.CheckedItems.Count+"?\n"+conflict.Text,"Potwierdź przywracanie",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+                    if(MessageBox.Show(form,"Przywrócić pliki: "+files.CheckedItems.Count+" ("+selectedSize.ToString("N0")+" B)?\n"+conflict.Text,"Potwierdź przywracanie",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
                     try {
                         XmlDocument plan=new XmlDocument(); XmlElement root=plan.CreateElement("Restore");plan.AppendChild(root);
                         root.SetAttribute("order",order.Text);root.SetAttribute("date",inspection.BackupDate);
@@ -5420,6 +5462,22 @@ namespace NaprawaPC.WindowsSwitcher
                     for(int j=0;j<checks.Items.Count;j++)if(j==args.Index?args.NewValue==CheckState.Checked:checks.GetItemChecked(j))next.Add((string)checks.Items[j]);
                     try{File.WriteAllLines(checkPath,next.ToArray());}catch(IOException ex){MessageBox.Show(ex.Message);}
                 };form.Controls.Add(checks);actions.Controls.Add(receipt);
+                Button csv=new Button();csv.Text="Pominięte pliki (CSV)";csv.AutoSize=true;csv.Enabled=result.Skipped>0;
+                actions.Controls.Add(csv);
+                csv.Click+=delegate{
+                    using(SaveFileDialog save=new SaveFileDialog()){
+                        save.Filter="Plik CSV|*.csv";save.FileName="Pominiete-pliki.csv";
+                        if(save.ShowDialog(form)!=DialogResult.OK)return;
+                        try{
+                            List<string> rows=new List<string>();rows.Add("Ścieżka;Powód");
+                            foreach(string line in result.Details)if(line.StartsWith("Pominięto: ",StringComparison.Ordinal)){
+                                string path=line.Substring("Pominięto: ".Length);
+                                rows.Add("\""+path.Replace("\"","\"\"")+"\";Plik docelowy istniał i wybrano pomijanie");
+                            }
+                            File.WriteAllLines(save.FileName,rows.ToArray(),new UTF8Encoding(true));
+                        }catch(IOException ex){MessageBox.Show(ex.Message);}catch(UnauthorizedAccessException ex){MessageBox.Show(ex.Message);}
+                    }
+                };
                 Button pdf=new Button();pdf.AutoSize=true;pdf.Text="Zapisz protokół PDF";
                 pdf.Click+=delegate{
                     try{
