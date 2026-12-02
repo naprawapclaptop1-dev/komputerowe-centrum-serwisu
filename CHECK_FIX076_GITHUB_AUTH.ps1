@@ -13,7 +13,7 @@ $checks=@(
  @($source.Contains('Invoke-NativeInteractive -Executable $robocopy.Source') -and $source.Contains('roboCode -ge 8'),'Robocopy exit codes are captured without PowerShell native stderr handling'),
  @($release.Contains('function Invoke-GhCapture') -and $release.Contains('System.Diagnostics.ProcessStartInfo') -and $release.Contains('authCheck.ExitCode') -and $release.Contains('verifyStable.ExitCode') -and $release -notmatch '(?m)^\s*& \$GhPath\s','Release publisher uses ProcessStartInfo for native commands'),
  @($cmd.Contains('FIX083_PACKAGE_MARKER.txt') -and $cmd.Contains('Folder aktywnego pakietu'),'Main CMD checks the FIX083 package validator and prints active folder'),
- @($workflow.Contains('actions/checkout@v7'),'GitHub Pages workflow uses checkout v7 action'),
+ @($workflow.Contains('actions/checkout@v4'),'GitHub Pages workflow uses checkout v4 action'),
  @($cmd.Contains('automat sam otworzy logowanie GitHub'),'Main CMD explains one-time browser authorization'),
  @($cmd -notmatch 'PUBLISH_GITHUB_SOURCE\.ps1.*>>' -and $cmd.Contains('PUBLISH_GITHUB_SOURCE.ps1'),'Main CMD does not hide device-login output behind log redirection'),
  @($source -match 'FIX083 source sync' -and $cmd.Contains('FIX083'),'Active package identifies itself as FIX083')

@@ -1,4 +1,4 @@
-﻿param([int]$PageAttempts=36,[int]$PageDelaySeconds=5)
+﻿param([int]$PageAttempts=90,[int]$PageDelaySeconds=5)
 $ErrorActionPreference="Stop"
 $Repo="naprawapclaptop1-dev/komputerowe-centrum-serwisu"
 $VersionLines = [IO.File]::ReadAllLines((Join-Path $PSScriptRoot "VERSION.txt"))
@@ -92,7 +92,19 @@ try {
       $page=Invoke-WebRequest -UseBasicParsing -Headers @{"Cache-Control"="no-cache"} -Uri ($PageUrl+"?fix086="+[guid]::NewGuid().ToString("N")) -TimeoutSec 20
       $pageText=ConvertTo-KcsResponseText -Content $page.Content
       if($page.StatusCode -eq 200 -and $pageText.Contains($ExpectedSiteMarker) -and $pageText -match 'Pobierz' -and $pageText -match 'prezentacja.mp4'){$siteReady=$true;break}
-    } catch {}
+      $marker=[regex]::Match($pageText,'<meta\s+name="application-fix"\s+content="([^"]+)"')
+      Write-Host "[PAGES] HTTP $($page.StatusCode), publiczny FIX: $($marker.Groups[1].Value), wymagany: $ExpectedSiteFix"
+    } catch { Write-Host "[PAGES] $($_.Exception.Message)" }
+    if($i -eq 6){
+      $cli=Get-Command gh -ErrorAction SilentlyContinue
+      if($cli){
+        $states=& $cli.Source run list --repo $Repo --workflow deploy-pages.yml --branch main --limit 1 --json status --jq '.[0].status'
+        if($LASTEXITCODE -eq 0 -and (!$states -or $states -eq "completed")){
+          & $cli.Source workflow run deploy-pages.yml --repo $Repo --ref main
+          if($LASTEXITCODE -ne 0){Write-Host "[PAGES] GitHub odrzucił ponowne wdrożenie."}
+        }
+      }
+    }
     Start-Sleep -Seconds $PageDelaySeconds
   }
   if(!$siteReady){throw "Wydanie GitHub działa, ale strona WWW nie potwierdziła HTTP 200 z oczekiwanym znacznikiem $ExpectedSiteFix. Sprawdź https://github.com/$Repo/actions/workflows/deploy-pages.yml oraz Settings > Pages."}
