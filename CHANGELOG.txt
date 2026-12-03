@@ -1,4 +1,5 @@
-﻿FIX184 / 1.0.0.91 - VRAM, temperatury i czas przywracania.
+﻿FIX185 / 1.0.0.92 - Monitor temperatur i alarmy.
+FIX184 / 1.0.0.91 - VRAM, temperatury i czas przywracania.
 FIX183 / 1.0.0.90 - wyszukiwanie i podgląd plików w kopiach.
 FIX182 / 1.0.0.89 - kafelki i wyszukiwanie kopii.
 FIX181 / 1.0.0.88 - zwijane menu, multimedia i USB.

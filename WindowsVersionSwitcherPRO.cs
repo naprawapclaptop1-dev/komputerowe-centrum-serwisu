@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.91";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.92";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.91";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.92";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2121,6 +2121,7 @@ namespace NaprawaPC.WindowsSwitcher
                 sizes.DropDownItems.Add(choice);
             }
             menu.Items.Add(sizes);
+            menu.Items.Add("Temperatury i alarmy",null,delegate{ShowThermalMonitor();});
             menu.Items.Add("Wykresy obciążenia",null,delegate{ShowLiveCharts();});
             menu.Items.Add("Kamera, mikrofon i głośniki",null,delegate{TestMediaDevices();});
             menu.Items.Add("Sprawdź podłączenie USB",null,delegate{TestUsbConnection();});
@@ -2135,7 +2136,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3399,10 +3400,26 @@ namespace NaprawaPC.WindowsSwitcher
             return (legacyBytes/1073741824.0).ToString("0.##")+" GiB (szacunek WMI, możliwe zaniżenie)";
         }
 
-        private string ReadComponentTemperatures()
+        private Form thermalWindow;
+        private int cpuWarning=90,gpuWarning=85,hotWarning=100;
+
+        private static int ReadWarning(XmlDocument settings,string name,int fallback)
         {
+            XmlNode node=settings.SelectSingleNode("/Settings/"+name);
+            int number;
+            return node!=null && Int32.TryParse(node.InnerText,out number) && number>=30 && number<=125 ? number : fallback;
+        }
+
+        private sealed class ThermalSample
+        {
+            public string Key,Caption,Group;
+            public double Degrees;
+        }
+
+        private List<ThermalSample> ReadThermalSamples()
+        {
+            List<ThermalSample> samples=new List<ThermalSample>();
             foreach(string provider in new string[]{"LibreHardwareMonitor","OpenHardwareMonitor"}){
-                List<string> readings=new List<string>();
                 try{
                     using(ManagementObjectSearcher query=CreateTimedWmiSearcher(@"root\"+provider,
                         "SELECT Identifier,Name,Value FROM Sensor WHERE SensorType='Temperature'",2))
@@ -3410,18 +3427,115 @@ namespace NaprawaPC.WindowsSwitcher
                         foreach(ManagementObject sensor in sensors){
                             string id=Convert.ToString(sensor["Identifier"]).ToLowerInvariant();
                             string name=Convert.ToString(sensor["Name"]);
-                            if(sensor["Value"]==null)continue;
-                            double value=Convert.ToDouble(sensor["Value"],CultureInfo.InvariantCulture);
-                            if(Double.IsNaN(value) || value < -30 || value>150)continue;
-                            bool cpu=id.Contains("cpu") && (name.IndexOf("Package",StringComparison.OrdinalIgnoreCase)>=0 || name.IndexOf("Tctl",StringComparison.OrdinalIgnoreCase)>=0);
-                            bool gpu=id.Contains("gpu") && (name.IndexOf("Core",StringComparison.OrdinalIgnoreCase)>=0 || name.IndexOf("Hot Spot",StringComparison.OrdinalIgnoreCase)>=0);
-                            if(cpu || gpu)readings.Add(name+" "+value.ToString("0.#")+" °C");
+                            string label=name.Replace(" ","").ToLowerInvariant();
+                            string group;
+                            if(id.Contains("cpu") && (label.Contains("package") || label.Contains("tctl") || label.Contains("core")))group="CPU";
+                            else if(id.Contains("gpu") && (label.Contains("hotspot") || label.Contains("junction")))group="Hot Spot";
+                            else if(id.Contains("gpu") && label.Contains("core"))group="GPU";
+                            else continue;
+                            double value;
+                            if(!Double.TryParse(Convert.ToString(sensor["Value"],CultureInfo.InvariantCulture),NumberStyles.Float,CultureInfo.InvariantCulture,out value)
+                                || Double.IsNaN(value) || value < -30 || value>150)continue;
+                            samples.Add(new ThermalSample{Key=provider+id,Caption=name+" • "+id,Group=group,Degrees=value});
                         }
                     }
-                }catch(ManagementException){}catch(COMException){}catch(UnauthorizedAccessException){}catch(InvalidCastException){}catch(FormatException){}
-                if(readings.Count>0)return String.Join(" • ",readings.ToArray())+" ("+provider+")";
+                }catch(ManagementException){}catch(COMException){}catch(UnauthorizedAccessException){}
+                if(samples.Count>0)break;
             }
-            return "";
+            return samples;
+        }
+
+        private string ReadComponentTemperatures()
+        {
+            Dictionary<string,double> peaks=new Dictionary<string,double>();
+            foreach(ThermalSample sample in ReadThermalSamples())
+                if(!peaks.ContainsKey(sample.Group) || peaks[sample.Group]<sample.Degrees)peaks[sample.Group]=sample.Degrees;
+            List<string> labels=new List<string>();
+            foreach(KeyValuePair<string,double> peak in peaks)labels.Add(peak.Key+" maks. "+peak.Value.ToString("0.#")+" °C");
+            return String.Join(" • ",labels.ToArray());
+        }
+
+        private void ShowThermalMonitor()
+        {
+            if(thermalWindow!=null && !thermalWindow.IsDisposed){
+                if(thermalWindow.WindowState==FormWindowState.Minimized)thermalWindow.WindowState=FormWindowState.Normal;
+                thermalWindow.Activate();return;
+            }
+            Form view=new Form();
+            thermalWindow=view;
+            view.Text="Temperatury i alarmy • pomiar podczas otwarcia okna";
+            view.Size=new Size(990,590);view.MinimumSize=new Size(720,410);
+            FlowLayoutPanel controls=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            NumericUpDown[] limits=new NumericUpDown[3];
+            int[] initial={cpuWarning,gpuWarning,hotWarning};
+            string[] names={"CPU","GPU","Hot Spot"};
+            for(int i=0;i<3;i++){
+                controls.Controls.Add(new Label{AutoSize=true,Text=names[i]+" °C"});
+                limits[i]=new NumericUpDown{Minimum=30,Maximum=125,Value=initial[i],Width=65};
+                controls.Controls.Add(limits[i]);
+            }
+            Button save=new Button{AutoSize=true,Text="Zapisz progi"};
+            controls.Controls.Add(save);
+            Label status=new Label{Dock=DockStyle.Top,Height=50,Text="Oczekiwanie na czujniki…"};
+            ListView table=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true};
+            string[] headers={"Czujnik","Teraz °C","Min °C","Maks °C","Próg °C","Stan"};
+            foreach(string header in headers)table.Columns.Add(header,header=="Czujnik"?390:105);
+            Label note=new Label{Dock=DockStyle.Bottom,Height=50,Text="Źródło: WMI LibreHardwareMonitor lub OpenHardwareMonitor. Progi są ustawieniami powiadomień. Dobierz je do sprzętu. Historia przekroczeń jest w centrum powiadomień. Zamknięcie okna kończy pomiar."};
+            view.Controls.Add(table);view.Controls.Add(status);view.Controls.Add(controls);view.Controls.Add(note);
+            save.Click+=delegate{
+                cpuWarning=(int)limits[0].Value;gpuWarning=(int)limits[1].Value;hotWarning=(int)limits[2].Value;
+                SaveConfig();status.Text="Nowe progi obowiązują od następnego odczytu.";
+            };
+            Dictionary<string,ListViewItem> rows=new Dictionary<string,ListViewItem>();
+            Dictionary<string,double> low=new Dictionary<string,double>(),high=new Dictionary<string,double>();
+            HashSet<string> alarms=new HashSet<string>();
+            System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer{Interval=3000};
+            BackgroundWorker worker=new BackgroundWorker();
+            worker.DoWork+=delegate(object sender,DoWorkEventArgs e){e.Result=ReadThermalSamples();};
+            worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                if(view.IsDisposed){worker.Dispose();return;}
+                foreach(ListViewItem row in rows.Values){
+                    row.SubItems[1].Text="—";row.SubItems[5].Text="Brak odczytu";row.ForeColor=Color.DimGray;
+                }
+                if(e.Error!=null){status.Text=e.Error.Message;return;}
+                List<ThermalSample> samples=(List<ThermalSample>)e.Result;
+                List<string> warnings=new List<string>();
+                int active=0;
+                foreach(ThermalSample sample in samples){
+                    string key=sample.Key;
+                    double value=sample.Degrees;
+                    int limit=sample.Group=="CPU"?cpuWarning:sample.Group=="GPU"?gpuWarning:hotWarning;
+                    if(!rows.ContainsKey(key)){
+                        low[key]=high[key]=value;
+                        rows[key]=table.Items.Add(new ListViewItem(new string[]{sample.Caption,"","","","",""}));
+                    }
+                    low[key]=Math.Min(low[key],value);high[key]=Math.Max(high[key],value);
+                    if(value>=limit && alarms.Add(key))warnings.Add(sample.Caption+" "+value.ToString("0.0")+" °C (próg "+limit+" °C)");
+                    if(value<=limit-3)alarms.Remove(key);
+                    bool alarm=alarms.Contains(key);
+                    if(alarm)active++;
+                    ListViewItem row=rows[key];
+                    row.SubItems[1].Text=value.ToString("0.0");
+                    row.SubItems[2].Text=low[key].ToString("0.0");
+                    row.SubItems[3].Text=high[key].ToString("0.0");
+                    row.SubItems[4].Text=limit.ToString();
+                    row.SubItems[5].Text=alarm?"Alarm":"Poniżej progu";
+                    row.ForeColor=alarm?Color.Firebrick:Color.DarkGreen;
+                }
+                status.Text=samples.Count==0?"Brak odczytów CPU i GPU. Sprawdź dostępność czujników WMI.":DateTime.Now.ToString("HH:mm:ss")+" • aktywne czujniki: "+samples.Count+" • alarmy: "+active+" • bez odczytu: "+(rows.Count-samples.Count);
+                if(warnings.Count>0){
+                    string message=String.Join(Environment.NewLine,warnings.ToArray());
+                    AppendLog("Alarm temperatury • "+message);
+                    NotifyUser("WARN","Przekroczenie progu temperatury",message,true);
+                    System.Media.SystemSounds.Exclamation.Play();
+                }
+            };
+            timer.Tick+=delegate{
+                if(!worker.IsBusy)worker.RunWorkerAsync();
+                else status.Text="Odczyt trwa. Tabela pokazuje ostatni zakończony pomiar.";
+            };
+            view.Disposed+=delegate{timer.Dispose();if(!worker.IsBusy)worker.Dispose();};
+            view.Show(this);timer.Start();worker.RunWorkerAsync();
         }
 
         private HardwareSnapshot ReadHardwareSnapshot()
@@ -4806,7 +4920,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX184" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX185" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
@@ -4960,7 +5074,7 @@ namespace NaprawaPC.WindowsSwitcher
             error="";
             if(document==null || document.DocumentElement==null || document.DocumentElement.Name!="Settings")
             {error="Nieprawidłowy element główny konfiguracji; oczekiwano Settings.";return false;}
-            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","RecentTools","PinnedTools","RestoreFolders","FoldedGroups","TilePoints","TileOrder","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
+            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","RecentTools","PinnedTools","RestoreFolders","FoldedGroups","CpuWarning","GpuWarning","HotWarning","TilePoints","TileOrder","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
             HashSet<string> encountered=new HashSet<string>(StringComparer.Ordinal);
             foreach(XmlNode child in document.DocumentElement.ChildNodes)
             {
@@ -5191,6 +5305,9 @@ namespace NaprawaPC.WindowsSwitcher
                 AddXml(d,root,"Release",migrationReleaseLabel==null?savedRelease:migrationReleaseLabel.Text);
                 AddXml(d,root,"TilePoints",tilePoints.ToString(CultureInfo.InvariantCulture));
                 AddXml(d,root,"TileOrder",String.Join("|",tileOrder.ToArray()));
+                AddXml(d,root,"CpuWarning",cpuWarning.ToString());
+                AddXml(d,root,"GpuWarning",gpuWarning.ToString());
+                AddXml(d,root,"HotWarning",hotWarning.ToString());
                 AddXml(d,root,"FoldedGroups",String.Join("|",foldedGroups.ToArray()));
                 AddXml(d,root,"RestoreFolders",String.Join("|",restoreFolders.ToArray()));
                 AddXml(d,root,"RecentTools",String.Join("|",recentTools.ToArray()));
@@ -5262,6 +5379,9 @@ namespace NaprawaPC.WindowsSwitcher
                 XmlNode orderSetting=d.SelectSingleNode("/Settings/TileOrder");
                 tileOrder.Clear();
                 if(orderSetting!=null)tileOrder.AddRange(orderSetting.InnerText.Split('|'));
+                cpuWarning=ReadWarning(d,"CpuWarning",90);
+                gpuWarning=ReadWarning(d,"GpuWarning",85);
+                hotWarning=ReadWarning(d,"HotWarning",100);
                 XmlNode groupsNode=d.SelectSingleNode("/Settings/FoldedGroups");
                 foldedGroups.Clear();
                 if(groupsNode!=null)foldedGroups.AddRange(groupsNode.InnerText.Split(new char[]{'|'},StringSplitOptions.RemoveEmptyEntries));
