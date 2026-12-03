@@ -1,4 +1,5 @@
-﻿FIX191 / 1.0.0.98 - PDF i porównanie temperatur
+﻿FIX192 / 1.0.0.99 - Raport końcowy
+FIX191 / 1.0.0.98 - PDF i porównanie temperatur
 FIX190 / 1.0.0.97 - Porównanie konfiguracji sprzętu
 FIX189 / 1.0.0.96 - Automatyczne raporty temperatur CSV i HTML.
 FIX188 / 1.0.0.95 - Raport temperatur PDF.
