@@ -1170,7 +1170,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.83";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.84";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1518,7 +1518,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.83";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.84";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2924,16 +2924,33 @@ namespace NaprawaPC.WindowsSwitcher
             if(box==null || box.IsDisposed)return;
             box.Items.Clear();
             foreach(string id in tools)box.Items.Add(GetPolishModuleName(id));
-            if(box.Items.Count>0)box.SelectedIndex=0;
+            if(tools.Count==0)box.Items.Add(tools==pinnedTools?"Brak ulubionych — przypnij moduł z ostatnio otwieranych":"Brak ostatnio otwieranych modułów");
+            box.Enabled=tools.Count>0;
+            box.SelectedIndex=0;
         }
         private ComboBox ToolPicker(Panel panel,string caption,int left,int width,List<string> tools)
         {
             LabelAt(panel,caption,left,40,width,22);
-            ComboBox box=ComboAt(panel,new string[]{"—"},left,68,width-12);
-            FillToolPicker(box,tools);
-            ButtonAt(panel,"Otwórz",left,99,width-12,delegate{
+            ComboBox box=ComboAt(panel,new string[0],left,68,width-12);
+            int actionWidth=(width-22)/2;
+            Button open=ButtonAt(panel,"Otwórz",left,99,actionWidth,delegate{
                 int i=box.SelectedIndex;if(i>=0 && i<tools.Count)ShowPage(tools[i]);
             });
+            bool favorites=tools==pinnedTools;
+            Button edit=ButtonAt(panel,favorites?"Odepnij":"Przypnij do ulubionych",left+actionWidth+10,99,actionWidth,delegate{
+                int i=box.SelectedIndex;if(i<0 || i>=tools.Count)return;
+                string id=tools[i];
+                if(favorites)pinnedTools.Remove(id);
+                else if(!pinnedTools.Contains(id))pinnedTools.Add(id);
+                FillToolPicker(pinnedPicker,pinnedTools);
+                if(!favorites)pinnedPicker.SelectedIndex=pinnedTools.IndexOf(id);
+                SaveConfig();
+            });
+            EventHandler sync=delegate{
+                open.Enabled=edit.Enabled=box.SelectedIndex>=0 && box.SelectedIndex<tools.Count;
+            };
+            box.SelectedIndexChanged+=sync;
+            FillToolPicker(box,tools);sync(box,EventArgs.Empty);
             return box;
         }
         private void EnableFlexibleCards(Panel page)
@@ -3855,7 +3872,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX174" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX177" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
