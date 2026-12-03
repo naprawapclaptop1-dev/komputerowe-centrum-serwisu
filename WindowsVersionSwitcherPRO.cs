@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.106";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.107";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.106";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.107";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2120,6 +2120,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Porównaj temperatury z dwóch CSV",null,delegate{CompareHeat191();});
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
+            menu.Items.Add("Przegląd sprzętu",null,delegate{ShowDiagnostic200();});
             menu.Items.Add("Temperatury i alarmy",null,delegate{ShowThermalMonitor();});
             menu.Items.Add("Wykresy obciążenia",null,delegate{ShowLiveCharts();});
             menu.Items.Add("Kamera, mikrofon i głośniki",null,delegate{TestMediaDevices();});
@@ -2132,7 +2133,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX199 • Diagnostyka, migracja, kopie i naprawa Windows. Usunięto obsługę zleceń.","Historia zmian");
+                MessageBox.Show(this,"FIX200 • Przegląd sprzętu, pojemność baterii i raporty TXT/PDF.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3333,6 +3334,92 @@ namespace NaprawaPC.WindowsSwitcher
             return String.Join(" • ",labels.ToArray());
         }
 
+        private string Diagnostic200(){
+            var b=new System.Text.StringBuilder();
+            b.AppendLine("Przegląd sprzętu   "+DateTime.Now.ToString("g"));
+            b.AppendLine("Dane zgłoszone przez Windows. Odczyt nie zastępuje testu sprawności.");
+            string[] queries={
+                "Moduły RAM|Win32_PhysicalMemory|DeviceLocator|Manufacturer|PartNumber|Capacity|ConfiguredClockSpeed",
+                "Dyski fizyczne|Win32_DiskDrive|Model|Size|InterfaceType|Status",
+                "Bateria|Win32_Battery|Name|EstimatedChargeRemaining|Status",
+                "Urządzenia z kodem problemu|Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0|Name|ConfigManagerErrorCode"};
+            string[] captions={"Gniazdo|Producent|Model|Pojemność|Taktowanie wg WMI","Model|Pojemność|Interfejs wg WMI|Stan wg WMI","Model|Naładowanie|Stan wg WMI","Urządzenie|Kod Windows"};
+            for(int i=0;i<queries.Length;i++){
+                string[] f=queries[i].Split('|'),names=captions[i].Split('|');
+                b.AppendLine().AppendLine(f[0].ToUpperInvariant());
+                try{
+                    int count=0;
+                    using(var q=new ManagementObjectSearcher("SELECT * FROM "+f[1]))
+                    using(var rows=q.Get()){
+                        foreach(ManagementBaseObject row in rows){
+                            b.AppendLine("• "+(++count));
+                            for(int j=2;j<f.Length;j++){
+                                string v="";
+                                try{v=Convert.ToString(row[f[j]]).Trim();}catch(ManagementException){}
+                                double number;
+                                if(f[j]=="Size"||f[j]=="Capacity")v=double.TryParse(v,out number)&&number>0?(number/1073741824.0).ToString("N2")+" GiB":"";
+                                if(f[j]=="ConfiguredClockSpeed")v=double.TryParse(v,out number)&&number>0?v+" MHz":"";
+                                if(f[j]=="EstimatedChargeRemaining")v=double.TryParse(v,out number)&&number>=0&&number<=100?v+"%":"";
+                                b.AppendLine(names[j-2]+"   "+(v.Length==0?"brak odczytu":v));
+                            }
+                        }
+                    }
+                    if(count==0)b.AppendLine(i==3?"Windows nie zwrócił urządzeń z kodem problemu.":"Brak urządzenia lub danych WMI.");
+                }catch(Exception ex){b.AppendLine("Odczyt niepełny lub niedostępny. "+ex.Message);}
+            }
+            b.AppendLine().AppendLine("BATERIA • POJEMNOŚĆ WEDŁUG KONTROLERA");
+            try{
+                var full=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);
+                using(var q=new ManagementObjectSearcher(@"root\WMI","SELECT * FROM BatteryFullChargedCapacity"))
+                using(var rows=q.Get())foreach(ManagementBaseObject r in rows){
+                    string id=Convert.ToString(r["InstanceName"]);
+                    if(id.Length>0)full[id]=Convert.ToDouble(r["FullChargedCapacity"]);
+                }
+                int count=0;
+                using(var q=new ManagementObjectSearcher(@"root\WMI","SELECT * FROM BatteryStaticData"))
+                using(var rows=q.Get())foreach(ManagementBaseObject r in rows){
+                    double design=Convert.ToDouble(r["DesignedCapacity"]),actual;
+                    b.AppendLine("Bateria "+(++count));
+                    if(full.TryGetValue(Convert.ToString(r["InstanceName"]),out actual)&&actual>0&&design>0&&actual<4294967295d&&design<4294967295d)
+                        b.AppendLine("Pełna / projektowa w jednostkach kontrolera   "+actual+" / "+design+"   ("+(100*actual/design).ToString("F1")+"%)");
+                    else b.AppendLine("Brak porównywalnych pojemności.");
+                }
+                if(count==0)b.AppendLine("Brak danych kontrolera.");
+            }catch(Exception ex){b.AppendLine("Brak pełnego odczytu baterii. "+ex.Message);}
+            return b.ToString();
+        }
+        private void ShowDiagnostic200(){
+            Form w=new Form{Text="Przegląd sprzętu",Width=860,Height=690,MinimumSize=new Size(480,330),Padding=new Padding(16),Font=new Font("Segoe UI",11),StartPosition=FormStartPosition.CenterScreen};
+            TextBox output=new TextBox{Dock=DockStyle.Fill,ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical};
+            FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            Button refresh=new Button{AutoSize=true,Text="Odśwież"};
+            Button txt=new Button{AutoSize=true,Text="Zapisz TXT"};
+            Button pdf=new Button{AutoSize=true,Text="Zapisz PDF"};
+            Button devices=new Button{AutoSize=true,Text="Menedżer urządzeń"};
+            bar.Controls.AddRange(new Control[]{refresh,txt,pdf,devices});
+            w.Controls.Add(output);w.Controls.Add(bar);
+            devices.Click+=delegate{try{System.Diagnostics.Process.Start(System.IO.Path.Combine(Environment.SystemDirectory,"mmc.exe"),"devmgmt.msc");}catch(Exception ex){MessageBox.Show(w,ex.Message);}};
+            pdf.Click+=delegate{SaveComparison191(output.Text,"Przegląd sprzętu");};
+            txt.Click+=delegate{
+                using(var dlg=new SaveFileDialog{Filter="Tekst|*.txt",FileName="Sprzet_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
+                    if(dlg.ShowDialog(w)==DialogResult.OK)try{System.IO.File.WriteAllText(dlg.FileName,output.Text,System.Text.Encoding.UTF8);}catch(Exception ex){MessageBox.Show(w,ex.Message);}
+                }
+            };
+            refresh.Click+=delegate{
+                refresh.Enabled=txt.Enabled=pdf.Enabled=false;
+                output.Text="Odczyt sprzętu…";
+                BackgroundWorker job=new BackgroundWorker();
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){e.Result=Diagnostic200();};
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    job.Dispose();if(w.IsDisposed)return;
+                    refresh.Enabled=true;txt.Enabled=pdf.Enabled=e.Error==null;
+                    output.Text=e.Error==null?(string)e.Result:e.Error.Message;
+                    output.Select(0,0);output.ScrollToCaret();
+                };
+                job.RunWorkerAsync();
+            };
+            w.Show(this);refresh.PerformClick();
+        }
         private void SaveComparison191(string content,string heading198="Raport techniczny"){
             using(var picker=new SaveFileDialog{Filter="Dokument PDF|*.pdf",FileName="Porownanie_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".pdf"}){
                 if(picker.ShowDialog()!=DialogResult.OK)return;
@@ -5167,7 +5254,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX199" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX200" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

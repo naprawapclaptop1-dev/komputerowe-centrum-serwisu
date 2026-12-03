@@ -1,4 +1,5 @@
-﻿FIX199 / 1.0.0.106 - Wydanie techniczne bez kartotek.
+﻿FIX200 / 1.0.0.107 - Przegląd sprzętu i raporty
+FIX199 / 1.0.0.106 - Wydanie techniczne bez kartotek.
 Historia starszych wersji
 FIX198 / 1.0.0.105
 Zapis czterech składników wyceny w zleceniu

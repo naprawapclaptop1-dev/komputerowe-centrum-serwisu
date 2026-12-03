@@ -1,8 +1,8 @@
 @echo off
-rem FIX199 worker: runs inside the persistent cmd.exe /K host; build manager is isolated in a child cmd.exe.
+rem FIX200 worker: runs inside the persistent cmd.exe /K host; build manager is isolated in a child cmd.exe.
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
-title KOMPUTEROWE CENTRUM SERWISU - AUTOMATYCZNY START FIX199
+title KOMPUTEROWE CENTRUM SERWISU - AUTOMATYCZNY START FIX200
 set "ROOT=%~dp0"
 pushd "%ROOT%" >nul 2>&1
 if errorlevel 1 goto :path_fail
@@ -15,16 +15,16 @@ set "LOG=%LOGDIR%\00-AUTOMATYCZNY-START.log"
 set "STATUS=%LOGDIR%\FULL_RELEASE.status"
 set "RC=0"
 set "CHECKSTEP=initialization"
->"%LOG%" echo KOMPUTEROWE CENTRUM SERWISU FIX199
+>"%LOG%" echo KOMPUTEROWE CENTRUM SERWISU FIX200
 >>"%LOG%" echo Folder: %ROOT%
 >>"%LOG%" echo Repozytorium: %GHREPO%
 >>"%LOG%" echo Start: %DATE% %TIME%
 if exist "%STATUS%" del /q "%STATUS%" >nul 2>&1
 if exist "%ROOT%PUBLICATION_VERIFICATION.status" del /q "%ROOT%PUBLICATION_VERIFICATION.status" >nul 2>&1
 echo ============================================================
-echo KOMPUTEROWE CENTRUM SERWISU - FIX199
-echo Pakiet narzedzi FIX199 - produkt FIX199
->>"%LOG%" echo Pakiet narzedzi FIX199
+echo KOMPUTEROWE CENTRUM SERWISU - FIX200
+echo Pakiet narzedzi FIX200 - produkt FIX200
+>>"%LOG%" echo Pakiet narzedzi FIX200
 echo AUTOMATYCZNA BUDOWA + PUBLIKACJA + INSTALACJA
 echo ============================================================
 echo Repozytorium: %GHREPO%
@@ -48,7 +48,7 @@ echo [ETAP 2/6] Testy zrodel CHECK_SOURCE - uruchamiam testy regresji; to moze p
 >>"%LOG%" echo [%DATE% %TIME%] [ETAP 2/6] CHECK_SOURCE start
 call "%ROOT%CHECK_SOURCE.cmd" /nopause
 set "RC=%ERRORLEVEL%"
-if exist "%LOGDIR%\CHECK_SOURCE_FIX199.log" type "%LOGDIR%\CHECK_SOURCE_FIX199.log" >>"%LOG%"
+if exist "%LOGDIR%\CHECK_SOURCE_FIX200.log" type "%LOGDIR%\CHECK_SOURCE_FIX200.log" >>"%LOG%"
 >>"%LOG%" echo [%DATE% %TIME%] [ETAP 2/6] CHECK_SOURCE - kod %RC%
 if not "%RC%"=="0" goto :validation_fail
 
@@ -82,7 +82,7 @@ if not "%RC%"=="0" goto :source_fail
 
 echo.
 echo [2/5] Kompilacja aplikacji, wersji portable i instalatora...
-rem FIX199: isolate legacy batch build manager in a child CMD process.
+rem FIX200: isolate legacy batch build manager in a child CMD process.
 rem This prevents an EXIT issued by any nested build script from terminating this worker.
 set "BUILD_LOG=%LOGDIR%\02-build-all.log"
 if exist "%BUILD_LOG%" del /q "%BUILD_LOG%" >nul 2>&1
@@ -123,7 +123,7 @@ echo.
 echo [PASS] GOTOWE: aplikacja, instalator i strona zostaly zweryfikowane.
 echo Repozytorium: %GHURL%
 echo Strona globalna: %PAGEURL%
-echo Wersja produktu: 1.0.0.106
+echo Wersja produktu: 1.0.0.107
 echo Log: %LOG%
 echo.
 popd
@@ -136,16 +136,16 @@ powershell.exe -NoLogo -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Ta
 if /I "%CHECKSTEP%"=="bramka testow CHECK_SOURCE" (
   echo.
   echo ============================================================
-  echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX199
+  echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX200
   echo ============================================================
-  if exist "%LOGDIR%\CHECK_SOURCE_FIX199.log" (
+  if exist "%LOGDIR%\CHECK_SOURCE_FIX200.log" (
     >>"%LOG%" echo ============================================================
-    >>"%LOG%" echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX199
-    type "%LOGDIR%\CHECK_SOURCE_FIX199.log"
-    type "%LOGDIR%\CHECK_SOURCE_FIX199.log" >>"%LOG%"
+    >>"%LOG%" echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX200
+    type "%LOGDIR%\CHECK_SOURCE_FIX200.log"
+    type "%LOGDIR%\CHECK_SOURCE_FIX200.log" >>"%LOG%"
   ) else (
-    echo [WARN] Brak pliku CHECK_SOURCE_FIX199.log. Nie mozna ustalic testu, ktory zakonczyl sie bledem.
-    >>"%LOG%" echo [WARN] Brak pliku CHECK_SOURCE_FIX199.log.
+    echo [WARN] Brak pliku CHECK_SOURCE_FIX200.log. Nie mozna ustalic testu, ktory zakonczyl sie bledem.
+    >>"%LOG%" echo [WARN] Brak pliku CHECK_SOURCE_FIX200.log.
   )
 )
 goto :end_fail
