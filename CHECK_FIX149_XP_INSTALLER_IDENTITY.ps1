@@ -12,7 +12,7 @@ $checks += [pscustomobject]@{Name='FIX is validated as a three-digit FIX identit
 $checks += [pscustomobject]@{Name='No obsolete 1.0.0.75 or FIX140 identity remains in active XP builder'; Pass=($cmd -notmatch '1\.0\.0\.75|FIX140')}
 $policy = [IO.File]::ReadAllText((Join-Path $root 'KCS_RELEASE_POLICY.ps1'))
 $checks += [pscustomobject]@{Name='Release policy classifies XP builder as tooling-only'; Pass=($policy.Contains('BUILD_INSTALLER_XP\.cmd'))}
-$checks += [pscustomobject]@{Name='Current product baseline remains 1.0.0.97 / FIX190'; Pass=($version[0].Trim() -eq '1.0.0.97' -and $version[1].Trim() -eq 'FIX190')}
+$checks += [pscustomobject]@{Name='Current product baseline remains 1.0.0.98 / FIX191'; Pass=($version[0].Trim() -eq '1.0.0.98' -and $version[1].Trim() -eq 'FIX191')}
 $failed = @($checks | Where-Object { -not $_.Pass })
 foreach ($c in $checks) { if ($c.Pass) { Write-Host ('[PASS] ' + $c.Name) } else { Write-Host ('[FAIL] ' + $c.Name) } }
 if ($failed.Count) { exit 1 }

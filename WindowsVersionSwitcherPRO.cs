@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.97";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.98";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.97";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.98";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2121,6 +2121,7 @@ namespace NaprawaPC.WindowsSwitcher
                 sizes.DropDownItems.Add(choice);
             }
             menu.Items.Add(sizes);
+            menu.Items.Add("Porównaj temperatury z dwóch CSV",null,delegate{CompareHeat191();});
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
             menu.Items.Add("Temperatury i alarmy",null,delegate{ShowThermalMonitor();});
@@ -2138,7 +2139,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3457,6 +3458,88 @@ namespace NaprawaPC.WindowsSwitcher
             return String.Join(" • ",labels.ToArray());
         }
 
+        private void SaveComparison191(string content){
+            using(var picker=new SaveFileDialog{Filter="Dokument PDF|*.pdf",FileName="Porownanie_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".pdf"}){
+                if(picker.ShowDialog()!=DialogResult.OK)return;
+                try{
+                    using(var doc=new System.Drawing.Printing.PrintDocument())
+                    using(var title=new Font("Segoe UI",16,FontStyle.Bold))
+                    using(var body=new Font("Segoe UI",10))
+                    using(var fmt=new StringFormat{FormatFlags=StringFormatFlags.LineLimit}){
+                        doc.PrinterSettings.PrinterName="Microsoft Print to PDF";
+                        if(!doc.PrinterSettings.IsValid)throw new InvalidOperationException("Włącz Microsoft Print to PDF w funkcjach Windows.");
+                        doc.PrinterSettings.PrintToFile=true;
+                        doc.PrinterSettings.PrintFileName=picker.FileName;
+                        doc.PrintController=new System.Drawing.Printing.StandardPrintController();
+                        int page=0;
+                        doc.PrintPage+=delegate(object sender,System.Drawing.Printing.PrintPageEventArgs ev){
+                            Rectangle r=ev.MarginBounds;
+                            Graphics g=ev.Graphics;
+                            g.DrawString("Komputerowe Centrum Serwisu",body,Brushes.Teal,r.Left,r.Top);
+                            g.DrawString("Porównanie przed i po serwisie",title,Brushes.Black,r.Left,r.Top+24);
+                            RectangleF box=new RectangleF(r.Left,r.Top+80,r.Width,r.Height-125);
+                            int count,lines;
+                            g.MeasureString(content,body,box.Size,fmt,out count,out lines);
+                            if(count<1)throw new InvalidOperationException("Za mały format strony.");
+                            g.DrawString(content.Substring(0,count),body,Brushes.Black,box,fmt);
+                            content=content.Substring(count);
+                            g.DrawString("Raport serwisowy     •     "+(++page),body,Brushes.DimGray,r.Left,r.Bottom-24);
+                            ev.HasMorePages=content.Length>0;
+                        };
+                        doc.Print();
+                    }
+                }catch(Exception ex){MessageBox.Show(ex.Message);}
+            }
+        }
+        private Dictionary<string,double> ReadPeaks191(string file){
+            var peaks=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);
+            using(var reader=new System.IO.StreamReader(file)){
+                if(reader.ReadLine()!="Czas;Czujnik;Teraz °C;Minimum °C;Maksimum °C;Próg °C;Stan")throw new FormatException("Wybierz plik Pomiary.csv z monitora KCS.");
+                string line;
+                while((line=reader.ReadLine())!=null){
+                    int start=line.IndexOf(";\"",StringComparison.Ordinal),end=line.LastIndexOf("\";",StringComparison.Ordinal);
+                    if(start<0||end<start+2)throw new FormatException("Uszkodzony wiersz pomiaru.");
+                    string id=line.Substring(start+2,end-start-2).Replace("\"\"","\"");
+                    string raw=line.Substring(end+2).Split(';')[0];
+                    double v;
+                    if(!double.TryParse(raw.Replace(',','.'),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out v)||double.IsNaN(v)||double.IsInfinity(v))continue;
+                    if(!peaks.ContainsKey(id)||v>peaks[id])peaks[id]=v;
+                }
+            }
+            if(peaks.Count==0)throw new FormatException("Brak pomiarów liczbowych.");
+            return peaks;
+        }
+        private void CompareHeat191(){
+            using(var pick=new OpenFileDialog{Filter="Pomiary KCS|*.csv",Title="Przed serwisem"}){
+                if(pick.ShowDialog()!=DialogResult.OK)return;
+                string first=pick.FileName;
+                pick.Title="Po serwisie";pick.FileName="";
+                if(pick.ShowDialog()!=DialogResult.OK)return;
+                string second=pick.FileName;
+                if(String.Equals(first,second,StringComparison.OrdinalIgnoreCase)){MessageBox.Show("Wybierz dwie różne sesje.");return;}
+                var job=new BackgroundWorker();
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                    var a=ReadPeaks191(first);var b=ReadPeaks191(second);
+                    var ids=new SortedSet<string>(a.Keys,StringComparer.OrdinalIgnoreCase);ids.UnionWith(b.Keys);
+                    var text=new System.Text.StringBuilder();
+                    text.AppendLine("Maksymalne temperatury z dostępnych próbek CSV (°C)");
+                    text.AppendLine("Przed • "+new System.IO.DirectoryInfo(System.IO.Path.GetDirectoryName(first)).Name);
+                    text.AppendLine("Po • "+new System.IO.DirectoryInfo(System.IO.Path.GetDirectoryName(second)).Name);
+                    text.AppendLine("Sprawdź zgodność sprzętu, obciążenia i czasu testu. Czujniki są łączone według nazwy.");
+                    foreach(string id in ids){
+                        text.AppendLine().AppendLine(id);
+                        text.AppendLine("Przed "+(a.ContainsKey(id)?a[id].ToString("F1"):"brak")+"    Po "+(b.ContainsKey(id)?b[id].ToString("F1"):"brak")+"    Różnica "+(a.ContainsKey(id)&&b.ContainsKey(id)?(b[id]-a[id]).ToString("+0.0;-0.0;0.0"):"—"));
+                    }
+                    e.Result=text.ToString();
+                };
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    job.Dispose();
+                    if(e.Error!=null){MessageBox.Show(e.Error.Message);return;}
+                    ShowComparison191((string)e.Result);
+                };
+                job.RunWorkerAsync();
+            }
+        }
         private void CompareWorkshop190(bool before){
             string path;
             using(FileDialog picker=before?(FileDialog)new SaveFileDialog{FileName="Przed_"+Environment.MachineName+".kcs190"}:new OpenFileDialog()){
@@ -3506,6 +3589,11 @@ namespace NaprawaPC.WindowsSwitcher
                 if(e.Error!=null){MessageBox.Show(e.Error.Message);return;}
                 string result=(string)e.Result;
                 if(before){MessageBox.Show(result);return;}
+                ShowComparison191(result);
+            };
+            scan.RunWorkerAsync();
+        }
+        private void ShowComparison191(string result){
                 Form win=new Form{Text="Porównanie po naprawie",Width=850,Height=650};
                 Button saveReport=new Button{Dock=DockStyle.Bottom,Height=42,Text="Zapisz raport TXT"};
                 saveReport.Click+=delegate{
@@ -3515,8 +3603,9 @@ namespace NaprawaPC.WindowsSwitcher
                 };
                 win.Controls.Add(new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text=result});
                 win.Controls.Add(saveReport);win.Show();
-            };
-            scan.RunWorkerAsync();
+                Button pdf191=new Button{Dock=DockStyle.Bottom,Height=42,Text="Zapisz porównanie PDF"};
+                pdf191.Click+=delegate{SaveComparison191(result);};
+                win.Controls.Add(pdf191);
         }
         private void ShowThermalMonitor()
         {
@@ -5153,7 +5242,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX190" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX191" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

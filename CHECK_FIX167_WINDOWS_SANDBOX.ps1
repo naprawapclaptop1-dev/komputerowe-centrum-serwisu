@@ -1,7 +1,7 @@
 ﻿param([string]$PreviousInstaller)
 $ErrorActionPreference='Stop'
-$current=Join-Path $PSScriptRoot 'dist\installers\KomputeroweCentrumSerwisu_FIX190_INSTALATOR.exe'
-if(!(Test-Path -LiteralPath $current)){throw 'Najpierw zbuduj instalator FIX190.'}
+$current=Join-Path $PSScriptRoot 'dist\installers\KomputeroweCentrumSerwisu_FIX191_INSTALATOR.exe'
+if(!(Test-Path -LiteralPath $current)){throw 'Najpierw zbuduj instalator FIX191.'}
 if(!$PreviousInstaller){
  Add-Type -AssemblyName System.Windows.Forms
  $pick=New-Object Windows.Forms.OpenFileDialog
@@ -12,7 +12,7 @@ if(!$PreviousInstaller){
 }
 $previous=(Resolve-Path -LiteralPath $PreviousInstaller).Path
 $old=[version]([Diagnostics.FileVersionInfo]::GetVersionInfo($previous).FileVersion -replace '[^0-9.].*$','')
-if($old -ge [version]'1.0.0.97'){throw 'Wybierz wcześniejszy instalator.'}
+if($old -ge [version]'1.0.0.98'){throw 'Wybierz wcześniejszy instalator.'}
 $sandbox=Get-Command WindowsSandbox.exe -ErrorAction Stop
 $root=Join-Path $env:LOCALAPPDATA ('KomputeroweCentrumSerwisu\TestyWydania\'+[guid]::NewGuid())
 $inputDir=Join-Path $root 'wejscie';$result=Join-Path $root 'wynik'
@@ -30,7 +30,7 @@ try {
    $v=[Diagnostics.FileVersionInfo]::GetVersionInfo($app)
    if($f -eq 'previous'){$old=$v.FileVersion}
  }
- if($v.FileMajorPart -ne 1 -or $v.FileMinorPart -ne 0 -or $v.FileBuildPart -ne 0 -or $v.FilePrivatePart -ne 97 -or $old -eq $v.FileVersion){throw 'Aktualizacja nie zmienila wersji na 1.0.0.97.'}
+ if($v.FileMajorPart -ne 1 -or $v.FileMinorPart -ne 0 -or $v.FileBuildPart -ne 0 -or $v.FilePrivatePart -ne 98 -or $old -eq $v.FileVersion){throw 'Aktualizacja nie zmienila wersji na 1.0.0.98.'}
  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Inputs\CHECK_FIX165_RESTORE.ps1 -ExePath $app *> C:\Results\testy.txt
  if($LASTEXITCODE){throw 'Niepowodzenie testow plikow. Zobacz testy.txt.'}
  "PASS: instalacja $old, aktualizacja do $($v.FileVersion) i odtworzenie probki" | Out-File C:\Results\status.txt
