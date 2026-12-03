@@ -8,8 +8,8 @@ $Repo="naprawapclaptop1-dev/komputerowe-centrum-serwisu"
 $RepoFile=Join-Path $Root "GITHUB_REPOSITORY.txt"
 if(!(Test-Path $RepoFile)){throw "Brak GITHUB_REPOSITORY.txt — uruchom URUCHOM_TYLKO_TEN_PLIK.cmd."}
 if((Get-Content $RepoFile -Raw).Trim() -ne $Repo){throw "Nieprawidłowe repozytorium przypisane do aplikacji."}
-$Version="1.0.0.89"; $Tag="v$Version"; $Fix="FIX182"
-$PackageName="KomputeroweCentrumSerwisu_FIX182_INSTALATOR.exe"
+$Version="1.0.0.90"; $Tag="v$Version"; $Fix="FIX183"
+$PackageName="KomputeroweCentrumSerwisu_FIX183_INSTALATOR.exe"
 if([string]::IsNullOrWhiteSpace($PackagePath)){$PackagePath=Join-Path $Root "dist\installers\$PackageName"}
 if(!(Test-Path -LiteralPath $PackagePath -PathType Leaf)){throw "Brak świeżego instalatora: $PackagePath"}
 function Assert-ExpectedFileVersion {

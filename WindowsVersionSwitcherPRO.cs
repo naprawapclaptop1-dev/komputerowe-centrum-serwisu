@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.89";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.90";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.89";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.90";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -1919,6 +1919,125 @@ namespace NaprawaPC.WindowsSwitcher
             tile.Disposed+=delegate{menu.Dispose();};
         }
 
+        private sealed class BackupMatch
+        {
+            public string Folder,Date;
+            public RestoreFile File;
+            public override string ToString(){
+                return Date+"   |   "+File.Size.ToString("N0")+" B   |   "+File.Target+"   |   "+Folder;
+            }
+        }
+
+        private void BrowseBackupFiles()
+        {
+            using(Form view=new Form()){
+                view.Text="Pliki i wersje w kopiach zapasowych";
+                view.Size=new Size(1100,680);
+                view.MinimumSize=new Size(760,480);
+                HashSet<string> folders=new HashSet<string>(restoreFolders,StringComparer.OrdinalIgnoreCase);
+                if(restorePathBox.Text.Trim().Length>0)folders.Add(restorePathBox.Text.Trim());
+                FlowLayoutPanel actions=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+                TextBox query=new TextBox{Width=240};
+                Button add=new Button{Text="Dodaj folder kopii",AutoSize=true};
+                Button search=new Button{Text="Szukaj",AutoSize=true};
+                Button versions=new Button{Text="Wersje tego pliku",AutoSize=true,Enabled=false};
+                Button use=new Button{Text="Wybierz kopię",AutoSize=true,Enabled=false};
+                actions.Controls.AddRange(new Control[]{query,add,search,versions,use});
+                Label status=new Label{Dock=DockStyle.Top,Height=45,AutoEllipsis=true};
+                status.Text="Wpisz fragment nazwy lub ścieżki. Zakres obejmuje bieżącą i ostatnie kopie ("+folders.Count+"). Możesz dodać kolejne foldery z Backup.xml.";
+                SplitContainer split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal};
+                ListBox list=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true};
+                PictureBox image=new PictureBox{Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom};
+                TextBox text=new TextBox{Dock=DockStyle.Fill,ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Both};
+                split.Panel1.Controls.Add(list);split.Panel2.Controls.Add(image);split.Panel2.Controls.Add(text);
+                view.Controls.Add(split);view.Controls.Add(status);view.Controls.Add(actions);
+                view.AcceptButton=search;
+                List<BackupMatch> matches=new List<BackupMatch>();
+                Action clearImage=delegate{
+                    Image previous=image.Image;image.Image=null;if(previous!=null)previous.Dispose();
+                };
+                view.FormClosing+=delegate{clearImage();};
+                list.SelectedIndexChanged+=delegate{
+                    clearImage();text.Visible=true;text.BringToFront();text.Clear();
+                    BackupMatch selected=list.SelectedItem as BackupMatch;
+                    versions.Enabled=use.Enabled=selected!=null;
+                    if(selected==null)return;
+                    string path=selected.File.Source;
+                    try{
+                        string ext=Path.GetExtension(path).ToLowerInvariant();
+                        if(ext==".jpg" || ext==".jpeg" || ext==".png" || ext==".bmp"){
+                            if(new FileInfo(path).Length>32L*1024*1024)throw new IOException("Zdjęcie przekracza limit podglądu 32 MiB.");
+                            using(Image original=Image.FromFile(path)){
+                                if((long)original.Width*original.Height>40000000)throw new IOException("Za duża rozdzielczość podglądu.");
+                                image.Image=new Bitmap(original);
+                            }
+                            text.Visible=false;image.BringToFront();
+                        }else if(ext==".txt" || ext==".csv" || ext==".log" || ext==".md"){
+                            using(StreamReader reader=new StreamReader(path,true)){
+                                char[] buffer=new char[65536];
+                                int count=reader.ReadBlock(buffer,0,buffer.Length);
+                                text.Text=new string(buffer,0,count)+(reader.Peek()>=0?Environment.NewLine+"[… dalszy tekst pominięto]":"");
+                            }
+                        }else text.Text="Brak podglądu tego formatu."+Environment.NewLine+path;
+                    }catch(Exception error){text.Text="Podgląd niedostępny. "+error.Message;}
+                };
+                add.Click+=delegate{
+                    using(FolderBrowserDialog picker=new FolderBrowserDialog()){
+                        if(picker.ShowDialog(view)!=DialogResult.OK)return;
+                        if(!File.Exists(Path.Combine(picker.SelectedPath,"Backup.xml"))){status.Text="Wskaż folder zawierający Backup.xml.";return;}
+                        folders.Add(picker.SelectedPath);status.Text="Folderów do przeszukania: "+folders.Count+". Kliknij Szukaj.";
+                    }
+                };
+                search.Click+=delegate{
+                    string term=query.Text.Trim();
+                    if(folders.Count==0){status.Text="Dodaj folder kopii.";return;}
+                    if(term.Length==0){status.Text="Wpisz fragment nazwy lub ścieżki.";return;}
+                    search.Enabled=add.Enabled=query.Enabled=false;
+                    list.Items.Clear();matches.Clear();clearImage();text.Clear();versions.Enabled=use.Enabled=false;
+                    status.Text="Przeszukiwanie kopii…";
+                    List<string> problems=new List<string>();
+                    BackgroundWorker scan=new BackgroundWorker();
+                    scan.DoWork+=delegate{
+                        foreach(string folder in folders){
+                            try{
+                                RestoreJob job=new RestoreJob();
+                                job.Manifest=Path.GetFullPath(Path.Combine(folder,"Backup.xml"));job.Original=true;
+                                RestoreInspection result=InspectBackupFiles(job,false);
+                                problems.AddRange(result.Problems);
+                                foreach(RestoreFile file in result.Files)
+                                    if(file.Target.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0)
+                                        matches.Add(new BackupMatch{Folder=folder,Date=result.BackupDate,File=file});
+                            }catch(Exception error){problems.Add(folder+" • "+error.Message);}
+                        }
+                        matches.Sort(delegate(BackupMatch a,BackupMatch b){return String.CompareOrdinal(b.Date,a.Date);});
+                    };
+                    scan.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                        scan.Dispose();if(view.IsDisposed)return;
+                        search.Enabled=add.Enabled=query.Enabled=true;
+                        if(e.Error!=null){status.Text=e.Error.Message;return;}
+                        list.BeginUpdate();
+                        try{foreach(BackupMatch match in matches)list.Items.Add(match);}finally{list.EndUpdate();}
+                        status.Text="Wyniki: "+matches.Count+"   •   foldery: "+folders.Count+"   •   problemy: "+problems.Count+
+                            (problems.Count>0?"   •   "+problems[0]:"");
+                    };
+                    scan.RunWorkerAsync();
+                };
+                versions.Click+=delegate{
+                    BackupMatch selected=list.SelectedItem as BackupMatch;if(selected==null)return;
+                    list.Items.Clear();
+                    foreach(BackupMatch match in matches)
+                        if(String.Equals(selected.File.Target,match.File.Target,StringComparison.OrdinalIgnoreCase))list.Items.Add(match);
+                    list.SelectedItem=selected;
+                    status.Text="Kopie tej samej ścieżki: "+list.Items.Count+". Wybierz wpis do podglądu. Kliknij Szukaj, aby wrócić.";
+                };
+                use.Click+=delegate{if(list.SelectedItem!=null)view.DialogResult=DialogResult.OK;};
+                if(view.ShowDialog(this)==DialogResult.OK){
+                    BackupMatch selected=(BackupMatch)list.SelectedItem;
+                    restorePathBox.Text=selected.Folder;InspectRestore(false);
+                }
+            }
+        }
+
         private void FindBackupFolders()
         {
             using(Form dialog=new Form()){
@@ -2016,7 +2135,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3669,6 +3788,7 @@ namespace NaprawaPC.WindowsSwitcher
             restoreModeBox.SelectedIndexChanged+=delegate{UpdateRestoreControls();};
             overwriteCheck.CheckedChanged+=delegate{UpdateRestoreControls();};
             UpdateRestoreControls();
+            ButtonAt(p,"Szukaj plików i porównaj wersje",380,563,355,delegate{if(!isBusy)BrowseBackupFiles();});
             ButtonAt(p,"Historia, wersje kopii i raporty",10,563,355,delegate{if(!isBusy)RestoreTools167();});
             Panel image=Card(p,"Przywracanie pełnego obrazu systemu",10,375,950,170);
             LabelAt(image,"Pełnego obrazu systemu nie można bezpiecznie odtworzyć z działającego Windows. Uruchom komputer z nośnika odzyskiwania Windows, wybierz Napraw komputer → Rozwiąż problemy → Odzyskiwanie obrazu systemu (nazwa zależy od wersji).",18,48,900,62);
@@ -4637,7 +4757,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX182" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX183" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
