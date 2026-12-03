@@ -19,7 +19,7 @@ Logi: dist\build-logs\00-AUTOMATYCZNY-START.log
 
 FIX081: walidacja obejmuje wyłącznie pliki PS1 z manifestu FIX081_POWERSHELL_MANIFEST.txt. Dodatkowe stare pliki PS1 pozostałe w folderze po poprzednich poprawkach nie blokują już startu. Mimo to zalecany jest osobny folder. Uruchamiaj wyłącznie główny CMD.
 
-FIX193 — odzyskiwanie i kopie wersjonowane
+FIX195 — odzyskiwanie i kopie wersjonowane
 W Przywracanie danych wybierz kopię i pliki. Filtr zaznacza pasujące pliki. Własne daty i typ można zachować przyciskiem Zapisz filtr. W oknie konfliktów dla pojedynczego pliku można wybrać działanie inne od wspólnej reguły.
 Przed zapisem sprawdź identyfikatory nośników, pojemność i wolne miejsce. Próbne odtworzenie zapisuje zaznaczone pliki w osobnym folderze. Pauza zachowuje częściową kopię. Po wznowieniu program czyta i sprawdza poprzednią część, a dopisuje brakującą lub różniącą się zawartość.
 Historia, wersje kopii i raporty zawiera sesje, ponawianie, protokół PDF, odbiór i przegląd retencji. Po terminie można zatwierdzić przeniesienie katalogu do przeglądu przed ręcznym usunięciem. Zlecenie wybrane w Serwis PRO podpowiada numer do sesji.

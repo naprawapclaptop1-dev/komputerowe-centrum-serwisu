@@ -1,4 +1,6 @@
-﻿FIX193 / 1.0.0.100 - Układ pulpitu
+﻿FIX195 / 1.0.0.102 - Menu i wyszukiwanie
+FIX194 / 1.0.0.101 - Wskaźniki sprzętu
+FIX193 / 1.0.0.100 - Układ pulpitu
 FIX192 / 1.0.0.99 - Raport końcowy
 FIX191 / 1.0.0.98 - PDF i porównanie temperatur
 FIX190 / 1.0.0.97 - Porównanie konfiguracji sprzętu

@@ -63,6 +63,7 @@ namespace NaprawaPC.WindowsSwitcher
 
     internal class HardwareSnapshot
     {
+        public double[] readings194={-1,-1,-1,-1};
         public string Cpu = "Niedostępne";
         public string Cores = "Niedostępne";
         public string CpuLoad = "Niedostępne";
@@ -431,7 +432,7 @@ namespace NaprawaPC.WindowsSwitcher
         private readonly Color accent = Color.FromArgb(0,212,255);
         private Panel sidebar, header, content;
         private FlowLayoutPanel navFlow;
-        private TextBox navSearchBox;
+        private TextBox navSearchBox; private Label matches195;
         private Dictionary<string,Label> navSectionLabels = new Dictionary<string,Label>();
         private HashSet<ComboBox> styledComboBoxes = new HashSet<ComboBox>();
         private Label pageTitle, backupStateLabel, migrationResultLabel, topStatusLabel;
@@ -1172,7 +1173,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.100";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.102";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1521,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.100";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.102";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2139,7 +2140,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.102   Menu i wyszukiwanie.\r\n1.0.0.101   Wskaźniki sprzętu.\r\n1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2644,7 +2645,7 @@ namespace NaprawaPC.WindowsSwitcher
             };
 
             // Left brand/search area. All modules are preserved below in searchable grouped navigation.
-            Panel sideTop=new Panel();sideTop.Dock=DockStyle.Top;sideTop.Height=198;sideTop.BackColor=Color.Transparent;
+            Panel sideTop=new Panel();sideTop.Dock=DockStyle.Top;sideTop.Height=232;sideTop.BackColor=Color.Transparent;
             PictureBox brandLogo=new PictureBox();brandLogo.Location=new Point(14,14);brandLogo.Size=new Size(48,48);brandLogo.SizeMode=PictureBoxSizeMode.Zoom;
             try{using(System.Drawing.Icon exe=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)){if(exe!=null)brandLogo.Image=exe.ToBitmap();}}catch{}
             sideTop.Controls.Add(brandLogo);
@@ -2656,6 +2657,19 @@ namespace NaprawaPC.WindowsSwitcher
             navSearchBox.GotFocus+=delegate{if(navSearchBox.Text=="Szukaj funkcji lub modułu")navSearchBox.Text="";};
             navSearchBox.LostFocus+=delegate{if(String.IsNullOrWhiteSpace(navSearchBox.Text))navSearchBox.Text="Szukaj funkcji lub modułu";};
             navSearchBox.TextChanged+=delegate{FilterNavigation();};sideTop.Controls.Add(navSearchBox);
+            matches195=new Label{Left=14,Top=190,Width=230,Height=37,ForeColor=Color.LightSkyBlue,Font=new Font("Segoe UI",9F)};
+            sideTop.Controls.Add(matches195);
+            navSearchBox.Width=190;
+            Button clear195=new Button{Text="×",Left=208,Top=106,Width=36,Height=30,AccessibleName="Wyczyść wyszukiwanie",BackColor=Color.FromArgb(36,54,73),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+            clear195.Click+=delegate{navSearchBox.Focus();navSearchBox.Clear();};
+            sideTop.Controls.Add(clear195);
+            navSearchBox.KeyDown+=delegate(object sender,KeyEventArgs e){
+                if(e.KeyCode==Keys.Escape){navSearchBox.Clear();e.SuppressKeyPress=true;}
+                if(e.KeyCode==Keys.Enter){
+                    e.SuppressKeyPress=true;
+                    foreach(Control candidate in navFlow.Controls)if(candidate is Button && candidate.Visible&&candidate.Enabled){((Button)candidate).PerformClick();break;}
+                }
+            };
             PremiumButton homeButton=new PremiumButton();
             homeButton.Text="⌂  PULPIT GŁÓWNY";
             homeButton.Location=new Point(14,148);
@@ -2812,13 +2826,24 @@ namespace NaprawaPC.WindowsSwitcher
         {
             if(navFlow==null)return;
             navFlow.SuspendLayout();navFlow.Controls.Clear();navSectionLabels.Clear();
+            FlowLayoutPanel actions195=new FlowLayoutPanel{Width=220,AutoSize=true,WrapContents=true};
+            foreach(string name195 in new string[]{"Zwiń grupy","Rozwiń grupy"}){
+                Button action195=new Button{AutoSize=true,Text=name195,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(34,49,68),ForeColor=Color.White};
+                action195.Click+=delegate(object sender,EventArgs e){
+                    foldedGroups.Clear();
+                    if(((Button)sender).Text=="Zwiń grupy")foldedGroups.AddRange(navSectionLabels.Keys);
+                    navSearchBox.Clear();FilterNavigation();SaveConfig();
+                };
+                actions195.Controls.Add(action195);
+            }
+            navFlow.Controls.Add(actions195);
             string[] groups=new string[]{"START","AKTUALIZACJE","MIGRACJA I PRZENOSZENIE","KOPIE I ODZYSKIWANIE","DIAGNOSTYKA I SPRZĘT","WINDOWS I NARZĘDZIA","SERWIS I RAPORTY","USTAWIENIA I POZOSTAŁE"};
             foreach(string group in groups)
             {
                 bool any=false;foreach(Button b in navButtons)if(GetNavigationGroup(Convert.ToString(b.Tag))==group){any=true;break;}
                 if(!any)continue;
                 Label section=new Label();section.Text=group;section.Tag=group;section.Height=24;section.Width=236;section.Margin=new Padding(4,13,4,4);
-                section.Font=new Font("Segoe UI",7.5F,FontStyle.Bold);section.ForeColor=Color.FromArgb(133,157,178);section.TextAlign=ContentAlignment.MiddleLeft;
+                section.Height=36;section.Font=new Font("Segoe UI",9F,FontStyle.Bold);section.ForeColor=Color.FromArgb(133,157,178);section.TextAlign=ContentAlignment.MiddleLeft;
                 section.Cursor=Cursors.Hand;
                 section.Click+=FoldGroup;
                 navSectionLabels[group]=section;navFlow.Controls.Add(section);
@@ -2847,17 +2872,24 @@ namespace NaprawaPC.WindowsSwitcher
             if(navFlow==null)return;string q=navSearchBox==null?"":navSearchBox.Text.Trim();
             if(q=="Szukaj funkcji lub modułu")q="";
             q=NormalizeNavigationSearch(q);
+            string[] words195=q.Split(new char[]{' '},StringSplitOptions.RemoveEmptyEntries);
+            int count195=0;
             Dictionary<string,bool> visibleByGroup=new Dictionary<string,bool>();
             foreach(Button b in navButtons)
             {
                 string id=Convert.ToString(b.Tag),group=GetNavigationGroup(id);
-                string caption=NormalizeNavigationSearch(b.Text+" "+id);bool visible=String.IsNullOrEmpty(q)||caption.Contains(q);
+                string caption=NormalizeNavigationSearch(b.Text+" "+id+" "+group);
+                bool visible=true;
+                foreach(string word195 in words195)if(!caption.Contains(word195)){visible=false;break;}
+                if(visible)count195++;
                 b.Visible=visible && (q.Length>0 || !foldedGroups.Contains(group));if(visible)visibleByGroup[group]=true;
             }
             foreach(KeyValuePair<string,Label> item in navSectionLabels){
                 item.Value.Visible=q.Length==0 || visibleByGroup.ContainsKey(item.Key);
-                item.Value.Text=(foldedGroups.Contains(item.Key)?"＋ ":"− ")+item.Key;
+                item.Value.Text=(q.Length>0?"":foldedGroups.Contains(item.Key)?"＋ ":"− ")+item.Key;
             }
+            if(matches195!=null)matches195.Text=q.Length==0?"Ctrl+K   Szukaj     •     Esc   Wyczyść":count195==0?"Brak wyników. Skróć zapytanie.":"Wyniki: "+count195+"   •   Enter otwiera pierwszy";
+            if(q.Length>0)navFlow.AutoScrollPosition=Point.Empty;
         }
 
         private void UpdateNavigationWidthsSafe()
@@ -3257,7 +3289,7 @@ namespace NaprawaPC.WindowsSwitcher
             statusTitle.Dock=DockStyle.Fill;statusTitle.TextAlign=ContentAlignment.MiddleCenter;statusChip.Controls.Add(statusTitle);
 
             // Four live hardware cards with consistent spacing and clearer value hierarchy.
-            int metricY=98,metricH=104,metricGap=gap,metricW=(width-24-3*metricGap)/4;
+            int metricY=98,metricH=153,metricGap=gap,metricW=(width-24-3*metricGap)/4;
             Panel cpu=Card(p,"PROCESOR",12,metricY,metricW,metricH);
             dashCpuLabel=LabelAt(cpu,"Odczyt procesora...",18,48,metricW-36,47);dashCpuLabel.Font=new Font("Segoe UI",9.4F*layoutScaleY,FontStyle.Bold);
             Panel ram=Card(p,"PAMIĘĆ RAM",12+metricW+metricGap,metricY,metricW,metricH);
@@ -3267,8 +3299,14 @@ namespace NaprawaPC.WindowsSwitcher
             Panel disk=Card(p,"DYSKI I PRZESTRZEŃ",12+3*(metricW+metricGap),metricY,metricW,metricH);
             dashStorageLabel=LabelAt(disk,"Odczyt dysków...",18,48,metricW-36,47);dashStorageLabel.Font=new Font("Segoe UI",9.4F*layoutScaleY,FontStyle.Bold);
 
+            Panel[] hosts194={cpu,ram,gpu,disk};
+            for(int i194=0;i194<4;i194++){
+                labels194[i194]=LabelAt(hosts194[i194],"Oczekiwanie…",18,98,metricW-36,28);
+                bars194[i194]=new ProgressBar{Left=labels194[i194].Left,Top=UY(128),Width=labels194[i194].Width,Height=Math.Max(6,UY(10)),Style=ProgressBarStyle.Continuous};
+                hosts194[i194].Controls.Add(bars194[i194]);
+            }
             // Main workspace: prominent migration process plus data safety and service assistant.
-            int mainY=216,mainH=284,sideGap=gap,sideW=Math.Max(270,(width-24)*30/100),mainW=width-24-sideW-sideGap;
+            int mainY=265,mainH=284,sideGap=gap,sideW=Math.Max(270,(width-24)*30/100),mainW=width-24-sideW-sideGap;
             Panel migration=Card(p,"ASYSTENT MIGRACJI KOMPUTERA",12,mainY,mainW,mainH);
             Label intro=LabelAt(migration,"Przygotuj komputer źródłowy, wybierz system docelowy i zabezpiecz dane przed rozpoczęciem operacji.",20,40,mainW-42,32);
             intro.Font=new Font("Segoe UI",9.2F*layoutScaleY,FontStyle.Regular);intro.ForeColor=Color.FromArgb(190,205,218);
@@ -3316,7 +3354,7 @@ namespace NaprawaPC.WindowsSwitcher
             }
             int qCols=3;
             while(qCols>1 && UX((width-48-(qCols-1)*12)/qCols)<needed193)qCols--;
-            int quickY=514,quickH=48+((9+qCols-1)/qCols)*(height193+9);
+            int quickY=563,quickH=48+((9+qCols-1)/qCols)*(height193+9);
             Panel quick=Card(p,"NAJCZĘŚCIEJ UŻYWANE NARZĘDZIA",12,quickY,width,quickH);
             string[] qLabels=new string[]{"DIAGNOSTYKA SPRZĘTU","KOPIA / ODZYSKIWANIE","INTELIGENTNA MIGRACJA","STEROWNIKI PRO","RAPORT SERWISOWY","NAPRAWA WINDOWS","KARTOTEKA KLIENTÓW","TRYB OFFLINE","HISTORIA / ROLLBACK"};
             string[] qPages=new string[]{"Hardware Intelligence PRO","Backup Recovery ULTIMATE","Migration Intelligence PRO","Driver Download Center","Service Report Designer","Naprawa Windows","Serwis klientów","Naprawa offline","Operation Recovery Center"};
@@ -3910,6 +3948,7 @@ namespace NaprawaPC.WindowsSwitcher
                         double load; if(Double.TryParse(Convert.ToString(o["LoadPercentage"]),NumberStyles.Any,CultureInfo.InvariantCulture,out load)) {cpuLoadTotal+=load;cpuLoadSamples++;}
                     }
                 }
+                if(cpuLoadSamples>0)h.readings194[0]=(double)cpuLoadTotal/cpuLoadSamples;
                 if(cpuLoadSamples>0)h.CpuLoad=Math.Round(cpuLoadTotal/cpuLoadSamples,0).ToString(CultureInfo.InvariantCulture)+"% (średnia WMI wszystkich gniazd)";
             } catch(Exception ex){h.Cpu="Błąd WMI: "+ex.Message;h.CpuLoad="Niedostępne";}
             try {
@@ -3917,6 +3956,7 @@ namespace NaprawaPC.WindowsSwitcher
                     foreach(ManagementObject o in q.Get()) {
                         double total=Convert.ToDouble(o["TotalVisibleMemorySize"])/1048576.0;
                         double free=Convert.ToDouble(o["FreePhysicalMemory"])/1048576.0;
+                        if(total>0)h.readings194[1]=100.0*(total-free)/total;
                         h.Ram=String.Format(CultureInfo.InvariantCulture,"{0:0.0} GB / {1:0.0} GB użyte ({2:0.0}% wolne)",total-free,total,total<=0?0:free/total*100);
                         break;
                     }
@@ -4007,9 +4047,42 @@ namespace NaprawaPC.WindowsSwitcher
             } catch(Exception ex){h.Drives="Błąd odczytu woluminów: "+ex.Message;h.DriveSummary="Błąd odczytu woluminów";}
             try {h.Tpm=ReadTpmSpec();}catch{}
             try {h.Firmware=ReadFirmwareType();h.SecureBoot=ReadSecureBoot();}catch{}
+            try{
+                var drive194=new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory));
+                if(drive194.TotalSize>0)h.readings194[3]=100.0*(drive194.TotalSize-drive194.TotalFreeSpace)/drive194.TotalSize;
+            }catch{}
+            try{
+                var sums194=new Dictionary<string,double>();
+                using(var query194=new ManagementObjectSearcher("SELECT Name,UtilizationPercentage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine"))
+                using(var rows194=query194.Get()){
+                    foreach(ManagementBaseObject item194 in rows194){
+                        string id194=Convert.ToString(item194["Name"]);
+                        int start194=id194.IndexOf("luid_",StringComparison.OrdinalIgnoreCase);
+                        if(start194<0||item194["UtilizationPercentage"]==null)continue;
+                        id194=id194.Substring(start194);
+                        double prior194;
+                        sums194.TryGetValue(id194,out prior194);
+                        sums194[id194]=prior194+Convert.ToDouble(item194["UtilizationPercentage"]);
+                    }
+                }
+                foreach(double load194 in sums194.Values)h.readings194[2]=Math.Max(h.readings194[2],Math.Min(100,load194));
+            }catch{}
             return h;
         }
 
+        private Label[] labels194=new Label[4];
+        private ProgressBar[] bars194=new ProgressBar[4];
+        private void DrawMeters194(HardwareSnapshot snapshot){
+            string[] names={"Obciążenie CPU","Zajęta RAM","GPU • maks. obciążenie silnika","Zajęty dysk systemowy"};
+            for(int i=0;i<4;i++){
+                if(bars194[i]==null||bars194[i].IsDisposed)continue;
+                double v=snapshot==null?-1:snapshot.readings194[i];
+                bool valid=v>=0&&v<=100;
+                labels194[i].Text=names[i]+"   "+(valid?v.ToString("0.0")+"%":"— brak danych");
+                bars194[i].Visible=valid;
+                bars194[i].Value=valid?(int)Math.Round(v):0;
+            }
+        }
         private void RefreshDashboardHardware()
         {
             if(dashCpuLabel==null || dashCpuLabel.IsDisposed)return;
@@ -4035,7 +4108,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if(e.Error!=null)
                 {
                     string msg=e.Error.GetBaseException().Message;
-                    if(dashCpuLabel!=null && !dashCpuLabel.IsDisposed)dashCpuLabel.Text="CPU: BŁĄD ODCZYTU — "+msg;
+                    DrawMeters194(null);if(dashCpuLabel!=null && !dashCpuLabel.IsDisposed)dashCpuLabel.Text="CPU: BŁĄD ODCZYTU — "+msg;
                     if(dashRamLabel!=null && !dashRamLabel.IsDisposed)dashRamLabel.Text="RAM: odczyt przerwany.";
                     if(dashGpuLabel!=null && !dashGpuLabel.IsDisposed)dashGpuLabel.Text="GPU: odczyt przerwany.";
                     if(dashStorageLabel!=null && !dashStorageLabel.IsDisposed)dashStorageLabel.Text="DYSKI: odczyt przerwany.";
@@ -4047,7 +4120,7 @@ namespace NaprawaPC.WindowsSwitcher
                 }
                 HardwareSnapshot h=(HardwareSnapshot)e.Result;
                 if(dashCpuLabel==null||dashCpuLabel.IsDisposed)return;
-                dashCpuLabel.Text="CPU: "+h.Cpu+" | "+h.Cores+" | obciążenie "+h.CpuLoad;
+                DrawMeters194(h);dashCpuLabel.Text="CPU: "+h.Cpu+" | "+h.Cores+" | obciążenie "+h.CpuLoad;
                 dashRamLabel.Text="RAM: "+h.Ram;
                 dashGpuLabel.Text="GPU: "+h.Gpu+" | VRAM: "+h.Vram;
                 dashStorageLabel.Text="DYSKI: "+h.DriveSummary;
@@ -5278,7 +5351,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX193" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX195" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
