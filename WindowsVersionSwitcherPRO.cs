@@ -1173,7 +1173,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.102";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.103";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1521,7 +1521,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.102";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.103";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2140,7 +2140,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.102   Menu i wyszukiwanie.\r\n1.0.0.101   Wskaźniki sprzętu.\r\n1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.103   Nowy nagłówek.\r\n1.0.0.102   Menu i wyszukiwanie.\r\n1.0.0.101   Wskaźniki sprzętu.\r\n1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2690,11 +2690,11 @@ namespace NaprawaPC.WindowsSwitcher
 
             Label headerBrand=new Label();headerBrand.Text="KOMPUTEROWE CENTRUM SERWISU";headerBrand.Font=new Font("Segoe UI",17F,FontStyle.Bold);headerBrand.ForeColor=Color.FromArgb(245,248,251);
             headerBrand.Location=new Point(26,8);headerBrand.Size=new Size(Math.Max(400,Width-900),32);headerBrand.AutoEllipsis=true;header.Controls.Add(headerBrand);
-            header.SizeChanged+=delegate{headerBrand.Width=Math.Max(400,header.ClientSize.Width-900);};
+            
             Label headerSubtitle=new Label();headerSubtitle.Text="MIGRACJA DANYCH  •  NAPRAWA WINDOWS  •  KOPIE ZAPASOWE  •  DIAGNOSTYKA";
             headerSubtitle.Font=new Font("Segoe UI",8.4F,FontStyle.Bold);headerSubtitle.ForeColor=Color.FromArgb(146,169,188);
             headerSubtitle.Text="MIGRACJA DANYCH  •  DIAGNOSTYKA  •  NAPRAWA WINDOWS  •  ODZYSKIWANIE";headerSubtitle.Location=new Point(29,42);headerSubtitle.Size=new Size(Math.Max(360,Width-900),17);
-            header.SizeChanged+=delegate{headerSubtitle.Width=Math.Max(360,header.ClientSize.Width-900);};header.Controls.Add(headerSubtitle);
+            header.Controls.Add(headerSubtitle);
             pageTitle=new Label();pageTitle.Text="PULPIT GŁÓWNY";pageTitle.Font=new Font("Segoe UI",9.2F,FontStyle.Bold);
             pageTitle.ForeColor=Color.FromArgb(94,207,218);pageTitle.Location=new Point(29,72);pageTitle.Size=new Size(440,20);header.Controls.Add(pageTitle);
 
@@ -2728,6 +2728,50 @@ namespace NaprawaPC.WindowsSwitcher
             Button notify=new Button();notify.Text="♧";notify.Font=new Font("Segoe UI Symbol",16F,FontStyle.Bold);notify.ForeColor=Color.White;notify.BackColor=Color.FromArgb(29,43,58);
             notify.FlatStyle=FlatStyle.Flat;notify.FlatAppearance.BorderColor=Color.FromArgb(70,110,133);notify.FlatAppearance.BorderSize=1;
             notify.Size=new Size(42,38);notify.Location=new Point(Width-60,72);notify.Anchor=AnchorStyles.Top|AnchorStyles.Right;notify.Click+=delegate{ShowPage("Powiadomienia PRO");};header.Controls.Add(notify);
+            notify.Text="Powiadomienia";
+            notify.Font=globalUpdatesButton.Font;
+            globalUpdatesButton.Text="Aktualizacje";
+            headerBrand.Text="Komputerowe Centrum Serwisu";
+            headerBrand.Font=new Font("Segoe UI",11F,FontStyle.Bold);
+            pageTitle.Font=new Font("Segoe UI",16F,FontStyle.Bold);
+            headerSubtitle.Text="Warsztat   •   Diagnostyka   •   Migracja   •   Odzyskiwanie danych";
+            foreach(Label label196 in new Label[]{headerBrand,pageTitle,headerSubtitle,topStatusLabel,headerClockLabel,styleLabel,themeLabel}){
+                label196.AutoEllipsis=true;
+                label196.TextAlign=ContentAlignment.MiddleLeft;
+            }
+            headerClockLabel.TextAlign=ContentAlignment.MiddleRight;
+            topStatusLabel.Cursor=Cursors.Hand;
+            topStatusLabel.Click+=delegate{ShowPage("Kopia zapasowa");};
+            updateTip.SetToolTip(topStatusLabel,"Otwórz kopie zapasowe");
+            Button search196=new Button{Text="Szukaj   Ctrl+K",FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Color.FromArgb(29,78,99),Font=globalUpdatesButton.Font};
+            search196.Click+=delegate{navSearchBox.Focus();navSearchBox.SelectAll();};
+            header.Controls.Add(search196);
+            foreach(Control control196 in header.Controls)control196.Anchor=AnchorStyles.Top|AnchorStyles.Left;
+            EventHandler arrange196=delegate{
+                int w196=header.ClientSize.Width;
+                int span196=Math.Min(740,Math.Max(620,w196/2));
+                int x196=w196-span196-20;
+                int unit196=(span196-40)/5;
+                int y196=Math.Max(68,header.ClientSize.Height-44);
+                int left196=Math.Max(1,x196-44);
+                headerBrand.SetBounds(22,4,left196,29);
+                pageTitle.SetBounds(22,34,left196,42);
+                headerSubtitle.SetBounds(22,78,left196,26);
+                topStatusLabel.SetBounds(x196,5,span196-150,33);
+                headerClockLabel.SetBounds(w196-159,5,139,33);
+                styleLabel.SetBounds(x196,40,unit196, y196-40);
+                themeLabel.SetBounds(x196+unit196+10,40,unit196,y196-40);
+                interfaceStyleBox.SetBounds(x196,y196,unit196,32);
+                themeBox.SetBounds(x196+unit196+10,y196,unit196,32);
+                search196.SetBounds(x196+2*(unit196+10),y196,unit196,35);
+                globalUpdatesButton.SetBounds(x196+3*(unit196+10),y196,unit196,35);
+                notify.SetBounds(x196+4*(unit196+10),y196,unit196,35);
+                interfaceStyleBox.DropDownWidth=Math.Max(220,unit196);
+                themeBox.DropDownWidth=Math.Max(220,unit196);
+            };
+            header.SizeChanged+=arrange196;
+            arrange196(header,EventArgs.Empty);
+
 
             // Radio remains available as a floating player; it no longer competes with primary navigation.
             radioBubbleButton=new PremiumButton();radioBubbleButton.Text="♫";radioBubbleButton.Font=new Font("Segoe UI Symbol",19F,FontStyle.Bold);
@@ -5351,7 +5395,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX195" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX196" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

@@ -1,4 +1,5 @@
-﻿FIX195 / 1.0.0.102 - Menu i wyszukiwanie
+﻿FIX196 / 1.0.0.103 - Nowy nagłówek
+FIX195 / 1.0.0.102 - Menu i wyszukiwanie
 FIX194 / 1.0.0.101 - Wskaźniki sprzętu
 FIX193 / 1.0.0.100 - Układ pulpitu
 FIX192 / 1.0.0.99 - Raport końcowy
