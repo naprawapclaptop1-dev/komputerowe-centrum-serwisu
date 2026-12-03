@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.107";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.108";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.107";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.108";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2120,6 +2120,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Porównaj temperatury z dwóch CSV",null,delegate{CompareHeat191();});
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
+            menu.Items.Add("Dyski i wolne miejsce",null,delegate{VolumeView201();});
             menu.Items.Add("Przegląd sprzętu",null,delegate{ShowDiagnostic200();});
             menu.Items.Add("Temperatury i alarmy",null,delegate{ShowThermalMonitor();});
             menu.Items.Add("Wykresy obciążenia",null,delegate{ShowLiveCharts();});
@@ -2133,53 +2134,131 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX200 • Przegląd sprzętu, pojemność baterii i raporty TXT/PDF.","Historia zmian");
+                MessageBox.Show(this,"FIX201 • Dyski, test matrycy i klawiatury.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
         }
 
-        private void TestPanelColors()
-        {
-            using(Form screen=new Form()){
-                Color[] colors={Color.White,Color.Black,Color.Red,Color.Green,Color.Blue,Color.Gray};
-                colors[3]=Color.Lime;
-                int current=0;
-                screen.FormBorderStyle=FormBorderStyle.None;
-                screen.StartPosition=FormStartPosition.Manual;
-                screen.Bounds=Screen.FromControl(this).Bounds;
-                screen.BackColor=colors[0];
-                screen.Click+=delegate{current=(current+1)%colors.Length;screen.BackColor=colors[current];};
-                screen.KeyDown+=delegate(object sender,KeyEventArgs e){
-                    if(e.KeyCode==Keys.Escape)screen.Close();
-                    else if(e.KeyCode==Keys.Space || e.KeyCode==Keys.Right || e.KeyCode==Keys.Left){
-                        current=(current+colors.Length+(e.KeyCode==Keys.Left?-1:1))%colors.Length;
-                        screen.BackColor=colors[current];
+        private void VolumeView201(){
+            Form w=new Form{Text="Dyski i wolne miejsce",Size=new Size(780,620),MinimumSize=new Size(460,360),Padding=new Padding(14),Font=new Font("Segoe UI",10)};
+            Panel list=new Panel{Dock=DockStyle.Fill,AutoScroll=true};
+            FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            Button refresh=new Button{Text="Odśwież",AutoSize=true};
+            Button pdf=new Button{Text="Raport PDF",AutoSize=true};
+            Label status=new Label{AutoSize=true};
+            bar.Controls.AddRange(new Control[]{refresh,pdf,status});
+            w.Controls.Add(list);w.Controls.Add(bar);
+            string report="";
+            pdf.Click+=delegate{SaveComparison191(report,"Dyski i wolne miejsce");};
+            refresh.Click+=delegate{
+                refresh.Enabled=pdf.Enabled=false;status.Text="Odczyt dysków widocznych w tej sesji Windows…";
+                while(list.Controls.Count>0)list.Controls[0].Dispose();
+                report=DateTime.Now.ToString("g")+Environment.NewLine;
+                BackgroundWorker worker=new BackgroundWorker{WorkerReportsProgress=true};
+                worker.DoWork+=delegate{
+                    int index=0;
+                    foreach(System.IO.DriveInfo drive in System.IO.DriveInfo.GetDrives()){
+                        string line=drive.Name;int percent=-1;
+                        try{
+                            string type=drive.DriveType.ToString();
+                            if(type=="Network")type="sieciowy";
+                            if(type=="Fixed")type="lokalny";
+                            if(type=="Removable")type="wymienny";
+                            line+="   "+type;
+                            long total=drive.TotalSize,free=drive.TotalFreeSpace;
+                            if(total>0&&free>=0&&free<=total){
+                                percent=(int)Math.Round(100.0*(total-free)/total);
+                                line+="   •   zajęte "+percent+"%   •   wolne "+(free/1073741824.0).ToString("N1")+" z "+(total/1073741824.0).ToString("N1")+" GiB";
+                            }else line+="   •   brak danych";
+                        }catch(Exception ex){line+="   •   brak odczytu   "+ex.Message;}
+                        worker.ReportProgress(++index,new object[]{line,percent});
                     }
                 };
-                MessageBox.Show(this,"Klikaj lub użyj strzałek, aby zmieniać kolor. Sprawdź piksele i równomierność podświetlenia. Esc kończy test.","Test matrycy");
+                worker.ProgressChanged+=delegate(object sender,ProgressChangedEventArgs e){
+                    if(w.IsDisposed)return;
+                    object[] pair=(object[])e.UserState;int pct=(int)pair[1];
+                    string line=(string)pair[0];report+=line+Environment.NewLine;
+                    Panel row=new Panel{Dock=DockStyle.Top,Height=98,Padding=new Padding(10)};
+                    Label label=new Label{Dock=DockStyle.Fill,Text=line,AutoEllipsis=true};
+                    row.Controls.Add(label);
+                    if(pct>=0)row.Controls.Add(new ProgressBar{Dock=DockStyle.Bottom,Height=16,Value=pct});
+                    list.Controls.Add(row);row.BringToFront();
+                    status.Text="Odczytano "+list.Controls.Count+" • trwa sprawdzanie…";
+                };
+                worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    worker.Dispose();if(w.IsDisposed)return;
+                    refresh.Enabled=true;pdf.Enabled=list.Controls.Count>0;
+                    status.Text=e.Error==null?"Dyski z literą • "+list.Controls.Count:e.Error.Message;
+                };
+                worker.RunWorkerAsync();
+            };
+            w.Show(this);refresh.PerformClick();
+        }
+        private void TestPanelColors(){
+            Screen[] screens=Screen.AllScreens;
+            int chosen=0;
+            if(screens.Length>1)using(Form pick=new Form{Text="Wybierz ekran",Width=470,Height=270,StartPosition=FormStartPosition.CenterParent}){
+                ListBox monitors=new ListBox{Dock=DockStyle.Fill};
+                foreach(Screen monitor in screens)monitors.Items.Add(monitor.DeviceName+"   "+monitor.Bounds.Width+" × "+monitor.Bounds.Height+(monitor.Primary?"   główny":""));
+                monitors.SelectedIndex=0;
+                Button start=new Button{Text="Rozpocznij test",Dock=DockStyle.Bottom,Height=42,DialogResult=DialogResult.OK};
+                pick.Controls.Add(monitors);pick.Controls.Add(start);
+                if(pick.ShowDialog(this)!=DialogResult.OK||monitors.SelectedIndex<0)return;
+                chosen=monitors.SelectedIndex;
+            }
+            using(Form screen=new Form()){
+                Color[] colors={Color.White,Color.Black,Color.Red,Color.Lime,Color.Blue,Color.Gray,Color.Cyan,Color.Magenta,Color.Yellow};
+                int current=0,n=colors.Length+2;
+                screen.FormBorderStyle=FormBorderStyle.None;screen.StartPosition=FormStartPosition.Manual;
+                screen.Bounds=screens[chosen].Bounds;screen.TopMost=true;
+                screen.Paint+=delegate(object sender,PaintEventArgs e){
+                    Graphics g=e.Graphics;int width=screen.ClientSize.Width,height=screen.ClientSize.Height;
+                    if(current<colors.Length)g.Clear(colors[current]);
+                    else if(current==colors.Length){
+                        for(int i=0;i<256;i++)using(SolidBrush brush=new SolidBrush(Color.FromArgb(i,i,i)))
+                            g.FillRectangle(brush,i*width/256,0,(i+1)*width/256-i*width/256,height);
+                    }else{
+                        g.Clear(Color.Black);
+                        for(int x=0;x<width;x+=40)g.DrawLine(Pens.White,x,0,x,height);
+                        for(int y=0;y<height;y+=40)g.DrawLine(Pens.White,0,y,width,y);
+                    }
+                };
+                screen.Click+=delegate{current=(current+1)%n;screen.Invalidate();};
+                screen.KeyDown+=delegate(object sender,KeyEventArgs e){
+                    if(e.KeyCode==Keys.Escape)screen.Close();
+                    else if(e.KeyCode==Keys.Space||e.KeyCode==Keys.Right||e.KeyCode==Keys.Left){
+                        current=(current+n+(e.KeyCode==Keys.Left?-1:1))%n;screen.Invalidate();
+                    }
+                };
+                MessageBox.Show(this,"11 plansz do ręcznej kontroli pikseli, przejść szarości i geometrii. Kliknięcie, spacja lub strzałki zmieniają planszę. Esc kończy test.","Test matrycy");
                 screen.ShowDialog(this);
             }
         }
-
-        private void TestLocalKeys()
-        {
-            using(Form test=new Form()){
-                test.Text="Test klawiatury • zamknij okno po zakończeniu";
-                test.Size=new Size(630,380);
-                Label display=new Label();display.Dock=DockStyle.Fill;display.Padding=new Padding(20);
-                display.Text="Naciskaj klawisze w tym oknie. Lista pokazuje rozpoznane klawisze Windows. Niektóre skróty przejmuje system.";
-                test.Controls.Add(display);
-                HashSet<Keys> seen=new HashSet<Keys>();
-                List<string> labels=new List<string>();
-                display.PreviewKeyDown+=delegate(object sender,PreviewKeyDownEventArgs e){e.IsInputKey=true;};
-                test.PreviewKeyDown+=delegate(object sender,PreviewKeyDownEventArgs e){e.IsInputKey=true;};
-                test.KeyPreview=true;
-                test.KeyDown+=delegate(object sender,KeyEventArgs e){
-                    if(seen.Add(e.KeyCode))labels.Add(e.KeyCode.ToString());
-                    display.Text="Wciśnięto "+e.KeyData+"     •     Różne klawisze: "+seen.Count+Environment.NewLine+Environment.NewLine+String.Join("   ",labels.ToArray());
+        private void TestLocalKeys(){
+            using(Form test=new Form{Text="Test klawiatury",Width=740,Height=510,Font=new Font("Segoe UI",12),Padding=new Padding(20),KeyPreview=true}){
+                Label reset=new Label{Text="Wyzeruj wynik",Cursor=Cursors.Hand,Dock=DockStyle.Bottom,Height=45,BackColor=Color.Teal,ForeColor=Color.White,TextAlign=ContentAlignment.MiddleCenter};
+                Label info=new Label{Dock=DockStyle.Fill};
+                Panel scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true};
+                info.Dock=DockStyle.None;info.AutoSize=true;scroll.Controls.Add(info);
+                scroll.Resize+=delegate{info.MaximumSize=new Size(Math.Max(120,scroll.ClientSize.Width-26),0);};
+                test.Controls.Add(scroll);test.Controls.Add(reset);
+                Dictionary<Keys,int> counts=new Dictionary<Keys,int>();
+                HashSet<Keys> held=new HashSet<Keys>();
+                Action update=delegate{
+                    List<string> active=new List<string>(),all=new List<string>();
+                    foreach(Keys key in held)active.Add(key.ToString());
+                    foreach(KeyValuePair<Keys,int> entry in counts)all.Add(entry.Key+" × "+entry.Value);
+                    info.Text="Naciskaj klawisze w tym oknie. Windows może przejąć niektóre skróty. Wyniki pozostają w pamięci do zamknięcia okna.\r\n\r\nPrzytrzymane   "+String.Join(" + ",active.ToArray())+"\r\n\r\nRóżne klawisze   "+counts.Count+"\r\n\r\n"+String.Join("     ",all.ToArray());
                 };
-                test.ShowDialog(this);
+                reset.Click+=delegate{held.Clear();counts.Clear();update();};
+                test.Deactivate+=delegate{held.Clear();update();};
+                test.PreviewKeyDown+=delegate(object sender,PreviewKeyDownEventArgs e){e.IsInputKey=true;};
+                test.KeyDown+=delegate(object sender,KeyEventArgs e){
+                    if(held.Add(e.KeyCode)){int previous;counts.TryGetValue(e.KeyCode,out previous);counts[e.KeyCode]=previous+1;update();}
+                };
+                test.KeyUp+=delegate(object sender,KeyEventArgs e){held.Remove(e.KeyCode);update();};
+                update();test.ShowDialog(this);
             }
         }
 
@@ -5254,7 +5333,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX200" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX201" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
