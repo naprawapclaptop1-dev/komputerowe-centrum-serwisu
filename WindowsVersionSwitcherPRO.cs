@@ -368,6 +368,7 @@ namespace NaprawaPC.WindowsSwitcher
         public Color AccentColor = Color.FromArgb(0,174,239);
         public string InterfaceStyle = "PROFESJONALNY";
         private bool hover = false;
+        public Color TileColor=Color.Empty;
         public PremiumButton()
         {
             FlatStyle=FlatStyle.Flat; FlatAppearance.BorderSize=0; UseVisualStyleBackColor=false;
@@ -386,13 +387,14 @@ namespace NaprawaPC.WindowsSwitcher
             Rectangle r=ClientRectangle;r.Inflate(-1,-1);if(r.Width<4||r.Height<4)return;
             bool primary = Enabled && Name == "RestorePrimary";
             Color fill = primary ? AccentColor : Color.FromArgb(48,55,70);
+            if(!TileColor.IsEmpty)fill=TileColor;
             if (!Enabled) fill = Color.FromArgb(44,46,54);
             else if (hover) fill = ControlPaint.Light(fill, 0.14F);
             using (SolidBrush brush = new SolidBrush(fill)) g.FillRectangle(brush,r);
             using (Pen edge = new Pen(hover && Enabled ? AccentColor : Color.FromArgb(86,94,113)))
                 g.DrawRectangle(edge,r);
             Rectangle textRect=r;
-            if(Image!=null){int img=Math.Min(20,Math.Min(r.Height-8,Image.Width));Rectangle ir=new Rectangle(r.Left+10,r.Top+(r.Height-img)/2,img,img);g.DrawImage(Image,ir);textRect=new Rectangle(r.Left+34,r.Top,r.Width-38,r.Height);}
+            if(Image!=null){int img=Math.Min(TileColor.IsEmpty?20:32,Math.Min(r.Height-8,Image.Width));Rectangle ir=new Rectangle(r.Left+10,r.Top+(r.Height-img)/2,img,img);g.DrawImage(Image,ir);textRect=new Rectangle(r.Left+img+16,r.Top,r.Width-img-20,r.Height);}
             TextRenderer.DrawText(g,PolishDisplayText(Text),Font,textRect,primary?Color.FromArgb(15,19,27):Enabled?ForeColor:Color.FromArgb(169,184,198),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
             if(Focused)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(r,-5,-5));
         }
@@ -1170,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.88";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.89";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1518,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.88";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.89";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -1881,9 +1883,125 @@ namespace NaprawaPC.WindowsSwitcher
             }
         }
 
+        private int tilePoints=11;
+        private readonly List<string> tileOrder=new List<string>();
+        private readonly List<PremiumButton> dashboardTiles=new List<PremiumButton>();
+
+        private void SwapTiles(int source,int target)
+        {
+            string id=tileOrder[source];
+            tileOrder[source]=tileOrder[target];
+            tileOrder[target]=id;
+            PremiumButton first=dashboardTiles[source],second=dashboardTiles[target];
+            string caption=first.Text;first.Text=second.Text;second.Text=caption;
+            Image icon=first.Image;first.Image=second.Image;second.Image=icon;
+            first.Tag=tileOrder[source];second.Tag=tileOrder[target];
+            SaveConfig();
+        }
+
+        private void ConfigureTile(PremiumButton tile,int position)
+        {
+            Color[] shades={Color.FromArgb(27,87,115),Color.FromArgb(19,97,87),Color.FromArgb(80,63,136),
+                Color.FromArgb(48,79,139),Color.FromArgb(115,62,99),Color.FromArgb(123,75,39),
+                Color.FromArgb(40,95,107),Color.FromArgb(75,79,104),Color.FromArgb(102,57,75)};
+            tile.TileColor=shades[position];
+            tile.Tag=tileOrder[position];
+            if(tile.Image!=null)tile.Image.Dispose();
+            tile.Image=NavIconRenderer.Create((string)tile.Tag,Color.White,32,false);
+            tile.Font=new Font("Segoe UI",tilePoints,FontStyle.Bold);
+            dashboardTiles.Add(tile);
+            ContextMenuStrip menu=new ContextMenuStrip();
+            for(int i=0;i<9;i++){
+                int target=i;
+                if(i!=position)menu.Items.Add("Zamień z pozycją "+(i+1),null,delegate{SwapTiles(position,target);});
+            }
+            tile.ContextMenuStrip=menu;
+            tile.Disposed+=delegate{menu.Dispose();};
+        }
+
+        private void FindBackupFolders()
+        {
+            using(Form dialog=new Form()){
+                dialog.Text="Kopie na dyskach USB, lokalnych i sieciowych";
+                dialog.Size=new Size(830,470);
+                ListBox found=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true};
+                Label status=new Label{Dock=DockStyle.Top,Height=55};
+                FlowLayoutPanel actions=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true};
+                Button browse=new Button{Text="Przeszukaj inny folder lub NAS",AutoSize=true};
+                Button use=new Button{Text="Wybierz i pokaż podgląd",AutoSize=true,Enabled=false};
+                actions.Controls.Add(browse);actions.Controls.Add(use);
+                dialog.Controls.Add(found);dialog.Controls.Add(status);dialog.Controls.Add(actions);
+                found.SelectedIndexChanged+=delegate{use.Enabled=found.SelectedIndex>=0;};
+                use.Click+=delegate{dialog.DialogResult=DialogResult.OK;};
+                List<string> remembered=new List<string>(restoreFolders);
+                Action<string> scan=delegate(string selected){
+                    browse.Enabled=false;status.Text="Szukam Backup.xml w katalogach głównych i ich bezpośrednich podfolderach…";
+                    BackgroundWorker worker=new BackgroundWorker();
+                    HashSet<string> matches=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    int unavailable=0;
+                    worker.DoWork+=delegate{
+                        HashSet<string> roots=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        if(selected!=null)roots.Add(selected);
+                        else{
+                            foreach(DriveInfo drive in DriveInfo.GetDrives())
+                                if(drive.DriveType==DriveType.Fixed || drive.DriveType==DriveType.Network || drive.DriveType==DriveType.Removable)roots.Add(drive.Name);
+                            foreach(string folder in remembered){
+                                if(File.Exists(Path.Combine(folder,"Backup.xml")))matches.Add(folder);
+                                string parent=Path.GetDirectoryName(folder);
+                                if(!String.IsNullOrEmpty(parent))roots.Add(parent);
+                            }
+                        }
+                        foreach(string root in roots){
+                            try{
+                                if(File.Exists(Path.Combine(root,"Backup.xml")))matches.Add(root);
+                                foreach(string child in Directory.EnumerateDirectories(root))
+                                    if(File.Exists(Path.Combine(child,"Backup.xml")))matches.Add(child);
+                            }catch(IOException){unavailable++;}catch(UnauthorizedAccessException){unavailable++;}
+                        }
+                    };
+                    worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                        worker.Dispose();if(dialog.IsDisposed)return;
+                        browse.Enabled=true;
+                        if(e.Error!=null){status.Text=e.Error.Message;return;}
+                        foreach(string path in matches)if(!found.Items.Contains(path))found.Items.Add(path);
+                        status.Text="Folderów z Backup.xml: "+found.Items.Count+". Niedostępne katalogi w ostatnim skanie: "+unavailable+
+                            ". Dla głębiej zapisanych kopii wskaż ich folder nadrzędny.";
+                        if(found.Items.Count>0 && found.SelectedIndex<0)found.SelectedIndex=0;
+                    };
+                    worker.RunWorkerAsync();
+                };
+                browse.Click+=delegate{
+                    using(FolderBrowserDialog picker=new FolderBrowserDialog()){
+                        if(picker.ShowDialog(dialog)==DialogResult.OK)scan(picker.SelectedPath);
+                    }
+                };
+                dialog.Shown+=delegate{scan(null);};
+                if(dialog.ShowDialog(this)==DialogResult.OK && found.SelectedItem!=null){
+                    restorePathBox.Text=found.SelectedItem.ToString();InspectRestore(false);
+                }
+            }
+        }
+
         private void ShowBenchMenu(Control anchor)
         {
             ContextMenuStrip menu=new ContextMenuStrip();
+            ToolStripMenuItem sizes=new ToolStripMenuItem("Rozmiar napisów kafelków");
+            foreach(int size in new int[]{9,11,13,15}){
+                int points=size;
+                ToolStripMenuItem choice=new ToolStripMenuItem(points+" pkt");
+                choice.Checked=points==tilePoints;
+                choice.Click+=delegate{
+                    tilePoints=points;
+                    foreach(PremiumButton tile in dashboardTiles)if(!tile.IsDisposed){
+                        Font previous=tile.Font;
+                        tile.Font=new Font("Segoe UI",points,FontStyle.Bold);
+                        previous.Dispose();
+                    }
+                    SaveConfig();
+                };
+                sizes.DropDownItems.Add(choice);
+            }
+            menu.Items.Add(sizes);
             menu.Items.Add("Wykresy obciążenia",null,delegate{ShowLiveCharts();});
             menu.Items.Add("Kamera, mikrofon i głośniki",null,delegate{TestMediaDevices();});
             menu.Items.Add("Sprawdź podłączenie USB",null,delegate{TestUsbConnection();});
@@ -1898,7 +2016,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3065,19 +3183,25 @@ namespace NaprawaPC.WindowsSwitcher
             ButtonAt(assistant,"URUCHOM ASYSTENTA",16,90,sideW-32,delegate{ShowPage("AI Service Assistant");});
 
             // Six large primary actions in a compact, balanced three-column grid.
-            int quickY=514,quickH=174;
+            int quickY=514,quickH=276;
             Panel quick=Card(p,"NAJCZĘŚCIEJ UŻYWANE NARZĘDZIA",12,quickY,width,quickH);
             string[] qLabels=new string[]{"DIAGNOSTYKA SPRZĘTU","KOPIA / ODZYSKIWANIE","INTELIGENTNA MIGRACJA","STEROWNIKI PRO","RAPORT SERWISOWY","NAPRAWA WINDOWS","KARTOTEKA KLIENTÓW","TRYB OFFLINE","HISTORIA / ROLLBACK"};
             string[] qPages=new string[]{"Hardware Intelligence PRO","Backup Recovery ULTIMATE","Migration Intelligence PRO","Driver Download Center","Service Report Designer","Naprawa Windows","Serwis klientów","Naprawa offline","Operation Recovery Center"};
             int qCols=3,qGap=12,qW=(width-48-2*qGap)/qCols;
-            for(int qi=0;qi<qLabels.Length;qi++)
-            {
-                int qr=qi/qCols,qc=qi%qCols;string destination=qPages[qi];
-                ButtonAt(quick,qLabels[qi],20+qc*(qW+qGap),39+qr*43,qW,delegate{ShowPage(destination);});
+            dashboardTiles.Clear();
+            List<string> ordered=new List<string>();
+            foreach(string id in tileOrder)if(Array.IndexOf(qPages,id)>=0 && !ordered.Contains(id))ordered.Add(id);
+            foreach(string id in qPages)if(!ordered.Contains(id))ordered.Add(id);
+            tileOrder.Clear();tileOrder.AddRange(ordered);
+            for(int qi=0;qi<qLabels.Length;qi++){
+                int index=Array.IndexOf(qPages,tileOrder[qi]);
+                PremiumButton tile=(PremiumButton)ButtonAt(quick,qLabels[index],20+(qi%qCols)*(qW+qGap),39+(qi/qCols)*77,qW,68,
+                    delegate(object sender,EventArgs e){ShowPage((string)((Button)sender).Tag);});
+                ConfigureTile(tile,qi);
             }
 
             // Lower row is moved down to leave breathing room under the third quick-action row.
-            int bottomY=698,bottomH=122,bottomGap=gap,bottomW=(width-24-2*bottomGap)/3;
+            int bottomY=800,bottomH=122,bottomGap=gap,bottomW=(width-24-2*bottomGap)/3;
             Panel activity=Card(p,"OSTATNIE CZYNNOŚCI",12,bottomY,bottomW,bottomH);
             string last=logHistory.Count>0?logHistory[logHistory.Count-1]:"Brak zapisanych operacji w tej sesji.";
             LabelAt(activity,last,16,43,bottomW-32,35);
@@ -3090,13 +3214,13 @@ namespace NaprawaPC.WindowsSwitcher
             LabelAt(tasks,isBusy?"Trwa wykonywanie operacji. Szczegóły znajdziesz w centrum zadań.":"Brak aktywnych zadań. Sprawdź gotowość przed migracją.",16,43,bottomW-32,35);
             ButtonAt(tasks,"OTWÓRZ CENTRUM ZADAŃ",16,80,bottomW-32,delegate{ShowPage("Centrum zadań");});
 
-            dashUpdatedLabel=LabelAt(p,"ODCZYT SPRZĘTU: uruchamianie...",12,830,width,18);
+            dashUpdatedLabel=LabelAt(p,"ODCZYT SPRZĘTU: uruchamianie...",12,932,width,18);
             dashUpdatedLabel.ForeColor=Color.FromArgb(133,158,176);
-            Panel shortcuts=Card(p,"Skróty serwisowe",12,860,width,145);
+            Panel shortcuts=Card(p,"Skróty serwisowe",12,962,width,145);
             int half=(width-50)/2;
             pinnedPicker=ToolPicker(shortcuts,"Ulubione",18,half,pinnedTools);
             recentPicker=ToolPicker(shortcuts,"Ostatnio otwierane",30+half,half,recentTools);
-            p.AutoScrollMinSize=new Size(0,UY(1020));
+            p.AutoScrollMinSize=new Size(0,UY(1122));
             RefreshBackupStatus();
         }
 
@@ -3519,6 +3643,7 @@ namespace NaprawaPC.WindowsSwitcher
             });
             LabelAt(src,"Ostatnie kopie",18,81,120,23);
             restoreHistory=ComboAt(src,new string[0],142,78,566);
+            ButtonAt(src,"Szukaj kopii USB / NAS",720,84,195,27,delegate{if(!isBusy)FindBackupFolders();});
             restoreHistory.Items.AddRange(restoreFolders.ToArray());
             restoreHistory.SelectionChangeCommitted+=delegate{
                 restorePathBox.Text=Convert.ToString(restoreHistory.SelectedItem);
@@ -4512,7 +4637,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX181" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX182" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
@@ -4666,7 +4791,7 @@ namespace NaprawaPC.WindowsSwitcher
             error="";
             if(document==null || document.DocumentElement==null || document.DocumentElement.Name!="Settings")
             {error="Nieprawidłowy element główny konfiguracji; oczekiwano Settings.";return false;}
-            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","RecentTools","PinnedTools","RestoreFolders","FoldedGroups","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
+            string[] allowed=new string[]{"ConfigSchemaVersion","DesignVersion","Theme","InterfaceStyle","ProgramChannel","WindowsChannel","Target","LastManifest","Edition","Architecture","Language","InstallMode","SelectedIso","Release","LastPage","RecentTools","PinnedTools","RestoreFolders","FoldedGroups","TilePoints","TileOrder","WindowWidth","WindowHeight","WindowX","WindowY","WindowMaximized","LastSavedUtc","CustomBackupRoots"};
             HashSet<string> encountered=new HashSet<string>(StringComparer.Ordinal);
             foreach(XmlNode child in document.DocumentElement.ChildNodes)
             {
@@ -4895,6 +5020,8 @@ namespace NaprawaPC.WindowsSwitcher
                 AddXml(d,root,"InstallMode",installationModeBox==null?savedInstallMode:installationModeBox.Text);
                 AddXml(d,root,"SelectedIso",selectedIso);
                 AddXml(d,root,"Release",migrationReleaseLabel==null?savedRelease:migrationReleaseLabel.Text);
+                AddXml(d,root,"TilePoints",tilePoints.ToString(CultureInfo.InvariantCulture));
+                AddXml(d,root,"TileOrder",String.Join("|",tileOrder.ToArray()));
                 AddXml(d,root,"FoldedGroups",String.Join("|",foldedGroups.ToArray()));
                 AddXml(d,root,"RestoreFolders",String.Join("|",restoreFolders.ToArray()));
                 AddXml(d,root,"RecentTools",String.Join("|",recentTools.ToArray()));
@@ -4960,6 +5087,12 @@ namespace NaprawaPC.WindowsSwitcher
                 n=d.SelectSingleNode("/Settings/InstallMode");if(n!=null)savedInstallMode=n.InnerText;
                 n=d.SelectSingleNode("/Settings/SelectedIso");if(n!=null)savedIsoPath=n.InnerText;
                 n=d.SelectSingleNode("/Settings/Release");if(n!=null)savedRelease=n.InnerText;
+                XmlNode fontSetting=d.SelectSingleNode("/Settings/TilePoints");
+                int points;
+                if(fontSetting!=null && Int32.TryParse(fontSetting.InnerText,out points) && (points==9 || points==11 || points==13 || points==15))tilePoints=points;
+                XmlNode orderSetting=d.SelectSingleNode("/Settings/TileOrder");
+                tileOrder.Clear();
+                if(orderSetting!=null)tileOrder.AddRange(orderSetting.InnerText.Split('|'));
                 XmlNode groupsNode=d.SelectSingleNode("/Settings/FoldedGroups");
                 foldedGroups.Clear();
                 if(groupsNode!=null)foldedGroups.AddRange(groupsNode.InnerText.Split(new char[]{'|'},StringSplitOptions.RemoveEmptyEntries));

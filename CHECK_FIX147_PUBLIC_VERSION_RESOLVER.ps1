@@ -9,7 +9,7 @@ $checks = @(
   [pscustomobject]@{ Passed = ($verify.Contains('$Version = $VersionLines[0].Trim().TrimStart([char]0xFEFF)') -and $verify.Contains('$ProductFix = $VersionLines[1].Trim()')); Name = 'Public verifier derives product version and FIX identity from VERSION.txt' },
   [pscustomobject]@{ Passed = ($verify.Contains('$Tag="v$Version"') -and $verify -notmatch '(?m)^\$Version\s*=\s*"1\.0\.0\.75"'); Name = 'Public verifier does not pin an obsolete release tag' },
   [pscustomobject]@{ Passed = ($verify.Contains('$SetupName="KomputeroweCentrumSerwisu_${ProductFix}_INSTALATOR.exe"') -and $verify.Contains('$PortableName="KomputeroweCentrumSerwisu_${ProductFix}_PORTABLE.exe"')); Name = 'Public verifier derives asset names from the active product FIX' },
-  [pscustomobject]@{ Passed = ($version -eq '1.0.0.88' -and $productFix -eq 'FIX181'); Name = 'Current immutable product identity remains 1.0.0.88 / FIX181' },
+  [pscustomobject]@{ Passed = ($version -eq '1.0.0.89' -and $productFix -eq 'FIX182'); Name = 'Current immutable product identity remains 1.0.0.89 / FIX182' },
   [pscustomobject]@{ Passed = ($verify.Contains('$expectedPackage=$tagBase+$SetupName') -and $verify.Contains('$setupName=$SetupName') -and $verify.Contains('$portableName=$PortableName')); Name = 'Manifest and download checks use the same derived asset names' }
 )
 $failed = $false
