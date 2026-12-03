@@ -151,7 +151,7 @@ namespace NaprawaPC.WindowsSwitcher
         public NeonCardPanel(Color top, Color bottom, Color accent)
         {
             topColor=top;bottomColor=bottom;accentColor=accent;
-            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw|ControlStyles.Opaque,true);
+            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
             DoubleBuffered=true;ResizeRedraw=true;
         }
         public void SetColors(Color top,Color bottom,Color accent)
@@ -1170,7 +1170,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.84";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.87";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1518,7 +1518,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.84";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.87";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -1731,8 +1731,514 @@ namespace NaprawaPC.WindowsSwitcher
             radioWmpPlayer=null;
         }
 
+        private bool presentationMode;
+        private FormBorderStyle savedBorder;
+        private FormWindowState savedState;
+        private Rectangle savedBounds;
+
+        private void TogglePresentation()
+        {
+            if (!presentationMode) {
+                savedBorder=FormBorderStyle;
+                savedState=WindowState;
+                savedBounds=WindowState==FormWindowState.Normal ? Bounds : RestoreBounds;
+                Rectangle screen=Screen.FromControl(this).Bounds;
+                WindowState=FormWindowState.Normal;
+                FormBorderStyle=FormBorderStyle.None;
+                Bounds=screen;
+            } else {
+                FormBorderStyle=savedBorder;
+                Bounds=savedBounds;
+                WindowState=savedState;
+            }
+            presentationMode=!presentationMode;
+        }
+
+        private void ShowBenchMenu(Control anchor)
+        {
+            ContextMenuStrip menu=new ContextMenuStrip();
+            menu.Items.Add("Wykresy obciążenia",null,delegate{ShowLiveCharts();});
+            menu.Items.Add("Test matrycy",null,delegate{TestPanelColors();});
+            menu.Items.Add("Test klawiatury",null,delegate{TestLocalKeys();});
+            menu.Items.Add("Raport baterii",null,delegate{CreateBatteryReport();});
+            menu.Items.Add("Zajętość dysków",null,delegate{ShowVolumeBars();});
+            menu.Items.Add("Biblioteka usterek",null,delegate{BrowseFaults();});
+            menu.Items.Add("Zdjęcia przed i po naprawie",null,delegate{OpenCasePhotos();});
+            menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
+            menu.Items.Add("Podobne usterki i historia sprzętu",null,delegate{SearchWorkshopCases();});
+            menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
+            menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
+            menu.Items.Add("Historia zmian",null,delegate{
+                MessageBox.Show(this,"1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+            });
+            menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
+            menu.Show(anchor,0,anchor.Height);
+        }
+
+        private void TestPanelColors()
+        {
+            using(Form screen=new Form()){
+                Color[] colors={Color.White,Color.Black,Color.Red,Color.Green,Color.Blue,Color.Gray};
+                colors[3]=Color.Lime;
+                int current=0;
+                screen.FormBorderStyle=FormBorderStyle.None;
+                screen.StartPosition=FormStartPosition.Manual;
+                screen.Bounds=Screen.FromControl(this).Bounds;
+                screen.BackColor=colors[0];
+                screen.Click+=delegate{current=(current+1)%colors.Length;screen.BackColor=colors[current];};
+                screen.KeyDown+=delegate(object sender,KeyEventArgs e){
+                    if(e.KeyCode==Keys.Escape)screen.Close();
+                    else if(e.KeyCode==Keys.Space || e.KeyCode==Keys.Right || e.KeyCode==Keys.Left){
+                        current=(current+colors.Length+(e.KeyCode==Keys.Left?-1:1))%colors.Length;
+                        screen.BackColor=colors[current];
+                    }
+                };
+                MessageBox.Show(this,"Klikaj lub użyj strzałek, aby zmieniać kolor. Sprawdź piksele i równomierność podświetlenia. Esc kończy test.","Test matrycy");
+                screen.ShowDialog(this);
+            }
+        }
+
+        private void TestLocalKeys()
+        {
+            using(Form test=new Form()){
+                test.Text="Test klawiatury • zamknij okno po zakończeniu";
+                test.Size=new Size(630,380);
+                Label display=new Label();display.Dock=DockStyle.Fill;display.Padding=new Padding(20);
+                display.Text="Naciskaj klawisze w tym oknie. Lista pokazuje rozpoznane klawisze Windows. Niektóre skróty przejmuje system.";
+                test.Controls.Add(display);
+                HashSet<Keys> seen=new HashSet<Keys>();
+                List<string> labels=new List<string>();
+                display.PreviewKeyDown+=delegate(object sender,PreviewKeyDownEventArgs e){e.IsInputKey=true;};
+                test.PreviewKeyDown+=delegate(object sender,PreviewKeyDownEventArgs e){e.IsInputKey=true;};
+                test.KeyPreview=true;
+                test.KeyDown+=delegate(object sender,KeyEventArgs e){
+                    if(seen.Add(e.KeyCode))labels.Add(e.KeyCode.ToString());
+                    display.Text="Wciśnięto "+e.KeyData+"     •     Różne klawisze: "+seen.Count+Environment.NewLine+Environment.NewLine+String.Join("   ",labels.ToArray());
+                };
+                test.ShowDialog(this);
+            }
+        }
+
+        private void CreateBatteryReport()
+        {
+            try{
+                string path=Path.Combine(dataRoot,"Bateria_"+Guid.NewGuid().ToString("N")+".html");
+                ProcessStartInfo info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"powercfg.exe"),"/batteryreport /output \""+path+"\"");
+                info.UseShellExecute=false;info.CreateNoWindow=true;
+                BackgroundWorker worker=new BackgroundWorker();
+                worker.DoWork+=delegate{
+                    using(Process proc=Process.Start(info)){
+                        proc.WaitForExit();
+                        if(proc.ExitCode!=0 || !File.Exists(path))throw new IOException("Windows nie utworzył raportu baterii.");
+                    }
+                };
+                worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    worker.Dispose();
+                    if(IsDisposed)return;
+                    if(e.Error!=null){MessageBox.Show(this,e.Error.Message);return;}
+                    try{Process.Start(path);}catch(Exception ex){MessageBox.Show(this,ex.Message+Environment.NewLine+path);}
+                };
+                worker.RunWorkerAsync();
+            }catch(Exception ex){MessageBox.Show(this,ex.Message);}
+        }
+
+        private void ShowVolumeBars()
+        {
+            using(Form view=new Form()){
+                view.Text="Zajętość woluminów";view.Size=new Size(720,500);
+                FlowLayoutPanel rows=new FlowLayoutPanel();rows.Dock=DockStyle.Fill;rows.AutoScroll=true;
+                rows.FlowDirection=FlowDirection.TopDown;rows.WrapContents=false;view.Controls.Add(rows);
+                foreach(DriveInfo drive in DriveInfo.GetDrives()){
+                    Label caption=new Label();caption.AutoSize=true;caption.Text=drive.Name+" • brak odczytu";rows.Controls.Add(caption);
+                    try{
+                        if(!drive.IsReady)continue;
+                        long size=drive.TotalSize,free=drive.TotalFreeSpace;
+                        if(size<=0)continue;
+                        int used=(int)Math.Round(100.0*(size-free)/size);
+                        caption.Text=drive.Name+"   "+used+"% zajęte     "+(free/1073741824.0).ToString("N1")+" GiB wolne z "+(size/1073741824.0).ToString("N1")+" GiB";
+                        if(free<size/10){caption.Text+="   •   mniej niż 10% wolnego miejsca";caption.ForeColor=Color.Firebrick;}
+                        ProgressBar bar=new ProgressBar();bar.Width=500;bar.Value=Math.Max(0,Math.Min(100,used));rows.Controls.Add(bar);
+                    }catch(IOException){}catch(UnauthorizedAccessException){}
+                }
+                view.ShowDialog(this);
+            }
+        }
+
+        private double ReadUsage(string query,string field)
+        {
+            double value=Double.NaN;
+            try{
+                using(ManagementObjectSearcher search=CreateTimedWmiSearcher(@"root\CIMV2",query,3))
+                using(ManagementObjectCollection rows=search.Get()){
+                    foreach(ManagementObject row in rows){
+                        object raw=row[field];if(raw==null)continue;
+                        double sample=Convert.ToDouble(raw);
+                        if(field=="FreePhysicalMemory"){
+                            double total=Convert.ToDouble(row["TotalVisibleMemorySize"]);
+                            if(total<=0)continue;
+                            sample=100*(1-sample/total);
+                        }
+                        if(Double.IsNaN(value) || sample>value)value=sample;
+                    }
+                }
+            }catch(ManagementException){}catch(UnauthorizedAccessException){}catch(COMException){}
+            return Math.Min(100,Math.Max(0,value));
+        }
+
+        private void ShowLiveCharts()
+        {
+            Form view=new Form();view.Text="Obciążenie • ostatnie 60 pomiarów • skala 0–100%";
+            view.Size=new Size(850,620);view.MinimumSize=new Size(470,380);
+            view.BackColor=Color.FromArgb(25,28,36);
+            string[] names={"Procesor","Pamięć RAM","GPU • najbardziej obciążony silnik","Dyski • aktywność łącznie"};
+            Color[] colors={Color.DeepSkyBlue,Color.MediumSpringGreen,Color.Orchid,Color.Gold};
+            List<double[]> history=new List<double[]>();
+            view.Paint+=delegate(object sender,PaintEventArgs e){
+                int height=view.ClientSize.Height/4,width=view.ClientSize.Width-40;
+                for(int i=0;i<4;i++){
+                    int top=i*height+8;
+                    double last=history.Count==0?Double.NaN:history[history.Count-1][i];
+                    string status=history.Count==0?"odczyt…":Double.IsNaN(last)?"brak odczytu":last.ToString("N1")+"%";
+                    TextRenderer.DrawText(e.Graphics,names[i]+"    "+status,view.Font,new Point(20,top),colors[i]);
+                    int bottom=top+height-18,range=Math.Max(1,height-47);
+                    e.Graphics.DrawLine(Pens.DimGray,20,bottom,20+width,bottom);
+                    using(Pen pen=new Pen(colors[i],2)){
+                        Point? prev=null;
+                        for(int j=0;j<history.Count;j++){
+                            double value=history[j][i];
+                            if(Double.IsNaN(value)){prev=null;continue;}
+                            Point point=new Point(20+(60-history.Count+j)*width/59,bottom-(int)(range*value/100));
+                            if(prev.HasValue)e.Graphics.DrawLine(pen,prev.Value,point);
+                            else e.Graphics.DrawEllipse(pen,point.X-1,point.Y-1,2,2);
+                            prev=point;
+                        }
+                    }
+                }
+            };
+            System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();timer.Interval=2000;
+            BackgroundWorker worker=new BackgroundWorker();
+            worker.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                e.Result=new double[]{
+                    ReadUsage("SELECT PercentProcessorTime FROM Win32_PerfFormattedData_PerfOS_Processor WHERE Name='_Total'","PercentProcessorTime"),
+                    ReadUsage("SELECT FreePhysicalMemory,TotalVisibleMemorySize FROM Win32_OperatingSystem","FreePhysicalMemory"),
+                    ReadUsage("SELECT UtilizationPercentage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine","UtilizationPercentage"),
+                    ReadUsage("SELECT PercentDiskTime FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk WHERE Name='_Total'","PercentDiskTime")};
+            };
+            worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                if(view.IsDisposed){worker.Dispose();return;}
+                if(e.Error!=null){view.Text="Błąd pomiaru • "+e.Error.Message;return;}
+                history.Add((double[])e.Result);if(history.Count>60)history.RemoveAt(0);view.Invalidate();
+            };
+            timer.Tick+=delegate{if(!worker.IsBusy)worker.RunWorkerAsync();};
+            view.Disposed+=delegate{timer.Dispose();if(!worker.IsBusy)worker.Dispose();};
+            view.Show(this);timer.Start();worker.RunWorkerAsync();
+        }
+        private void BrowseFaults()
+        {
+            string[] entries={
+                "Brak obrazu | Sprawdź wybrane wejście monitora, przewód i drugi ekran. Zapisz, czy obraz pojawia się przed startem Windows. Porównaj wynik z testem matrycy.",
+                "Laptop nie ładuje | Sprawdź rozpoznanie zasilacza w BIOS, limit ładowania producenta i raport baterii. Porównaj zachowanie na zgodnym zasilaczu.",
+                "Krótki czas pracy baterii | Porównaj pojemność projektową z pełnym naładowaniem w raporcie baterii. Sprawdź obciążenie w spoczynku i historię zużycia.",
+                "Przegrzewanie i hałas | Porównaj temperatury i taktowanie w spoczynku oraz podczas zwykłej pracy. Sprawdź przepływ powietrza i stan chłodzenia. Powtórz pomiary po serwisie.",
+                "Wolne działanie Windows | Sprawdź użycie RAM, aktywność dysku, wolne miejsce i autostart. Porównaj obciążenie po zakończeniu aktualizacji.",
+                "BSOD lub restart | Zapisz kod zatrzymania i godzinę. Porównaj zdarzenia systemowe z ostatnimi zmianami sterowników. Uruchom diagnostykę RAM.",
+                "Dysk znika lub zgłasza błędy odczytu | Ogranicz operacje zapisu. Najpierw zabezpiecz dane. Sprawdź stan nośnika, połączenie i zdarzenia systemowe.",
+                "Brak dźwięku | Sprawdź wyjście domyślne, mikser aplikacji i dźwięk testowy. Porównaj głośniki ze słuchawkami.",
+                "Kamera lub mikrofon niedostępne | Sprawdź przesłonę, wyciszenie sprzętowe, uprawnienia aplikacji i wybór urządzenia. Porównaj dwie aplikacje.",
+                "Problemy Wi-Fi | Porównaj połączenie kablowe i bezprzewodowe. Sprawdź poziom sygnału, tryb oszczędzania energii i wersję sterownika.",
+                "Port USB nie wykrywa urządzenia | Porównaj dwa sprawne urządzenia i dwa porty. Sprawdź komunikat w Menedżerze urządzeń. Zapisz, czy problem występuje także bez koncentratora.",
+                "Błędy pamięci RAM | Zapisz konfigurację modułów i wynik diagnostyki pamięci Windows. Powiąż błędy z konkretnym modułem lub gniazdem przez osobne testy.",
+                "Brak rozruchu | Sprawdź widoczność dysku w UEFI, kolejność rozruchu i dokładny komunikat. Zabezpiecz dane przed zmianami partycji.",
+                "Artefakty grafiki | Porównaj obraz na drugim ekranie i na zrzucie. Sprawdź przewód, temperaturę i sterownik. Zapisz, czy objaw pojawia się już w UEFI.",
+                "Klawiatura pomija klawisze | Uruchom test klawiatury, sprawdź układ językowy i funkcję filtrowania klawiszy. Porównaj wynik z klawiaturą zewnętrzną.",
+                "Windows Update zatrzymuje się | Zanotuj numer KB i kod błędu. Sprawdź wolne miejsce, datę systemową i historię aktualizacji."
+            };
+            using(Form view=new Form()){
+                view.Text="Biblioteka usterek • wyszukaj objaw lub podzespół";
+                view.Size=new Size(780,560);
+                TextBox filter=new TextBox{Dock=DockStyle.Top};
+                ListBox list=new ListBox{Dock=DockStyle.Fill};
+                TextBox advice=new TextBox{Dock=DockStyle.Bottom,Height=135,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
+                view.Controls.Add(list);view.Controls.Add(advice);view.Controls.Add(filter);
+                List<string> matches=new List<string>();
+                list.SelectedIndexChanged+=delegate{
+                    advice.Text=list.SelectedIndex<0?"":matches[list.SelectedIndex];
+                };
+                EventHandler refresh=delegate{
+                    list.Items.Clear();matches.Clear();
+                    foreach(string entry in entries){
+                        if(entry.IndexOf(filter.Text.Trim(),StringComparison.OrdinalIgnoreCase)<0)continue;
+                        string[] pair=entry.Split('|');
+                        matches.Add(pair[1].Trim());list.Items.Add(pair[0].Trim());
+                    }
+                    if(matches.Count>0)list.SelectedIndex=0;
+                    else advice.Text="Brak pasujących wpisów.";
+                };
+                filter.TextChanged+=refresh;refresh(filter,EventArgs.Empty);
+                view.Shown+=delegate{filter.Focus();};
+                view.ShowDialog(this);
+            }
+        }
+
+        private void OpenCasePhotos()
+        {
+            string id=selectedServiceProCaseId;
+            try{
+                if(String.IsNullOrEmpty(id) || !Regex.IsMatch(id,@"\A[A-Za-z0-9_-]+\z") ||
+                   FindServiceProCase(LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases"),id)==null){
+                    MessageBox.Show(this,"Najpierw wybierz zapisane zlecenie w Serwisie PRO.");return;
+                }
+                string root=ServiceProPath(Path.Combine("Zdjecia",id));
+                Directory.CreateDirectory(root);
+                using(Form view=new Form()){
+                    view.Text="Zdjęcia zlecenia "+id+" • dodaj zdjęcia lub wybierz zapisane";
+                    view.Size=new Size(990,620);
+                    TableLayoutPanel columns=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};
+                    columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
+                    columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
+                    columns.Controls.Add(PhotoColumn(Path.Combine(root,"Przed"),"przed naprawą"),0,0);
+                    columns.Controls.Add(PhotoColumn(Path.Combine(root,"Po"),"po naprawie"),1,0);
+                    Button folder=new Button{Dock=DockStyle.Bottom,Height=38,Text="Otwórz folder zdjęć zlecenia"};
+                    folder.Click+=delegate{try{Process.Start(root);}catch(Exception ex){MessageBox.Show(ex.Message);}};
+                    view.Controls.Add(columns);view.Controls.Add(folder);view.ShowDialog(this);
+                }
+            }catch(Exception ex){MessageBox.Show(this,ex.Message,"Zdjęcia zlecenia");}
+        }
+
+        private Panel PhotoColumn(string directory,string title)
+        {
+            Directory.CreateDirectory(directory);
+            Panel panel=new Panel{Dock=DockStyle.Fill};
+            Button add=new Button{Dock=DockStyle.Top,Height=40,Text="Dodaj zdjęcia "+title};
+            ComboBox files=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};
+            PictureBox preview=new PictureBox{Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom};
+            panel.Controls.Add(preview);panel.Controls.Add(files);panel.Controls.Add(add);
+            preview.Disposed+=delegate{if(preview.Image!=null)preview.Image.Dispose();};
+            files.SelectedIndexChanged+=delegate{
+                Image old=preview.Image;preview.Image=null;if(old!=null)old.Dispose();
+                if(files.SelectedIndex<0)return;
+                try{
+                    using(Image image=Image.FromFile(Path.Combine(directory,files.Text)))preview.Image=new Bitmap(image);
+                }catch(Exception ex){MessageBox.Show(ex.Message,"Odczyt zdjęcia");}
+            };
+            foreach(string path in Directory.GetFiles(directory)){
+                if(Regex.IsMatch(path,@"\.(png|jpe?g)$",RegexOptions.IgnoreCase))files.Items.Add(Path.GetFileName(path));
+            }
+            if(files.Items.Count>0)files.SelectedIndex=files.Items.Count-1;
+            add.Click+=delegate{
+                using(OpenFileDialog picker=new OpenFileDialog{Multiselect=true,Filter="Zdjęcia|*.jpg;*.jpeg;*.png"}){
+                    if(picker.ShowDialog(panel)!=DialogResult.OK)return;
+                    foreach(string source in picker.FileNames){
+                        string name=Guid.NewGuid().ToString("N").Substring(0,8)+"-"+Path.GetFileName(source);
+                        string target=Path.Combine(directory,name);
+                        string temporary=target+".tmp";
+                        try{
+                            File.Copy(source,temporary,false);
+                            using(Image image=Image.FromFile(temporary)){
+                                if(image.Width<1)throw new InvalidDataException("Nieprawidłowy obraz.");
+                            }
+                            File.Move(temporary,target);
+                            files.SelectedIndex=files.Items.Add(name);
+                        }catch(Exception ex){MessageBox.Show(ex.Message,"Dodawanie zdjęcia");}
+                        finally{try{if(File.Exists(temporary))File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
+                    }
+                }
+            };
+            return panel;
+        }
+
+        private bool transferTestActive;
+        private void MeasureFolderTransfer()
+        {
+            if(transferTestActive){MessageBox.Show(this,"Trwa już pomiar transferu.");return;}
+            using(FolderBrowserDialog picker=new FolderBrowserDialog()){
+                picker.Description="Wybierz folder pomiaru. Program zapisze i odczyta własny plik 128 MiB, po czym go usunie. Wynik uwzględnia pamięć podręczną i ewentualne połączenie sieciowe.";
+                if(picker.ShowDialog(this)!=DialogResult.OK)return;
+                string directory=picker.SelectedPath;
+                string path=Path.Combine(directory,"KCS-"+Guid.NewGuid().ToString("N")+".tmp");
+                BackgroundWorker worker=new BackgroundWorker();
+                worker.DoWork+=delegate(object sender,DoWorkEventArgs args){
+                    byte[] buffer=new byte[1024*1024];
+                    Random random=new Random();
+                    Stopwatch write=new Stopwatch(),read=new Stopwatch();
+                    long bytes=0;
+                    using(FileStream stream=new FileStream(path,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,65536,FileOptions.DeleteOnClose|FileOptions.SequentialScan)){
+                        for(int i=0;i<128;i++){
+                            random.NextBytes(buffer);
+                            write.Start();stream.Write(buffer,0,buffer.Length);write.Stop();
+                        }
+                        write.Start();stream.Flush(true);write.Stop();
+                        stream.Position=0;read.Start();
+                        int count;
+                        while((count=stream.Read(buffer,0,buffer.Length))>0)bytes+=count;
+                        read.Stop();
+                    }
+                    if(bytes!=128L*buffer.Length)throw new IOException("Niepełny odczyt pliku pomiarowego.");
+                    args.Result=String.Format("Folder {0}\r\nZapis {1:N1} MiB/s\r\nOdczyt {2:N1} MiB/s\r\n128 MiB • wynik zależy od pamięci podręcznej oraz połączenia.",directory,128/write.Elapsed.TotalSeconds,128/read.Elapsed.TotalSeconds);
+                };
+                worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs args){
+                    transferTestActive=false;worker.Dispose();if(IsDisposed)return;
+                    string result=args.Error==null?(string)args.Result:"Błąd pomiaru: "+args.Error.Message;
+                    AppendLog(result);MessageBox.Show(this,result,"Pomiar transferu");
+                };
+                transferTestActive=true;AppendLog("Rozpoczęto pomiar transferu w "+directory);
+                worker.RunWorkerAsync();
+            }
+        }
+        private void SearchWorkshopCases()
+        {
+            XmlDocument cases;
+            try { cases=LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases"); }
+            catch(Exception ex){MessageBox.Show(this,ex.Message,"Odczyt zleceń");return;}
+            using(Form view=new Form()){
+                view.Text="Podobne usterki i historia sprzętu";
+                view.Size=new Size(920,620);
+                Label hint=new Label{Dock=DockStyle.Top,Height=32,Text="Wpisz objawy, model, numer seryjny lub numer zlecenia. Wyniki są uporządkowane według liczby pasujących słów."};
+                TextBox query=new TextBox{Dock=DockStyle.Top};
+                SplitContainer split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal};
+                ListBox hits=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true};
+                TextBox detail=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
+                split.Panel1.Controls.Add(hits);split.Panel2.Controls.Add(detail);
+                view.Controls.Add(split);view.Controls.Add(query);view.Controls.Add(hint);
+                List<XmlElement> shown=new List<XmlElement>();
+                hits.SelectedIndexChanged+=delegate{
+                    if(hits.SelectedIndex<0)return;
+                    XmlElement item=shown[hits.SelectedIndex];
+                    detail.Text="Zgłoszenie: "+ServiceProRead(item,"Issue")+Environment.NewLine+
+                        "Wykonane prace: "+ServiceProRead(item,"Actions")+Environment.NewLine+
+                        "Zalecenia: "+ServiceProRead(item,"Recommendations")+Environment.NewLine+
+                        "Status: "+item.GetAttribute("status");
+                };
+                EventHandler refresh=delegate{
+                    string[] words=query.Text.Trim().Split(new char[]{' '},StringSplitOptions.RemoveEmptyEntries);
+                    SortedDictionary<int,List<XmlElement>> ranked=new SortedDictionary<int,List<XmlElement>>();
+                    foreach(XmlElement item in cases.SelectNodes("/ServiceProCases/Case")){
+                        string source=item.GetAttribute("id")+" "+ServiceProRead(item,"Serial")+" "+ServiceProRead(item,"Device")+" "+
+                            ServiceProRead(item,"Issue")+" "+ServiceProRead(item,"Actions")+" "+ServiceProRead(item,"Recommendations");
+                        int score=0;
+                        foreach(string word in words)if(source.IndexOf(word,StringComparison.OrdinalIgnoreCase)>=0)score++;
+                        if(score==0 && words.Length>0)continue;
+                        if(!ranked.ContainsKey(-score))ranked[-score]=new List<XmlElement>();
+                        ranked[-score].Add(item);
+                    }
+                    hits.BeginUpdate();
+                    try{
+                        hits.Items.Clear();shown.Clear();detail.Clear();
+                        foreach(List<XmlElement> group in ranked.Values)foreach(XmlElement item in group){
+                            shown.Add(item);
+                            hits.Items.Add(item.GetAttribute("id")+" • "+ServiceProRead(item,"Device")+" • "+ServiceProRead(item,"Serial")+" • "+ServiceProRead(item,"Issue").Replace("\r"," ").Replace("\n"," "));
+                        }
+                        if(shown.Count>0)hits.SelectedIndex=0;
+                        else detail.Text="Brak pasujących zleceń.";
+                    }finally{hits.EndUpdate();}
+                };
+                query.TextChanged+=refresh;
+                XmlElement current=FindServiceProCase(cases,selectedServiceProCaseId??"");
+                if(current!=null)query.Text=ServiceProRead(current,"Issue");
+                refresh(query,EventArgs.Empty);
+                view.Shown+=delegate{query.Focus();query.SelectAll();};
+                view.ShowDialog(this);
+            }
+        }
+
+        private void ShowWorkshopDocuments()
+        {
+            using(Form editor=new Form()){
+                editor.Text="Dokumenty serwisowe • zapis HTML i wydruk z przeglądarki";
+                editor.Size=new Size(760,700);
+                TableLayoutPanel layout=new TableLayoutPanel();
+                layout.Dock=DockStyle.Fill;layout.AutoScroll=true;layout.Padding=new Padding(12);
+                layout.ColumnCount=2;
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,175));
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+                editor.Controls.Add(layout);
+                ComboBox kind=new ComboBox();kind.DropDownStyle=ComboBoxStyle.DropDownList;
+                kind.Items.AddRange(new string[]{"Protokół przyjęcia","Wycena naprawy","Certyfikat naprawy","Karta gwarancyjna","Protokół odbioru"});
+                kind.SelectedIndex=0;kind.Dock=DockStyle.Fill;
+                layout.Controls.Add(new Label{Text="Rodzaj dokumentu",AutoSize=true},0,0);layout.Controls.Add(kind,1,0);
+                string[] names={"Numer zlecenia","Klient","PC / laptop i model","Numer seryjny","Stan i akcesoria","Zgłoszenie klienta","Wykonane prace","Warunki i termin gwarancji"};
+                TextBox[] fields=new TextBox[names.Length];
+                for(int i=0;i<names.Length;i++){
+                    layout.Controls.Add(new Label{Text=names[i],AutoSize=true},0,i+1);
+                    fields[i]=new TextBox();fields[i].Dock=DockStyle.Fill;
+                    if(i>=4){fields[i].Multiline=true;fields[i].Height=45;fields[i].ScrollBars=ScrollBars.Vertical;}
+                    layout.Controls.Add(fields[i],1,i+1);
+                }
+                fields[0].Text=selectedServiceProCaseId;
+                if(!String.IsNullOrEmpty(selectedServiceProCaseId)){
+                    try{
+                        XmlDocument cases=LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases");
+                        XmlElement item=FindServiceProCase(cases,selectedServiceProCaseId);
+                        if(item!=null){
+                            fields[1].Text=ServiceProRead(item,"Client");
+                            fields[2].Text=ServiceProRead(item,"Device");
+                            fields[3].Text=ServiceProRead(item,"Serial");
+                            fields[5].Text=ServiceProRead(item,"Issue");
+                            fields[6].Text=ServiceProRead(item,"Actions");
+                        }
+                    }catch(Exception ex){MessageBox.Show(this,ex.Message,"Odczyt danych zlecenia");}
+                }
+                NumericUpDown parts=new NumericUpDown(),labor=new NumericUpDown();
+                foreach(NumericUpDown amount in new NumericUpDown[]{parts,labor}){amount.DecimalPlaces=2;amount.Maximum=1000000;}
+                layout.Controls.Add(new Label{Text="Części (zł)",AutoSize=true},0,9);layout.Controls.Add(parts,1,9);
+                layout.Controls.Add(new Label{Text="Robocizna (zł)",AutoSize=true},0,10);layout.Controls.Add(labor,1,10);
+                CheckedListBox checks=new CheckedListBox();checks.CheckOnClick=true;checks.Width=360;checks.Height=105;
+                checks.Items.AddRange(new object[]{"Uruchomienie komputera","Kontrola zgłoszonej usterki","Test po naprawie","Sprawdzenie danych z klientem","Zwrot akcesoriów"});
+                layout.Controls.Add(new Label{Text="Kontrola przy odbiorze",AutoSize=true},0,11);layout.Controls.Add(checks,1,11);
+                Button save=new Button{Text="Zapisz i otwórz do wydruku",AutoSize=true};layout.Controls.Add(save,1,12);
+                save.Click+=delegate{
+                    if(fields[0].Text.Trim().Length==0 || fields[2].Text.Trim().Length==0){
+                        MessageBox.Show(editor,"Wpisz numer zlecenia i model sprzętu.");return;
+                    }
+                    if(kind.SelectedIndex==3 && fields[7].Text.Trim().Length==0){
+                        MessageBox.Show(editor,"Wpisz warunki i termin gwarancji.");return;
+                    }
+                    using(SaveFileDialog dialog=new SaveFileDialog()){
+                        dialog.Filter="Dokument HTML|*.html";dialog.FileName=kind.Text+" "+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".html";
+                        if(dialog.ShowDialog(editor)!=DialogResult.OK)return;
+                        StringBuilder html=new StringBuilder("<!doctype html><html lang='pl'><meta charset='utf-8'><title>"+kind.Text+"</title><style>body{font:16px Arial;max-width:760px;margin:40px auto;color:#142539}h1{border-bottom:3px solid #186680}p{white-space:pre-wrap;overflow-wrap:anywhere}</style><body>Komputerowe Centrum Serwisu<h1>"+kind.Text+"</h1>"+DateTime.Today.ToString("dd-MM-yyyy"));
+                        for(int i=0;i<fields.Length;i++){
+                            if(fields[i].Text.Trim().Length==0 || (i==7 && kind.SelectedIndex!=3))continue;
+                            html.Append("<p><b>"+names[i]+"</b><br>"+WebUtility.HtmlEncode(fields[i].Text)+"</p>");
+                        }
+                        if(kind.SelectedIndex==1)html.Append("<p>Części "+parts.Value.ToString("N2")+" zł<br>Robocizna "+labor.Value.ToString("N2")+" zł</p><h2>Razem "+(parts.Value+labor.Value).ToString("N2")+" zł</h2>");
+                        if(kind.SelectedIndex==4)for(int i=0;i<checks.Items.Count;i++)
+                            html.Append("<p>"+(checks.GetItemChecked(i)?"[x] ":"[ ] ")+checks.Items[i]+"</p>");
+                        html.Append("<br><br><p>Podpis serwisu __________________     Podpis klienta __________________</p></body></html>");
+                        try{File.WriteAllText(dialog.FileName,html.ToString(),Encoding.UTF8);Process.Start(dialog.FileName);}
+                        catch(Exception ex){MessageBox.Show(editor,ex.Message);}
+                    }
+                };
+                editor.ShowDialog(this);
+            }
+        }
+        private void InspectVisibleLayout(Control parent, StringBuilder report)
+        {
+            foreach(Control child in parent.Controls){
+                if(!child.Visible)continue;
+                if(parent is NeonCardPanel){
+                    if(child.Right>parent.ClientSize.Width || child.Bottom>parent.ClientSize.Height)
+                        report.AppendLine("Poza kartą: "+child.Text);
+                    foreach(Control other in parent.Controls){
+                        if(other==child)break;
+                        if(other.Visible && child.Bounds.IntersectsWith(other.Bounds))
+                            report.AppendLine("Przecięcie: "+child.Text+" / "+other.Text);
+                    }
+                }
+                InspectVisibleLayout(child,report);
+            }
+        }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if(keyData==Keys.F11 || (presentationMode && keyData==Keys.Escape)){
+                TogglePresentation();return true;
+            }
+            if(keyData==(Keys.Control|Keys.Shift|Keys.F11)){
+                StringBuilder findings=new StringBuilder();
+                InspectVisibleLayout(content,findings);
+                MessageBox.Show(this,findings.Length==0?"Brak przecięć w widocznych kartach.":findings.ToString(),"Kontrola układu");
+                return true;
+            }
             if(keyData==(Keys.Control|Keys.K) && navSearchBox!=null && !navSearchBox.IsDisposed)
             {
                 navSearchBox.Focus();
@@ -2366,9 +2872,9 @@ namespace NaprawaPC.WindowsSwitcher
 
             // Branded overview: real machine details and backup state, no invented health score.
             Panel hero=Card(p,"CENTRUM ZARZĄDZANIA KOMPUTEREM",12,8,width,78);
-            Label welcome=LabelAt(hero,"Wszystkie narzędzia serwisowe, diagnostyczne i migracyjne w jednym miejscu.",22,39,(int)(width*0.66),22);
-            welcome.Font=new Font("Segoe UI",10.6F*layoutScaleY,FontStyle.Regular);welcome.ForeColor=Color.FromArgb(195,210,222);
-            Label machine=LabelAt(hero,GetOsCaption()+"  •  kompilacja "+GetBuild()+"  •  "+GetArchitecture(),22,60,(int)(width*0.66),17);
+            ButtonAt(hero,"Skanuj komputer",18,39,200,34,delegate{RunHardwareDiagnostic();});
+            ButtonAt(hero,"Warsztat i testy",228,39,207,34,delegate(object sender,EventArgs e){ShowBenchMenu((Control)sender);});
+            Label machine=LabelAt(hero,GetOsCaption()+"  •  kompilacja "+GetBuild()+"  •  "+GetArchitecture(),445,42,Math.Max(1,width-750),28);
             machine.Font=new Font("Segoe UI",8.2F*layoutScaleY,FontStyle.Regular);machine.ForeColor=Color.FromArgb(137,165,184);
             Panel statusChip=new Panel();statusChip.Location=new Point(UX(width-292),UY(24));statusChip.Size=new Size(UX(260),UY(38));statusChip.BackColor=Color.FromArgb(22,39,53);statusChip.BorderStyle=BorderStyle.FixedSingle;hero.Controls.Add(statusChip);
             Label statusTitle=new Label();statusTitle.Text=HasVerifiedBackup()?"KOPIA ZAPASOWA POTWIERDZONA":"WYMAGANA KOPIA ZAPASOWA";
@@ -3872,7 +4378,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX177" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX180" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
