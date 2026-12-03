@@ -1,8 +1,8 @@
 ﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$ExePath,
-    [string]$ExpectedVersion = "1.0.0.85",
-    [string]$ExpectedFix = "FIX178",
+    [string]$ExpectedVersion = "1.0.0.86",
+    [string]$ExpectedFix = "FIX179",
     [string]$StampPath = "",
     [string]$SourceRoot = "",
     [switch]$CreateStamp,

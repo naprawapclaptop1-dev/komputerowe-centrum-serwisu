@@ -1170,7 +1170,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.85";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.86";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1518,7 +1518,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.85";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.86";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -1762,10 +1762,11 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Test klawiatury",null,delegate{TestLocalKeys();});
             menu.Items.Add("Raport baterii",null,delegate{CreateBatteryReport();});
             menu.Items.Add("Zajętość dysków",null,delegate{ShowVolumeBars();});
+            menu.Items.Add("Podobne usterki i historia sprzętu",null,delegate{SearchWorkshopCases();});
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -1929,6 +1930,62 @@ namespace NaprawaPC.WindowsSwitcher
             view.Disposed+=delegate{timer.Dispose();if(!worker.IsBusy)worker.Dispose();};
             view.Show(this);timer.Start();worker.RunWorkerAsync();
         }
+        private void SearchWorkshopCases()
+        {
+            XmlDocument cases;
+            try { cases=LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases"); }
+            catch(Exception ex){MessageBox.Show(this,ex.Message,"Odczyt zleceń");return;}
+            using(Form view=new Form()){
+                view.Text="Podobne usterki i historia sprzętu";
+                view.Size=new Size(920,620);
+                Label hint=new Label{Dock=DockStyle.Top,Height=32,Text="Wpisz objawy, model, numer seryjny lub numer zlecenia. Wyniki są uporządkowane według liczby pasujących słów."};
+                TextBox query=new TextBox{Dock=DockStyle.Top};
+                SplitContainer split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal};
+                ListBox hits=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true};
+                TextBox detail=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
+                split.Panel1.Controls.Add(hits);split.Panel2.Controls.Add(detail);
+                view.Controls.Add(split);view.Controls.Add(query);view.Controls.Add(hint);
+                List<XmlElement> shown=new List<XmlElement>();
+                hits.SelectedIndexChanged+=delegate{
+                    if(hits.SelectedIndex<0)return;
+                    XmlElement item=shown[hits.SelectedIndex];
+                    detail.Text="Zgłoszenie: "+ServiceProRead(item,"Issue")+Environment.NewLine+
+                        "Wykonane prace: "+ServiceProRead(item,"Actions")+Environment.NewLine+
+                        "Zalecenia: "+ServiceProRead(item,"Recommendations")+Environment.NewLine+
+                        "Status: "+item.GetAttribute("status");
+                };
+                EventHandler refresh=delegate{
+                    string[] words=query.Text.Trim().Split(new char[]{' '},StringSplitOptions.RemoveEmptyEntries);
+                    SortedDictionary<int,List<XmlElement>> ranked=new SortedDictionary<int,List<XmlElement>>();
+                    foreach(XmlElement item in cases.SelectNodes("/ServiceProCases/Case")){
+                        string source=item.GetAttribute("id")+" "+ServiceProRead(item,"Serial")+" "+ServiceProRead(item,"Device")+" "+
+                            ServiceProRead(item,"Issue")+" "+ServiceProRead(item,"Actions")+" "+ServiceProRead(item,"Recommendations");
+                        int score=0;
+                        foreach(string word in words)if(source.IndexOf(word,StringComparison.OrdinalIgnoreCase)>=0)score++;
+                        if(score==0 && words.Length>0)continue;
+                        if(!ranked.ContainsKey(-score))ranked[-score]=new List<XmlElement>();
+                        ranked[-score].Add(item);
+                    }
+                    hits.BeginUpdate();
+                    try{
+                        hits.Items.Clear();shown.Clear();detail.Clear();
+                        foreach(List<XmlElement> group in ranked.Values)foreach(XmlElement item in group){
+                            shown.Add(item);
+                            hits.Items.Add(item.GetAttribute("id")+" • "+ServiceProRead(item,"Device")+" • "+ServiceProRead(item,"Serial")+" • "+ServiceProRead(item,"Issue").Replace("\r"," ").Replace("\n"," "));
+                        }
+                        if(shown.Count>0)hits.SelectedIndex=0;
+                        else detail.Text="Brak pasujących zleceń.";
+                    }finally{hits.EndUpdate();}
+                };
+                query.TextChanged+=refresh;
+                XmlElement current=FindServiceProCase(cases,selectedServiceProCaseId??"");
+                if(current!=null)query.Text=ServiceProRead(current,"Issue");
+                refresh(query,EventArgs.Empty);
+                view.Shown+=delegate{query.Focus();query.SelectAll();};
+                view.ShowDialog(this);
+            }
+        }
+
         private void ShowWorkshopDocuments()
         {
             using(Form editor=new Form()){
@@ -1953,6 +2010,19 @@ namespace NaprawaPC.WindowsSwitcher
                     layout.Controls.Add(fields[i],1,i+1);
                 }
                 fields[0].Text=selectedServiceProCaseId;
+                if(!String.IsNullOrEmpty(selectedServiceProCaseId)){
+                    try{
+                        XmlDocument cases=LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases");
+                        XmlElement item=FindServiceProCase(cases,selectedServiceProCaseId);
+                        if(item!=null){
+                            fields[1].Text=ServiceProRead(item,"Client");
+                            fields[2].Text=ServiceProRead(item,"Device");
+                            fields[3].Text=ServiceProRead(item,"Serial");
+                            fields[5].Text=ServiceProRead(item,"Issue");
+                            fields[6].Text=ServiceProRead(item,"Actions");
+                        }
+                    }catch(Exception ex){MessageBox.Show(this,ex.Message,"Odczyt danych zlecenia");}
+                }
                 NumericUpDown parts=new NumericUpDown(),labor=new NumericUpDown();
                 foreach(NumericUpDown amount in new NumericUpDown[]{parts,labor}){amount.DecimalPlaces=2;amount.Maximum=1000000;}
                 layout.Controls.Add(new Label{Text="Części (zł)",AutoSize=true},0,9);layout.Controls.Add(parts,1,9);
@@ -4153,7 +4223,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX178" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX179" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
