@@ -69,7 +69,7 @@ namespace NaprawaPC.WindowsSwitcher
         private string pendingUpdateChannel = "", pendingUpdateRegion = "", pendingUpdateLanguage = "", pendingUpdateFeed = "";
         private string pendingUpdateSignerThumbprint = "";
         private string updaterSettingsPath = "";
-        private const string ProgramVersion = "1.0.0.104";
+        private const string ProgramVersion = "1.0.0.105";
         // Jeden adres wbudowany w aplikację — użytkownicy nie wpisują manifestów ani serwerów.
         private string GitHubReleaseBaseUrl
         {
@@ -956,7 +956,7 @@ namespace NaprawaPC.WindowsSwitcher
 
         private string GetOfficialUpdatePackageUrl()
         {
-            return OfficialUpdateBaseUrl+"KomputeroweCentrumSerwisu_FIX197_INSTALATOR.exe";
+            return OfficialUpdateBaseUrl+"KomputeroweCentrumSerwisu_FIX198_INSTALATOR.exe";
         }
         private string GetOfficialReleaseCatalogUrl()
         {
@@ -1245,7 +1245,7 @@ namespace NaprawaPC.WindowsSwitcher
                 using(StreamReader reader=new StreamReader(response.GetResponseStream(),Encoding.UTF8))
                 {
                     string json=reader.ReadToEnd();
-                    string[] required={"KomputeroweCentrumSerwisu_FIX197_INSTALATOR.exe","KomputeroweCentrumSerwisu_FIX197_PORTABLE.exe","manifest-stable.xml","manifest-beta.xml","releases.json","SHA256SUMS.txt"};
+                    string[] required={"KomputeroweCentrumSerwisu_FIX198_INSTALATOR.exe","KomputeroweCentrumSerwisu_FIX198_PORTABLE.exe","manifest-stable.xml","manifest-beta.xml","releases.json","SHA256SUMS.txt"};
                     List<string> missing=new List<string>();foreach(string name in required)if(json.IndexOf(name,StringComparison.OrdinalIgnoreCase)<0)missing.Add(name);
                     if(missing.Count>0)throw new InvalidDataException("W najnowszym wydaniu GitHub brakuje assetów: "+String.Join(", ",missing.ToArray()));
                     string tag=ReadJsonStringProperty(json,"tag_name");
@@ -1967,7 +1967,7 @@ namespace NaprawaPC.WindowsSwitcher
             if(d.ShowDialog()!=DialogResult.OK)return;
             string channel=updaterChannelBox!=null && updaterChannelBox.SelectedIndex==1?"beta":"stable";
             string sample="<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"+
-                "<Update version=\"1.0.0.104\" channel=\""+channel+"\" region=\"global\" language=\"all\" architecture=\"any\" packageUrl=\""+
+                "<Update version=\"1.0.0.105\" channel=\""+channel+"\" region=\"global\" language=\"all\" architecture=\"any\" packageUrl=\""+
                 GetOfficialUpdatePackageUrl()+"\" sha256=\"WSTAW_64_ZNAKI_SHA256\">\r\n"+
                 "  <Notes lang=\"pl\">Wydanie "+ProgramVersion+"</Notes>\r\n"+
                 "  <Notes lang=\"en\">Release "+ProgramVersion+"</Notes>\r\n"+
@@ -1994,7 +1994,7 @@ namespace NaprawaPC.WindowsSwitcher
             string channel=updaterChannelBox!=null && updaterChannelBox.SelectedIndex==1?"beta":"stable";
             string manifestName=channel=="beta"?"manifest-beta.xml":"manifest-stable.xml";
             string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"GlobalUpdateServer");
-            string packageName="KomputeroweCentrumSerwisu_FIX197_INSTALATOR.exe";
+            string packageName="KomputeroweCentrumSerwisu_FIX198_INSTALATOR.exe";
             string packagePath=Path.Combine(folder,packageName);
             string manifestPath=Path.Combine(folder,manifestName);
             try
@@ -6778,6 +6778,31 @@ try {
             parent.Controls.Add(grid);return grid;
         }
 
+        private DateTimePicker deadline198;
+        private TextBox accessories198;
+        private string quote198="";
+        private string Describe198(string raw){
+            string[] v=raw.Split('|');
+            if(v.Length!=4)return "";
+            return "Robocizna "+v[0]+" PLN, części "+v[1]+" PLN, pozostałe "+v[2]+" PLN, rabat "+v[3]+" PLN.";
+        }
+        private void Protocol198(bool release){
+            try{
+                if(String.IsNullOrEmpty(selectedServiceProCaseId))throw new InvalidOperationException("Najpierw zapisz zlecenie.");
+                string heading=release?"Protokół wydania sprzętu":"Protokół przyjęcia sprzętu";
+                var b=new System.Text.StringBuilder();
+                b.AppendLine(selectedServiceProCaseId+"     Data dokumentu "+DateTime.Today.ToString("d"));
+                b.AppendLine("Klient   "+serviceProClientBox.Text).AppendLine("Sprzęt   "+serviceProDeviceBox.Text).AppendLine("Numer seryjny   "+serviceProSerialBox.Text);
+                b.AppendLine("Stan i wyposażenie   "+accessories198.Text).AppendLine("Usterka   "+serviceProIssueBox.Text);
+                if(deadline198.Checked)b.AppendLine("Planowany termin   "+deadline198.Value.ToString("d"));
+                if(release)b.AppendLine("Wykonano   "+serviceProActionsBox.Text).AppendLine("Zalecenia   "+serviceProRecommendationsBox.Text);
+                decimal price=ServiceProMoney(serviceProEstimateBox.Text,"Wycena"),paid=ServiceProMoney(serviceProPaidBox.Text,"Wpłata");
+                b.AppendLine(Describe198(quote198)).AppendLine("Wycena "+price.ToString("F2")+" PLN     Wpłata "+paid.ToString("F2")+" PLN");
+                b.AppendLine((price>=paid?"Do dopłaty według wyceny ":"Nadpłata ")+Math.Abs(price-paid).ToString("F2")+" PLN");
+                b.AppendLine().AppendLine("Data i uwagi   ........................................................").AppendLine().AppendLine().AppendLine("Podpis klienta   ........................       Podpis serwisu   ........................");
+                if(MessageBox.Show(b.ToString(),heading+" • sprawdź dane z formularza",MessageBoxButtons.OKCancel)==DialogResult.OK)SaveComparison191(b.ToString(),heading);
+            }catch(Exception ex){MessageBox.Show(ex.Message);}
+        }
         private void Quote197(){
             using(Form w=new Form{Text="Kalkulator wyceny • PLN",Width=530,Height=440,StartPosition=FormStartPosition.CenterParent,AutoScroll=true}){
                 TableLayoutPanel t=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,ColumnCount=2,Padding=new Padding(16)};
@@ -6792,7 +6817,7 @@ try {
                     t.Controls.Add(amounts[i]);
                 }
                 t.Controls.Add(total);t.Controls.Add(apply);
-                t.Controls.Add(new Label{AutoSize=true,MaximumSize=new Size(400,0),Text="Podział jest pomocniczy. Do karty trafi suma. Aby ją zachować, zapisz zlecenie."});
+                t.Controls.Add(new Label{AutoSize=true,MaximumSize=new Size(400,0),Text="Po przeniesieniu zapisz zlecenie. Ręczna zmiana sumy usuwa podział kosztów."});
                 t.SetColumnSpan(t.Controls[t.Controls.Count-1],2);
                 decimal sum=0;
                 EventHandler calc=delegate{
@@ -6801,10 +6826,18 @@ try {
                     total.Text=sum<0?"Za duży rabat":"Razem "+sum.ToString("N2")+" PLN";
                 };
                 foreach(NumericUpDown amount in amounts)amount.ValueChanged+=calc;
+                string[] saved198=quote198.Split('|');
+                if(saved198.Length==4)for(int j=0;j<4;j++){
+                    decimal value;
+                    if(decimal.TryParse(saved198[j],NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out value)&&value<=amounts[j].Maximum)amounts[j].Value=value;
+                }
                 calc(null,EventArgs.Empty);
                 apply.Click+=delegate{
                     if(MessageBox.Show(w,"Zastąpić kwotę "+serviceProEstimateBox.Text+" nową wyceną "+sum.ToString("F2")+" PLN?","Wycena",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-                    serviceProEstimateBox.Text=sum.ToString("F2",CultureInfo.InvariantCulture).Replace('.',',');w.Close();
+                    serviceProEstimateBox.Text=sum.ToString("F2",CultureInfo.InvariantCulture).Replace('.',',');
+                    string[] parts198=new string[4];
+                    for(int j=0;j<4;j++)parts198[j]=amounts[j].Value.ToString("F2",CultureInfo.InvariantCulture);
+                    quote198=String.Join("|",parts198);w.Close();
                 };
                 w.ShowDialog();
             }
@@ -6828,6 +6861,10 @@ try {
                     Button report=new Button{Text="Raport wybranego zlecenia",AutoSize=true};
                     Button export=new Button{Text="Eksport zestawienia HTML",AutoSize=true};
                     bar.Controls.AddRange(new Control[]{new Label{Text="Szukaj",AutoSize=true},query,status,due,clear,report,export});
+                    DateTimePicker month198=new DateTimePicker{ShowCheckBox=true,Checked=false,Format=DateTimePickerFormat.Custom,CustomFormat="MM/yyyy",ShowUpDown=true,Width=145};
+                    CheckBox late198=new CheckBox{AutoSize=true,Text="Po terminie"};
+                    bar.Controls.Add(new Label{AutoSize=true,Text="Miesiąc przyjęcia"});
+                    bar.Controls.Add(month198);bar.Controls.Add(late198);
                     Label totals=new Label{Dock=DockStyle.Bottom,Height=74,Padding=new Padding(6),ForeColor=Color.White,BackColor=Color.FromArgb(27,53,74)};
                     DataGridView grid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,MultiSelect=false,RowHeadersVisible=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,BackgroundColor=Color.White,AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.AllCells};
                     grid.DefaultCellStyle.WrapMode=DataGridViewTriState.True;
@@ -6837,6 +6874,7 @@ try {
                         grid.Columns[col].MinimumWidth=100;
                         if(col>=5){grid.Columns[col].ValueType=typeof(decimal);grid.Columns[col].DefaultCellStyle.Format="N2";}
                     }
+                    grid.Columns.Add("deadline198","Termin");grid.Columns[9].MinimumWidth=110;
                     w.Controls.Add(grid);w.Controls.Add(totals);w.Controls.Add(bar);
                     EventHandler refresh=delegate{
                         grid.Rows.Clear();
@@ -6848,6 +6886,11 @@ try {
                             string all=NormalizeNavigationSearch(id+" "+client+" "+device+" "+ServiceProRead(row,"Phone")+" "+ServiceProRead(row,"Email")+" "+ServiceProRead(row,"Serial")+" "+ServiceProRead(row,"Issue"));
                             bool match=true;foreach(string term in terms)if(!all.Contains(term))match=false;
                             if(!match)continue;
+                            string planned=ServiceProRead(row,"Deadline");
+                            DateTime limit198,created198;
+                            bool overdue=DateTime.TryParseExact(planned,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out limit198)&&limit198<DateTime.Today&&!state.StartsWith("Zamk",StringComparison.OrdinalIgnoreCase)&&!state.StartsWith("Anul",StringComparison.OrdinalIgnoreCase)&&!state.StartsWith("Gotowe",StringComparison.OrdinalIgnoreCase)&&!state.StartsWith("Wydan",StringComparison.OrdinalIgnoreCase);
+                            if(late198.Checked&&!overdue)continue;
+                            if(month198.Checked&&(!DateTime.TryParse(row.GetAttribute("createdUtc"),out created198)||created198.ToLocalTime().ToString("yyyyMM")!=month198.Value.ToString("yyyyMM")))continue;
                             decimal a,b;
                             bool valid=decimal.TryParse(ServiceProRead(row,"Estimate").Replace(',','.'),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out a);
                             valid=decimal.TryParse(ServiceProRead(row,"Paid").Replace(',','.'),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out b)&&valid;
@@ -6856,24 +6899,25 @@ try {
                             DateTime date;string stamp=row.GetAttribute("createdUtc");
                             if(DateTime.TryParse(stamp,out date))stamp=date.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
                             int index=grid.Rows.Add(id,stamp,client,device,state);
-                            DataGridViewRow line=grid.Rows[index];line.Tag=row;
+                            DataGridViewRow line=grid.Rows[index];line.Tag=row;line.Cells[9].Value=planned+(overdue?" • po terminie":"");if(overdue)line.Cells[9].Style.ForeColor=Color.Firebrick;
                             if(!valid){line.Cells[5].ToolTipText="Niepełne dane rozliczenia";continue;}
                             decimal rest=Math.Max(0m,a-b),extra=Math.Max(0m,b-a);
                             quoted+=a;paid+=b;left+=rest;over+=extra;
                             line.Cells[5].Value=a;line.Cells[6].Value=b;line.Cells[7].Value=rest;line.Cells[8].Value=extra;
                         }
                         grid.Sort(grid.Columns[1],System.ComponentModel.ListSortDirection.Descending);
-                        totals.Text="Zlecenia: "+grid.Rows.Count+"   •   PLN   •   Wyceny "+quoted.ToString("N2")+"   •   Wpłaty "+paid.ToString("N2")+"   •   Do dopłaty "+left.ToString("N2")+"   •   Nadpłaty "+over.ToString("N2")+Environment.NewLine+"Kwoty według wycen. Pominięte w sumach z powodu braków danych: "+missing+".";
+                        totals.Text=(month198.Checked?"Przyjęte "+month198.Value.ToString("MM/yyyy")+"   ":"")+"Zlecenia: "+grid.Rows.Count+"   •   PLN   •   Wyceny "+quoted.ToString("N2")+"   •   Wpłaty "+paid.ToString("N2")+"   •   Do dopłaty "+left.ToString("N2")+"   •   Nadpłaty "+over.ToString("N2")+Environment.NewLine+"Kwoty według wycen. Pominięte w sumach z powodu braków danych: "+missing+".";
                         report.Enabled=export.Enabled=grid.Rows.Count>0;
                     };
                     query.TextChanged+=refresh;status.SelectedIndexChanged+=refresh;due.CheckedChanged+=refresh;
-                    clear.Click+=delegate{query.Clear();status.SelectedIndex=0;due.Checked=false;};
+                    month198.ValueChanged+=refresh;late198.CheckedChanged+=refresh;clear.Click+=delegate{month198.Checked=false;late198.Checked=false;query.Clear();refresh(null,EventArgs.Empty);status.SelectedIndex=0;due.Checked=false;};
                     report.Click+=delegate{
                         if(grid.CurrentRow==null)return;
                         var line=grid.CurrentRow;
                         XmlNode row=(XmlNode)line.Tag;
                         var text=new System.Text.StringBuilder();
-                        foreach(DataGridViewCell cell in line.Cells)text.AppendLine(cell.OwningColumn.HeaderText+(cell.ColumnIndex>=5?" (PLN)":"")+"   "+(cell.Value==null?"brak danych":Convert.ToString(cell.FormattedValue)));
+                        foreach(DataGridViewCell cell in line.Cells)text.AppendLine(cell.OwningColumn.HeaderText+(cell.ColumnIndex>=5&&cell.ColumnIndex<=8?" (PLN)":"")+"   "+(cell.Value==null?"brak danych":Convert.ToString(cell.FormattedValue)));
+                        text.AppendLine(Describe198(ServiceProRead(row,"QuoteParts")));
                         text.AppendLine().AppendLine("Zgłoszenie").AppendLine(ServiceProRead(row,"Issue")).AppendLine("Wykonane prace").AppendLine(ServiceProRead(row,"Actions")).AppendLine("Zalecenia").AppendLine(ServiceProRead(row,"Recommendations"));
                         if(MessageBox.Show(w,text.ToString(),"Sprawdź treść przed zapisem PDF",MessageBoxButtons.OKCancel)==DialogResult.OK)SaveComparison191(text.ToString());
                     };
@@ -6951,18 +6995,28 @@ try {
             LabelAt(advice,"Wpisz zalecenia technika, ograniczenia, propozycję dalszych testów lub przypomnienie o kopii danych.",18,43,900,24);
             serviceProRecommendationsBox=TextAt(advice,18,68,902,48,"");serviceProRecommendationsBox.Multiline=true;serviceProRecommendationsBox.ScrollBars=ScrollBars.Vertical;
 
-            Panel history=Card(p,"ZLECENIA — WYBIERZ WIERSZ, ABY OTWORZYĆ KARTĘ",10,882,950,245);
+            Panel intake198=Card(p,"TERMIN I PROTOKOŁY",10,882,950,150);
+            LabelAt(intake198,"Termin",18,45,90,25);
+            deadline198=new DateTimePicker{ShowCheckBox=true,Checked=false,Format=DateTimePickerFormat.Short,Left=UX(110),Top=UY(42),Width=UX(180)};
+            intake198.Controls.Add(deadline198);
+            LabelAt(intake198,"Stan i wyposażenie",310,45,180,26);
+            accessories198=TextAt(intake198,490,42,430,28,"");
+            ButtonAt(intake198,"Przyjęcie PDF",18,92,210,delegate{Protocol198(false);});
+            ButtonAt(intake198,"Wydanie PDF",240,92,210,delegate{Protocol198(true);});
+            LabelAt(intake198,"Zapisz zmiany przyciskiem Zapisz zlecenie.",470,98,440,29);
+            serviceProEstimateBox.TextChanged+=delegate{quote198="";};
+            Panel history=Card(p,"ZLECENIA — WYBIERZ WIERSZ, ABY OTWORZYĆ KARTĘ",10,1042,950,245);
             serviceProCasesGrid=CreateServiceProGrid(history,18,43,902,184,new string[]{"Numer zlecenia","Data","Status","Klient","Sprzęt","Priorytet"},new int[]{145,135,140,190,190,90});
             serviceProCasesGrid.SelectionChanged+=delegate{if(!refreshing197)LoadSelectedServiceProCase();};
-            Panel privacy=Card(p,"DANE I OGRANICZENIA",10,1137,950,90);
+            Panel privacy=Card(p,"DANE I OGRANICZENIA",10,1297,950,90);
             LabelAt(privacy,"Kartoteka, pomiary i raporty są przechowywane lokalnie w Data\\ServicePRO. Brak odczytu czujnika lub SMART jest oznaczany jako niedostępność — nie jako wynik pozytywny. Przed operacjami naprawczymi zachowaj kopię danych.",18,42,900,38);
-            p.AutoScrollMinSize=new Size(0,UY(1249));
+            p.AutoScrollMinSize=new Size(0,UY(1409));
             ServiceProPath("cases.xml");LoadServiceProCasesGrid();
         }
 
         private void ClearServiceProCase()
         {
-            selectedServiceProCaseId="";
+            selectedServiceProCaseId="";quote198="";deadline198.Checked=false;accessories198.Clear();
             if(serviceProClientBox!=null)serviceProClientBox.Clear();if(serviceProPhoneBox!=null)serviceProPhoneBox.Clear();if(serviceProEmailBox!=null)serviceProEmailBox.Clear();
             if(serviceProDeviceBox!=null)serviceProDeviceBox.Text=Environment.MachineName;if(serviceProSerialBox!=null)serviceProSerialBox.Clear();
             if(serviceProIssueBox!=null)serviceProIssueBox.Clear();if(serviceProActionsBox!=null)serviceProActionsBox.Clear();if(serviceProNotesBox!=null)serviceProNotesBox.Clear();
@@ -7009,6 +7063,9 @@ try {
                 ServiceProWrite(d,item,"Serial",serviceProSerialBox.Text.Trim());ServiceProWrite(d,item,"Issue",serviceProIssueBox.Text);
                 ServiceProWrite(d,item,"Actions",serviceProActionsBox.Text);ServiceProWrite(d,item,"Notes",serviceProNotesBox.Text);
                 ServiceProWrite(d,item,"Recommendations",serviceProRecommendationsBox==null?"":serviceProRecommendationsBox.Text);
+                ServiceProWrite(d,item,"QuoteParts",quote198);
+                ServiceProWrite(d,item,"Deadline",deadline198.Checked?deadline198.Value.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture):"");
+                ServiceProWrite(d,item,"Accessories",accessories198.Text);
                 ServiceProWrite(d,item,"Estimate",estimate.ToString("0.00",CultureInfo.InvariantCulture));ServiceProWrite(d,item,"Paid",paid.ToString("0.00",CultureInfo.InvariantCulture));
                 ServiceProWrite(d,item,"Technician",Environment.UserName);ServiceProWrite(d,item,"Host",Environment.MachineName);
                 SaveXmlSafely(d,path,10);
@@ -7059,6 +7116,11 @@ try {
                 serviceProActionsBox.Text=ServiceProRead(n,"Actions");serviceProNotesBox.Text=ServiceProRead(n,"Notes");
                 if(serviceProRecommendationsBox!=null)serviceProRecommendationsBox.Text=ServiceProRead(n,"Recommendations");
                 serviceProEstimateBox.Text=ServiceProRead(n,"Estimate").Replace('.',',');serviceProPaidBox.Text=ServiceProRead(n,"Paid").Replace('.',',');
+                quote198=ServiceProRead(n,"QuoteParts");
+                accessories198.Text=ServiceProRead(n,"Accessories");
+                DateTime planned198;
+                bool known198=DateTime.TryParseExact(ServiceProRead(n,"Deadline"),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out planned198);
+                deadline198.Value=known198?planned198:DateTime.Today;deadline198.Checked=known198;
                 string status=n.Attributes["status"]==null?"Nowe":n.Attributes["status"].Value;int si=serviceProStatusBox.Items.IndexOf(status);serviceProStatusBox.SelectedIndex=si<0?0:si;
                 string priority=n.Attributes["priority"]==null?"Standardowy":n.Attributes["priority"].Value;int pi=serviceProPriorityBox.Items.IndexOf(priority);serviceProPriorityBox.SelectedIndex=pi<0?0:pi;
                 serviceProBeforeBox.Text=ServiceProRead(n,"BeforeSnapshot");serviceProAfterBox.Text=ServiceProRead(n,"AfterSnapshot");
