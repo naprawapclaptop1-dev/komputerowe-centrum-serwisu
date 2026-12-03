@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.95";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.96";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.95";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.96";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2136,7 +2136,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3495,11 +3495,48 @@ namespace NaprawaPC.WindowsSwitcher
             ListView table=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true};
             string[] headers={"Czujnik","Teraz °C","Min °C","Maks °C","Próg °C","Stan"};
             foreach(string header in headers)table.Columns.Add(header,header=="Czujnik"?390:105);
-            Label note=new Label{Dock=DockStyle.Bottom,Height=50,Text="Źródło: WMI LibreHardwareMonitor lub OpenHardwareMonitor. Progi są ustawieniami powiadomień. Dobierz je do sprzętu. Historia przekroczeń jest w centrum powiadomień. Przed zamknięciem wyeksportuj ostatnie 100 000 wpisów. Zamknięcie usuwa historię sesji."};
+            Label note=new Label{Dock=DockStyle.Bottom,Height=50,Text="Źródło: WMI LibreHardwareMonitor lub OpenHardwareMonitor. Progi są ustawieniami powiadomień. Dobierz je do sprzętu. Historia przekroczeń jest w centrum powiadomień. Przy zamykaniu można zapisać ostatnie 100 000 wpisów CSV i podsumowanie HTML w Dokumentach."};
             DateTime statsStart=DateTime.Now;
             resetStats.Click+=delegate{statsStart=DateTime.Now;};
             Button thermalPdf=new Button{Text="Raport PDF",AutoSize=true};
             controls.Controls.Add(thermalPdf);
+            string archiveRoot=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"KCS","Temperatury");
+            CheckBox autoArchive=new CheckBox{AutoSize=true,Checked=true,Text="Zapisz CSV i HTML przy zamknięciu"};
+            Button browseArchive=new Button{AutoSize=true,Text="Folder raportów"};
+            controls.Controls.Add(autoArchive);controls.Controls.Add(browseArchive);
+            browseArchive.Click+=delegate{
+                try{
+                    System.IO.Directory.CreateDirectory(archiveRoot);
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(archiveRoot){UseShellExecute=true});
+                }catch(Exception ex){MessageBox.Show(view,ex.Message);}
+            };
+            view.FormClosing+=delegate(object sender,FormClosingEventArgs closing){
+                if(closing.Cancel||history.Count==0||!autoArchive.Checked)return;
+                try{
+                    string folder=System.IO.Path.Combine(archiveRoot,DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+"_"+Guid.NewGuid().ToString("N").Substring(0,6));
+                    System.IO.Directory.CreateDirectory(folder);
+                    var encoding=new System.Text.UTF8Encoding(true);
+                    using(var output=new System.IO.StreamWriter(System.IO.Path.Combine(folder,"Pomiary.csv"),false,encoding)){
+                        output.WriteLine("Czas;Czujnik;Teraz °C;Minimum °C;Maksimum °C;Próg °C;Stan");
+                        foreach(string record in history)output.WriteLine(record);
+                    }
+                    using(var output=new System.IO.StreamWriter(System.IO.Path.Combine(folder,"Raport.html"),false,encoding)){
+                        output.WriteLine("<!doctype html><html lang='pl'><meta charset='utf-8'><title>Temperatury sprzętu</title><style>body{font:16px Segoe UI,sans-serif;margin:4%;color:#193146}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px;border-bottom:1px solid #ccd6df}th{background:#e2f3f5}tr{break-inside:avoid}</style><h1>Temperatury sprzętu</h1>");
+                        output.WriteLine("<p>"+System.Net.WebUtility.HtmlEncode(Environment.MachineName)+" • Statystyki od "+statsStart.ToString("g")+" do "+DateTime.Now.ToString("g")+"</p><p>CSV zawiera "+history.Count+" wpisów (limit 100 000). Zerowanie minimum i maksimum nie usuwa wcześniejszych wpisów.</p><table><thead><tr>");
+                        foreach(string heading in headers)output.WriteLine("<th>"+System.Net.WebUtility.HtmlEncode(heading)+"</th>");
+                        output.WriteLine("</tr></thead><tbody>");
+                        foreach(ListViewItem sensorRow in table.Items){
+                            output.Write("<tr>");
+                            foreach(ListViewItem.ListViewSubItem cell in sensorRow.SubItems)output.Write("<td>"+System.Net.WebUtility.HtmlEncode(cell.Text)+"</td>");
+                            output.WriteLine("</tr>");
+                        }
+                        output.WriteLine("</tbody></table></html>");
+                    }
+                    AppendLog("Zapisano raport temperatur • "+folder);
+                }catch(Exception ex){
+                    closing.Cancel=MessageBox.Show(view,"Nie udało się zapisać całego raportu. "+ex.Message+Environment.NewLine+"Zamknąć mimo błędu? Wybierz Nie, aby zachować sesję.", "Raport temperatur",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes;
+                }
+            };
             thermalPdf.Click+=delegate{
                 if(table.Items.Count==0){MessageBox.Show(view,"Poczekaj na pierwszy pomiar.");return;}
                 using(SaveFileDialog dialog=new SaveFileDialog{Filter="Raport PDF|*.pdf",FileName="Temperatury_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".pdf"}){
@@ -5053,7 +5090,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX188" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX189" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
