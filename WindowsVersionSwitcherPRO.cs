@@ -1173,7 +1173,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.103";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.104";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1521,7 +1521,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.103";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.104";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2122,6 +2122,8 @@ namespace NaprawaPC.WindowsSwitcher
                 sizes.DropDownItems.Add(choice);
             }
             menu.Items.Add(sizes);
+            menu.Items.Add("Zlecenia i wyceny • Serwis PRO",null,delegate{ShowPage("Serwis PRO");});
+            menu.Items.Add("Historia i rozliczenia",null,delegate{Ledger197();});
             menu.Items.Add("Porównaj temperatury z dwóch CSV",null,delegate{CompareHeat191();});
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
@@ -2140,7 +2142,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.103   Nowy nagłówek.\r\n1.0.0.102   Menu i wyszukiwanie.\r\n1.0.0.101   Wskaźniki sprzętu.\r\n1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.104   Rozliczenia, wyceny i raport klienta.\r\n1.0.0.103   Nowy nagłówek.\r\n1.0.0.102   Menu i wyszukiwanie.\r\n1.0.0.101   Wskaźniki sprzętu.\r\n1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -5395,7 +5397,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX196" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX197" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

@@ -1,4 +1,12 @@
-﻿FIX196 / 1.0.0.103 - Nowy nagłówek
+﻿FIX197 / 1.0.0.104
+Kalkulator robocizny, części, innych kosztów i rabatu
+Saldo podczas edycji karty
+Historia z wyszukiwaniem i filtrami statusu oraz dopłaty
+Sumy wycen, wpłat, dopłat i nadpłat
+Eksport widocznych zleceń HTML
+Podgląd i PDF dla klienta bez pola uwag technika
+Zachowanie wybranego zlecenia podczas odświeżania
+FIX196 / 1.0.0.103 - Nowy nagłówek
 FIX195 / 1.0.0.102 - Menu i wyszukiwanie
 FIX194 / 1.0.0.101 - Wskaźniki sprzętu
 FIX193 / 1.0.0.100 - Układ pulpitu
