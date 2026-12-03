@@ -1,3 +1,4 @@
+﻿FIX190 / 1.0.0.97 - Porównanie konfiguracji sprzętu
 FIX189 / 1.0.0.96 - Automatyczne raporty temperatur CSV i HTML.
 FIX188 / 1.0.0.95 - Raport temperatur PDF.
 FIX187 / 1.0.0.94 - Wykres temperatur.
