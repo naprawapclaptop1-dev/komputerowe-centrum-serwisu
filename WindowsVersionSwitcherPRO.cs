@@ -1170,7 +1170,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.86";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.87";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1518,7 +1518,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.86";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.87";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -1762,11 +1762,14 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Test klawiatury",null,delegate{TestLocalKeys();});
             menu.Items.Add("Raport baterii",null,delegate{CreateBatteryReport();});
             menu.Items.Add("Zajętość dysków",null,delegate{ShowVolumeBars();});
+            menu.Items.Add("Biblioteka usterek",null,delegate{BrowseFaults();});
+            menu.Items.Add("Zdjęcia przed i po naprawie",null,delegate{OpenCasePhotos();});
+            menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Podobne usterki i historia sprzętu",null,delegate{SearchWorkshopCases();});
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -1929,6 +1932,158 @@ namespace NaprawaPC.WindowsSwitcher
             timer.Tick+=delegate{if(!worker.IsBusy)worker.RunWorkerAsync();};
             view.Disposed+=delegate{timer.Dispose();if(!worker.IsBusy)worker.Dispose();};
             view.Show(this);timer.Start();worker.RunWorkerAsync();
+        }
+        private void BrowseFaults()
+        {
+            string[] entries={
+                "Brak obrazu | Sprawdź wybrane wejście monitora, przewód i drugi ekran. Zapisz, czy obraz pojawia się przed startem Windows. Porównaj wynik z testem matrycy.",
+                "Laptop nie ładuje | Sprawdź rozpoznanie zasilacza w BIOS, limit ładowania producenta i raport baterii. Porównaj zachowanie na zgodnym zasilaczu.",
+                "Krótki czas pracy baterii | Porównaj pojemność projektową z pełnym naładowaniem w raporcie baterii. Sprawdź obciążenie w spoczynku i historię zużycia.",
+                "Przegrzewanie i hałas | Porównaj temperatury i taktowanie w spoczynku oraz podczas zwykłej pracy. Sprawdź przepływ powietrza i stan chłodzenia. Powtórz pomiary po serwisie.",
+                "Wolne działanie Windows | Sprawdź użycie RAM, aktywność dysku, wolne miejsce i autostart. Porównaj obciążenie po zakończeniu aktualizacji.",
+                "BSOD lub restart | Zapisz kod zatrzymania i godzinę. Porównaj zdarzenia systemowe z ostatnimi zmianami sterowników. Uruchom diagnostykę RAM.",
+                "Dysk znika lub zgłasza błędy odczytu | Ogranicz operacje zapisu. Najpierw zabezpiecz dane. Sprawdź stan nośnika, połączenie i zdarzenia systemowe.",
+                "Brak dźwięku | Sprawdź wyjście domyślne, mikser aplikacji i dźwięk testowy. Porównaj głośniki ze słuchawkami.",
+                "Kamera lub mikrofon niedostępne | Sprawdź przesłonę, wyciszenie sprzętowe, uprawnienia aplikacji i wybór urządzenia. Porównaj dwie aplikacje.",
+                "Problemy Wi-Fi | Porównaj połączenie kablowe i bezprzewodowe. Sprawdź poziom sygnału, tryb oszczędzania energii i wersję sterownika.",
+                "Port USB nie wykrywa urządzenia | Porównaj dwa sprawne urządzenia i dwa porty. Sprawdź komunikat w Menedżerze urządzeń. Zapisz, czy problem występuje także bez koncentratora.",
+                "Błędy pamięci RAM | Zapisz konfigurację modułów i wynik diagnostyki pamięci Windows. Powiąż błędy z konkretnym modułem lub gniazdem przez osobne testy.",
+                "Brak rozruchu | Sprawdź widoczność dysku w UEFI, kolejność rozruchu i dokładny komunikat. Zabezpiecz dane przed zmianami partycji.",
+                "Artefakty grafiki | Porównaj obraz na drugim ekranie i na zrzucie. Sprawdź przewód, temperaturę i sterownik. Zapisz, czy objaw pojawia się już w UEFI.",
+                "Klawiatura pomija klawisze | Uruchom test klawiatury, sprawdź układ językowy i funkcję filtrowania klawiszy. Porównaj wynik z klawiaturą zewnętrzną.",
+                "Windows Update zatrzymuje się | Zanotuj numer KB i kod błędu. Sprawdź wolne miejsce, datę systemową i historię aktualizacji."
+            };
+            using(Form view=new Form()){
+                view.Text="Biblioteka usterek • wyszukaj objaw lub podzespół";
+                view.Size=new Size(780,560);
+                TextBox filter=new TextBox{Dock=DockStyle.Top};
+                ListBox list=new ListBox{Dock=DockStyle.Fill};
+                TextBox advice=new TextBox{Dock=DockStyle.Bottom,Height=135,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
+                view.Controls.Add(list);view.Controls.Add(advice);view.Controls.Add(filter);
+                List<string> matches=new List<string>();
+                list.SelectedIndexChanged+=delegate{
+                    advice.Text=list.SelectedIndex<0?"":matches[list.SelectedIndex];
+                };
+                EventHandler refresh=delegate{
+                    list.Items.Clear();matches.Clear();
+                    foreach(string entry in entries){
+                        if(entry.IndexOf(filter.Text.Trim(),StringComparison.OrdinalIgnoreCase)<0)continue;
+                        string[] pair=entry.Split('|');
+                        matches.Add(pair[1].Trim());list.Items.Add(pair[0].Trim());
+                    }
+                    if(matches.Count>0)list.SelectedIndex=0;
+                    else advice.Text="Brak pasujących wpisów.";
+                };
+                filter.TextChanged+=refresh;refresh(filter,EventArgs.Empty);
+                view.Shown+=delegate{filter.Focus();};
+                view.ShowDialog(this);
+            }
+        }
+
+        private void OpenCasePhotos()
+        {
+            string id=selectedServiceProCaseId;
+            try{
+                if(String.IsNullOrEmpty(id) || !Regex.IsMatch(id,@"\A[A-Za-z0-9_-]+\z") ||
+                   FindServiceProCase(LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases"),id)==null){
+                    MessageBox.Show(this,"Najpierw wybierz zapisane zlecenie w Serwisie PRO.");return;
+                }
+                string root=ServiceProPath(Path.Combine("Zdjecia",id));
+                Directory.CreateDirectory(root);
+                using(Form view=new Form()){
+                    view.Text="Zdjęcia zlecenia "+id+" • dodaj zdjęcia lub wybierz zapisane";
+                    view.Size=new Size(990,620);
+                    TableLayoutPanel columns=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};
+                    columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
+                    columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
+                    columns.Controls.Add(PhotoColumn(Path.Combine(root,"Przed"),"przed naprawą"),0,0);
+                    columns.Controls.Add(PhotoColumn(Path.Combine(root,"Po"),"po naprawie"),1,0);
+                    Button folder=new Button{Dock=DockStyle.Bottom,Height=38,Text="Otwórz folder zdjęć zlecenia"};
+                    folder.Click+=delegate{try{Process.Start(root);}catch(Exception ex){MessageBox.Show(ex.Message);}};
+                    view.Controls.Add(columns);view.Controls.Add(folder);view.ShowDialog(this);
+                }
+            }catch(Exception ex){MessageBox.Show(this,ex.Message,"Zdjęcia zlecenia");}
+        }
+
+        private Panel PhotoColumn(string directory,string title)
+        {
+            Directory.CreateDirectory(directory);
+            Panel panel=new Panel{Dock=DockStyle.Fill};
+            Button add=new Button{Dock=DockStyle.Top,Height=40,Text="Dodaj zdjęcia "+title};
+            ComboBox files=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};
+            PictureBox preview=new PictureBox{Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom};
+            panel.Controls.Add(preview);panel.Controls.Add(files);panel.Controls.Add(add);
+            preview.Disposed+=delegate{if(preview.Image!=null)preview.Image.Dispose();};
+            files.SelectedIndexChanged+=delegate{
+                Image old=preview.Image;preview.Image=null;if(old!=null)old.Dispose();
+                if(files.SelectedIndex<0)return;
+                try{
+                    using(Image image=Image.FromFile(Path.Combine(directory,files.Text)))preview.Image=new Bitmap(image);
+                }catch(Exception ex){MessageBox.Show(ex.Message,"Odczyt zdjęcia");}
+            };
+            foreach(string path in Directory.GetFiles(directory)){
+                if(Regex.IsMatch(path,@"\.(png|jpe?g)$",RegexOptions.IgnoreCase))files.Items.Add(Path.GetFileName(path));
+            }
+            if(files.Items.Count>0)files.SelectedIndex=files.Items.Count-1;
+            add.Click+=delegate{
+                using(OpenFileDialog picker=new OpenFileDialog{Multiselect=true,Filter="Zdjęcia|*.jpg;*.jpeg;*.png"}){
+                    if(picker.ShowDialog(panel)!=DialogResult.OK)return;
+                    foreach(string source in picker.FileNames){
+                        string name=Guid.NewGuid().ToString("N").Substring(0,8)+"-"+Path.GetFileName(source);
+                        string target=Path.Combine(directory,name);
+                        string temporary=target+".tmp";
+                        try{
+                            File.Copy(source,temporary,false);
+                            using(Image image=Image.FromFile(temporary)){
+                                if(image.Width<1)throw new InvalidDataException("Nieprawidłowy obraz.");
+                            }
+                            File.Move(temporary,target);
+                            files.SelectedIndex=files.Items.Add(name);
+                        }catch(Exception ex){MessageBox.Show(ex.Message,"Dodawanie zdjęcia");}
+                        finally{try{if(File.Exists(temporary))File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
+                    }
+                }
+            };
+            return panel;
+        }
+
+        private bool transferTestActive;
+        private void MeasureFolderTransfer()
+        {
+            if(transferTestActive){MessageBox.Show(this,"Trwa już pomiar transferu.");return;}
+            using(FolderBrowserDialog picker=new FolderBrowserDialog()){
+                picker.Description="Wybierz folder pomiaru. Program zapisze i odczyta własny plik 128 MiB, po czym go usunie. Wynik uwzględnia pamięć podręczną i ewentualne połączenie sieciowe.";
+                if(picker.ShowDialog(this)!=DialogResult.OK)return;
+                string directory=picker.SelectedPath;
+                string path=Path.Combine(directory,"KCS-"+Guid.NewGuid().ToString("N")+".tmp");
+                BackgroundWorker worker=new BackgroundWorker();
+                worker.DoWork+=delegate(object sender,DoWorkEventArgs args){
+                    byte[] buffer=new byte[1024*1024];
+                    Random random=new Random();
+                    Stopwatch write=new Stopwatch(),read=new Stopwatch();
+                    long bytes=0;
+                    using(FileStream stream=new FileStream(path,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,65536,FileOptions.DeleteOnClose|FileOptions.SequentialScan)){
+                        for(int i=0;i<128;i++){
+                            random.NextBytes(buffer);
+                            write.Start();stream.Write(buffer,0,buffer.Length);write.Stop();
+                        }
+                        write.Start();stream.Flush(true);write.Stop();
+                        stream.Position=0;read.Start();
+                        int count;
+                        while((count=stream.Read(buffer,0,buffer.Length))>0)bytes+=count;
+                        read.Stop();
+                    }
+                    if(bytes!=128L*buffer.Length)throw new IOException("Niepełny odczyt pliku pomiarowego.");
+                    args.Result=String.Format("Folder {0}\r\nZapis {1:N1} MiB/s\r\nOdczyt {2:N1} MiB/s\r\n128 MiB • wynik zależy od pamięci podręcznej oraz połączenia.",directory,128/write.Elapsed.TotalSeconds,128/read.Elapsed.TotalSeconds);
+                };
+                worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs args){
+                    transferTestActive=false;worker.Dispose();if(IsDisposed)return;
+                    string result=args.Error==null?(string)args.Result:"Błąd pomiaru: "+args.Error.Message;
+                    AppendLog(result);MessageBox.Show(this,result,"Pomiar transferu");
+                };
+                transferTestActive=true;AppendLog("Rozpoczęto pomiar transferu w "+directory);
+                worker.RunWorkerAsync();
+            }
         }
         private void SearchWorkshopCases()
         {
@@ -4223,7 +4378,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX179" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX180" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
