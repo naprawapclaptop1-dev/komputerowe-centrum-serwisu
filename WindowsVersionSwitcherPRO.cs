@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.90";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.91";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.90";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.91";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2135,7 +2135,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3378,6 +3378,52 @@ namespace NaprawaPC.WindowsSwitcher
             return false;
         }
 
+        private static string AdapterCapacity(string pnp,ulong legacyBytes)
+        {
+            if(!String.IsNullOrWhiteSpace(pnp)){
+                try{
+                    using(RegistryKey device=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\"+pnp)){
+                        string driver=device==null?"":Convert.ToString(device.GetValue("Driver"));
+                        if(driver.StartsWith(@"{4d36e968-e325-11ce-bfc1-08002be10318}\",StringComparison.OrdinalIgnoreCase)){
+                            using(RegistryKey key=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\"+driver)){
+                                object raw=key==null?null:key.GetValue("HardwareInformation.qwMemorySize");
+                                byte[] binary=raw as byte[];
+                                long bytes=raw is long?(long)raw:binary!=null && binary.Length==8?BitConverter.ToInt64(binary,0):0;
+                                if(bytes>0)return (bytes/1073741824.0).ToString("0.##")+" GiB (sterownik, 64 bity)";
+                            }
+                        }
+                    }
+                }catch(IOException){}catch(UnauthorizedAccessException){}catch(System.Security.SecurityException){}
+            }
+            if(legacyBytes==0 || legacyBytes>=0xFFF00000UL)return "brak potwierdzonej pojemności (limit WMI)";
+            return (legacyBytes/1073741824.0).ToString("0.##")+" GiB (szacunek WMI, możliwe zaniżenie)";
+        }
+
+        private string ReadComponentTemperatures()
+        {
+            foreach(string provider in new string[]{"LibreHardwareMonitor","OpenHardwareMonitor"}){
+                List<string> readings=new List<string>();
+                try{
+                    using(ManagementObjectSearcher query=CreateTimedWmiSearcher(@"root\"+provider,
+                        "SELECT Identifier,Name,Value FROM Sensor WHERE SensorType='Temperature'",2))
+                    using(ManagementObjectCollection sensors=query.Get()){
+                        foreach(ManagementObject sensor in sensors){
+                            string id=Convert.ToString(sensor["Identifier"]).ToLowerInvariant();
+                            string name=Convert.ToString(sensor["Name"]);
+                            if(sensor["Value"]==null)continue;
+                            double value=Convert.ToDouble(sensor["Value"],CultureInfo.InvariantCulture);
+                            if(Double.IsNaN(value) || value < -30 || value>150)continue;
+                            bool cpu=id.Contains("cpu") && (name.IndexOf("Package",StringComparison.OrdinalIgnoreCase)>=0 || name.IndexOf("Tctl",StringComparison.OrdinalIgnoreCase)>=0);
+                            bool gpu=id.Contains("gpu") && (name.IndexOf("Core",StringComparison.OrdinalIgnoreCase)>=0 || name.IndexOf("Hot Spot",StringComparison.OrdinalIgnoreCase)>=0);
+                            if(cpu || gpu)readings.Add(name+" "+value.ToString("0.#")+" °C");
+                        }
+                    }
+                }catch(ManagementException){}catch(COMException){}catch(UnauthorizedAccessException){}catch(InvalidCastException){}catch(FormatException){}
+                if(readings.Count>0)return String.Join(" • ",readings.ToArray())+" ("+provider+")";
+            }
+            return "";
+        }
+
         private HardwareSnapshot ReadHardwareSnapshot()
         {
             HardwareSnapshot h=new HardwareSnapshot();
@@ -3416,7 +3462,7 @@ namespace NaprawaPC.WindowsSwitcher
                         bool virtualAdapter=IsVirtualVideoAdapter(name,pnp);
                         if(selected==null && !virtualAdapter)selected=o;
                         ulong ram=0;try{ram=Convert.ToUInt64(o["AdapterRAM"]);}catch{}
-                        string ramText=ram>0?Math.Round(ram/1073741824.0,2).ToString("0.00",CultureInfo.InvariantCulture)+" GB (WMI; pole AdapterRAM ma ograniczenia)":"brak wiarygodnej wartości WMI";
+                        string ramText=AdapterCapacity(pnp,ram);
                         adapterLines.Add((virtualAdapter?"[WIRTUALNY / ZDALNY] ":"[ADAPTER GRAFICZNY] ")+name+" | VRAM: "+ramText+" | sterownik: "+Convert.ToString(o["DriverVersion"])+" | status: "+Convert.ToString(o["Status"])+" | PNP: "+pnp);
                     }
                 }
@@ -3430,7 +3476,7 @@ namespace NaprawaPC.WindowsSwitcher
                     h.Gpu=String.IsNullOrWhiteSpace(name)?"Adapter bez nazwy":name;
                     if(!String.IsNullOrWhiteSpace(driver))h.Gpu+=" | sterownik "+driver;
                     h.GpuPhysicalStatus=virtualAdapter?"Nie potwierdzono fizycznego GPU — wykryty adapter wirtualny/zdalny":"Wykryto adapter nieoznaczony jako wirtualny; fizyczność wymaga potwierdzenia sprzętowego";
-                    h.Vram=ram>0?Math.Round(ram/1073741824.0,2).ToString("0.00",CultureInfo.InvariantCulture)+" GB (wartość WMI, może być ograniczona)":"Brak wiarygodnych danych WMI";
+                    h.Vram=AdapterCapacity(pnp,ram);
                     h.GpuDetails="STATUS: "+h.GpuPhysicalStatus+Environment.NewLine+String.Join(Environment.NewLine,adapterLines.ToArray());
                 } else {
                     h.Gpu="Nie wykryto adaptera w Win32_VideoController";h.Vram="Brak danych";h.GpuPhysicalStatus="Brak danych";
@@ -3446,9 +3492,11 @@ namespace NaprawaPC.WindowsSwitcher
                         double c=raw/10.0-273.15;
                         if(c>-20 && c<150)temps.Add(c.ToString("0.0",CultureInfo.InvariantCulture)+"°C");
                     }
-                    if(temps.Count>0)h.CpuTemperature=String.Join(", ",temps.ToArray())+" (ACPI thermal zone; nie zawsze CPU)";
+                    if(temps.Count>0)h.CpuTemperature=String.Join(", ",temps.ToArray())+" (strefa ACPI)";
                 }
-            } catch {h.CpuTemperature="Brak standardowego odczytu temperatury (czujnik/sterownik nieudostępniony)";}
+            } catch {h.CpuTemperature="Brak odczytu strefy ACPI";}
+            string components=ReadComponentTemperatures();
+            h.CpuTemperature=(components.Length==0?"CPU/GPU: brak odczytu":components)+" | "+h.CpuTemperature;
             try {
                 using(ManagementObjectSearcher q=CreateTimedWmiSearcher("root\\cimv2","SELECT Manufacturer,SMBIOSBIOSVersion,ReleaseDate FROM Win32_BIOS",5)) {
                     foreach(ManagementObject o in q.Get()){h.Bios=Convert.ToString(o["Manufacturer"])+" "+Convert.ToString(o["SMBIOSBIOSVersion"]);break;}
@@ -3537,7 +3585,8 @@ namespace NaprawaPC.WindowsSwitcher
                     dashboardMetricTip.SetToolTip(dashGpuLabel,h.GpuDetails+Environment.NewLine+"VRAM: "+h.Vram);
                     dashboardMetricTip.SetToolTip(dashStorageLabel,"Woluminy: "+h.Drives+Environment.NewLine+"Dyski fizyczne: "+h.Disks);
                 }
-                dashSensorLabel.Text="TEMPERATURA: "+h.CpuTemperature;
+                dashSensorLabel.Text=h.CpuTemperature;
+                if(dashboardMetricTip!=null)dashboardMetricTip.SetToolTip(dashSensorLabel,h.CpuTemperature);
                 dashFirmwareLabel.Text="BIOS: "+h.Bios+" | PŁYTA: "+h.Board;
                 if(dashUpdatedLabel!=null && !dashUpdatedLabel.IsDisposed)
                     dashUpdatedLabel.Text="OSTATNI ODCZYT: "+DateTime.Now.ToString("HH:mm:ss");
@@ -3981,7 +4030,7 @@ namespace NaprawaPC.WindowsSwitcher
                 b.AppendLine("GPU: "+h.Gpu+" | VRAM="+h.Vram);
                 b.AppendLine("Status rozpoznania GPU: "+h.GpuPhysicalStatus);
                 b.AppendLine("Szczegóły wszystkich adapterów GPU:");b.AppendLine(h.GpuDetails);
-                b.AppendLine("Temperatura ACPI: "+h.CpuTemperature);
+                b.AppendLine("Temperatury: "+h.CpuTemperature);
                 b.AppendLine("BIOS: "+h.Bios+" | Płyta: "+h.Board);
                 b.AppendLine("Dyski fizyczne: "+h.Disks);
                 b.AppendLine("Podsumowanie woluminów: "+h.DriveSummary);
@@ -4757,7 +4806,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX183" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX184" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
@@ -6293,12 +6342,21 @@ namespace NaprawaPC.WindowsSwitcher
                     if(fields.Length==4 && Int32.TryParse(fields[0],out index))checkpoints[index]=fields;
                 }
                 MediaPreflight(root,checkpoints,path);
+                Stopwatch sessionClock=Stopwatch.StartNew();
+                double previousUpdate=0;
                 if(task!=null)task.ReportProgress(0,"Zaplanowano: "+rows.Count+" plików. Wpisy w dzienniku: "+checkpoints.Count);
                 for(int i=0;i<rows.Count;i++){
                     XmlElement row=(XmlElement)rows[i];
                     string src=MountedPath(row.GetAttribute("src"),root.GetAttribute("sourceMedium")),dst=MountedPath(row.GetAttribute("dst"),row.GetAttribute("medium"));
                     mode=row.HasAttribute("mode")?row.GetAttribute("mode"):root.GetAttribute("mode");
                     if(task!=null && task.CancellationPending)break;
+                    double seconds=sessionClock.Elapsed.TotalSeconds;
+                    if(task!=null && i>0 && seconds>=3 && seconds-previousUpdate>=1){
+                        previousUpdate=seconds;
+                        double remaining=seconds*(rows.Count-i)/i;
+                        string estimate=remaining<8640000?TimeSpan.FromSeconds(remaining).ToString("g"):"ponad 100 dni";
+                        task.ReportProgress((int)(100.0*i/rows.Count),"Przetworzono "+i+" / "+rows.Count+" • pozostało orientacyjnie "+estimate+" (według liczby plików)");
+                    }
                     destinations.Add(Path.GetDirectoryName(dst));
                     string stage=null;
                     try {
@@ -6339,7 +6397,7 @@ namespace NaprawaPC.WindowsSwitcher
                         result.Errors++;result.Details.Add(why+LockedVolumeHint(src)+": "+src+" — "+ex.Message);
                         if(!Directory.Exists(result.Source) || !Directory.Exists(Path.GetPathRoot(dst)))break;
                     }
-                    if(task!=null && i%25==0)task.ReportProgress(0,"Przywracanie: "+(i+1)+" / "+rows.Count);
+                    if(task!=null && previousUpdate==0 && i%25==0)task.ReportProgress(0,"Przywracanie: "+(i+1)+" / "+rows.Count);
                 }
                 result.Destination=String.Join(", ",new List<string>(destinations).ToArray());
                 string report="Przywrócono: "+result.Done+"; pominięto: "+result.Skipped+"; błędy: "+result.Errors+"\r\n"+String.Join("\r\n",result.Details.ToArray());

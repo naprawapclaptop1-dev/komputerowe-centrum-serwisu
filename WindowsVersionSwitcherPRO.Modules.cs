@@ -69,7 +69,7 @@ namespace NaprawaPC.WindowsSwitcher
         private string pendingUpdateChannel = "", pendingUpdateRegion = "", pendingUpdateLanguage = "", pendingUpdateFeed = "";
         private string pendingUpdateSignerThumbprint = "";
         private string updaterSettingsPath = "";
-        private const string ProgramVersion = "1.0.0.90";
+        private const string ProgramVersion = "1.0.0.91";
         // Jeden adres wbudowany w aplikację — użytkownicy nie wpisują manifestów ani serwerów.
         private string GitHubReleaseBaseUrl
         {
@@ -956,7 +956,7 @@ namespace NaprawaPC.WindowsSwitcher
 
         private string GetOfficialUpdatePackageUrl()
         {
-            return OfficialUpdateBaseUrl+"KomputeroweCentrumSerwisu_FIX183_INSTALATOR.exe";
+            return OfficialUpdateBaseUrl+"KomputeroweCentrumSerwisu_FIX184_INSTALATOR.exe";
         }
         private string GetOfficialReleaseCatalogUrl()
         {
@@ -1245,7 +1245,7 @@ namespace NaprawaPC.WindowsSwitcher
                 using(StreamReader reader=new StreamReader(response.GetResponseStream(),Encoding.UTF8))
                 {
                     string json=reader.ReadToEnd();
-                    string[] required={"KomputeroweCentrumSerwisu_FIX183_INSTALATOR.exe","KomputeroweCentrumSerwisu_FIX183_PORTABLE.exe","manifest-stable.xml","manifest-beta.xml","releases.json","SHA256SUMS.txt"};
+                    string[] required={"KomputeroweCentrumSerwisu_FIX184_INSTALATOR.exe","KomputeroweCentrumSerwisu_FIX184_PORTABLE.exe","manifest-stable.xml","manifest-beta.xml","releases.json","SHA256SUMS.txt"};
                     List<string> missing=new List<string>();foreach(string name in required)if(json.IndexOf(name,StringComparison.OrdinalIgnoreCase)<0)missing.Add(name);
                     if(missing.Count>0)throw new InvalidDataException("W najnowszym wydaniu GitHub brakuje assetów: "+String.Join(", ",missing.ToArray()));
                     string tag=ReadJsonStringProperty(json,"tag_name");
@@ -1967,7 +1967,7 @@ namespace NaprawaPC.WindowsSwitcher
             if(d.ShowDialog()!=DialogResult.OK)return;
             string channel=updaterChannelBox!=null && updaterChannelBox.SelectedIndex==1?"beta":"stable";
             string sample="<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"+
-                "<Update version=\"1.0.0.90\" channel=\""+channel+"\" region=\"global\" language=\"all\" architecture=\"any\" packageUrl=\""+
+                "<Update version=\"1.0.0.91\" channel=\""+channel+"\" region=\"global\" language=\"all\" architecture=\"any\" packageUrl=\""+
                 GetOfficialUpdatePackageUrl()+"\" sha256=\"WSTAW_64_ZNAKI_SHA256\">\r\n"+
                 "  <Notes lang=\"pl\">Wydanie "+ProgramVersion+"</Notes>\r\n"+
                 "  <Notes lang=\"en\">Release "+ProgramVersion+"</Notes>\r\n"+
@@ -1994,7 +1994,7 @@ namespace NaprawaPC.WindowsSwitcher
             string channel=updaterChannelBox!=null && updaterChannelBox.SelectedIndex==1?"beta":"stable";
             string manifestName=channel=="beta"?"manifest-beta.xml":"manifest-stable.xml";
             string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"GlobalUpdateServer");
-            string packageName="KomputeroweCentrumSerwisu_FIX183_INSTALATOR.exe";
+            string packageName="KomputeroweCentrumSerwisu_FIX184_INSTALATOR.exe";
             string packagePath=Path.Combine(folder,packageName);
             string manifestPath=Path.Combine(folder,manifestName);
             try
@@ -2757,7 +2757,7 @@ try {
                     b.AppendLine("CPU: "+h.Cpu);b.AppendLine("Rdzenie / wątki: "+h.Cores);b.AppendLine("Obciążenie CPU: "+h.CpuLoad);
                     b.AppendLine("RAM: "+h.Ram);b.AppendLine("GPU: "+h.Gpu);b.AppendLine("VRAM: "+h.Vram);
                     b.AppendLine("Status fizycznego GPU: "+h.GpuPhysicalStatus);b.AppendLine("Adaptery graficzne:");b.AppendLine(h.GpuDetails);
-                    b.AppendLine("Temperatura ACPI: "+h.CpuTemperature);
+                    b.AppendLine("Temperatury: "+h.CpuTemperature);
                     b.AppendLine("BIOS: "+h.Bios);b.AppendLine("Płyta główna: "+h.Board);
                     b.AppendLine("Dyski fizyczne: "+h.Disks);b.AppendLine("Wolne miejsce: "+h.Drives);
                     b.AppendLine("TPM: "+h.Tpm);b.AppendLine("Firmware: "+h.Firmware);b.AppendLine("Secure Boot: "+h.SecureBoot);
@@ -6086,7 +6086,7 @@ try {
                 HardwareSnapshot h=ReadHardwareSnapshot();
                 b.AppendLine("PODSTAWOWE PODZESPOŁY:");b.AppendLine("CPU: "+h.Cpu);b.AppendLine("Rdzenie/wątki: "+h.Cores);b.AppendLine("Obciążenie CPU: "+h.CpuLoad);
                 b.AppendLine("RAM: "+h.Ram);b.AppendLine("GPU (wybrany adapter): "+h.Gpu);b.AppendLine("VRAM: "+h.Vram);
-                b.AppendLine("Ocena wykrycia fizycznego GPU: "+h.GpuPhysicalStatus);b.AppendLine(h.GpuDetails);b.AppendLine("Temperatura ACPI: "+h.CpuTemperature);
+                b.AppendLine("Ocena wykrycia fizycznego GPU: "+h.GpuPhysicalStatus);b.AppendLine(h.GpuDetails);b.AppendLine("Temperatury: "+h.CpuTemperature);
                 b.AppendLine("BIOS: "+h.Bios);b.AppendLine("Płyta: "+h.Board);b.AppendLine("Dyski: "+h.Disks);b.AppendLine("Wolumeny: "+h.Drives);
                 b.AppendLine("TPM: "+h.Tpm+" | Firmware: "+h.Firmware+" | Secure Boot: "+h.SecureBoot);b.AppendLine();
                 b.AppendLine("KONTROLERY GRAFICZNE:");
@@ -6097,7 +6097,7 @@ try {
                         string pnp=Convert.ToString(o["PNPDeviceID"]);
                         bool isVirtual=IsVirtualVideoAdapter(name,pnp);
                         b.AppendLine("GPU: "+name+" | klasyfikacja: "+(isVirtual?"WIRTUALNY / ZDALNY":"adapter nieoznaczony jako wirtualny; fizyczność niepotwierdzona"));
-                        b.AppendLine("  VRAM WMI: "+(ram>0?Math.Round(ram/1073741824.0,2).ToString("0.00",CultureInfo.InvariantCulture)+" GB (wartość orientacyjna; limit pola WMI)":"brak wiarygodnej wartości"));
+                        b.AppendLine("  VRAM: "+AdapterCapacity(pnp,ram));
                         b.AppendLine("  Producent adaptera: "+Convert.ToString(o["AdapterCompatibility"])+" | Status: "+Convert.ToString(o["Status"]));
                         b.AppendLine("  Driver: "+Convert.ToString(o["DriverVersion"])+" | date: "+Convert.ToString(o["DriverDate"]));
                         b.AppendLine("  VideoProcessor: "+Convert.ToString(o["VideoProcessor"]));
