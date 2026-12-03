@@ -14,7 +14,7 @@ $checks = @(
   @{ Name='BUILD_ALL never labels XP FAIL as PASS'; Pass=($all -match '(?s)findstr /i /x "FAIL".*?goto :xp_optional_failed') },
   @{ Name='Standalone installer wrapper reports PASS/SKIP/WARN from status'; Pass=($wrappers.Contains('XP_INSTALLER.status') -and $wrappers.Contains('[WARN] XP installer did not build')) },
   @{ Name='Build Manager reports XP status separately from exit code'; Pass=($manager.Contains(':report_xp') -and $manager.Contains('XP_INSTALLER.status')) },
-  @{ Name='Product baseline remains unchanged'; Pass=((Get-Content (Join-Path $root 'VERSION.txt'))[0].Trim() -eq '1.0.0.84' -and (Get-Content (Join-Path $root 'VERSION.txt'))[1].Trim() -eq 'FIX177') }
+  @{ Name='Product baseline remains unchanged'; Pass=((Get-Content (Join-Path $root 'VERSION.txt'))[0].Trim() -eq '1.0.0.85' -and (Get-Content (Join-Path $root 'VERSION.txt'))[1].Trim() -eq 'FIX178') }
 )
 $failed = @($checks | Where-Object { -not $_.Pass })
 foreach ($c in $checks) { if ($c.Pass) { Write-Host ('[PASS] ' + $c.Name) } else { Write-Host ('[FAIL] ' + $c.Name) } }
