@@ -1,3 +1,4 @@
+FIX187 / 1.0.0.94 - Wykres temperatur.
 FIX186 / 1.0.0.93 - Historia temperatur, CSV i reset min/max.
 ﻿FIX185 / 1.0.0.92 - Monitor temperatur i alarmy.
 FIX184 / 1.0.0.91 - VRAM, temperatury i czas przywracania.

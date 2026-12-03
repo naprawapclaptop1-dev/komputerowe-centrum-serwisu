@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.93";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.94";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.93";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.94";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2136,7 +2136,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3496,7 +3496,48 @@ namespace NaprawaPC.WindowsSwitcher
             string[] headers={"Czujnik","Teraz °C","Min °C","Maks °C","Próg °C","Stan"};
             foreach(string header in headers)table.Columns.Add(header,header=="Czujnik"?390:105);
             Label note=new Label{Dock=DockStyle.Bottom,Height=50,Text="Źródło: WMI LibreHardwareMonitor lub OpenHardwareMonitor. Progi są ustawieniami powiadomień. Dobierz je do sprzętu. Historia przekroczeń jest w centrum powiadomień. Przed zamknięciem wyeksportuj ostatnie 100 000 wpisów. Zamknięcie usuwa historię sesji."};
-            view.Controls.Add(table);view.Controls.Add(status);view.Controls.Add(controls);view.Controls.Add(note);
+            Panel graph=new Panel{Dock=DockStyle.Bottom,Height=165,BackColor=Color.FromArgb(24,32,46)};
+            Dictionary<string,Queue<KeyValuePair<DateTime,double>>> traces=new Dictionary<string,Queue<KeyValuePair<DateTime,double>>>();
+            Button toggle=new Button{AutoSize=true,Text="Ukryj wykres"};
+            controls.Controls.Add(toggle);
+            toggle.Click+=delegate{graph.Visible=!graph.Visible;toggle.Text=graph.Visible?"Ukryj wykres":"Pokaż wykres";};
+            view.Resize+=delegate{graph.Height=Math.Max(90,Math.Min(260,view.ClientSize.Height/3));graph.Invalidate();};
+            table.SelectedIndexChanged+=delegate{graph.Invalidate();};
+            graph.Paint+=delegate(object sender,PaintEventArgs args){
+                Graphics g=args.Graphics;
+                int w=graph.Width-65,h=graph.Height-53;
+                if(w<40||h<20)return;
+                if(table.SelectedItems.Count==0){g.DrawString("Wybierz czujnik w tabeli, aby zobaczyć ostatnie 5 minut.",graph.Font,Brushes.White,10,10);return;}
+                ListViewItem selected=table.SelectedItems[0];
+                string id=selected.Tag as string;
+                if(id==null||!traces.ContainsKey(id))return;
+                g.DrawString(selected.Text+"   •   °C   •   pomarańczowa linia oznacza aktualny próg",graph.Font,Brushes.White,10,2);
+                for(int tick=0;tick<=150;tick+=50){
+                    float y=28+h*(150-tick)/150f;
+                    g.DrawLine(Pens.SlateGray,45,y,45+w,y);
+                    g.DrawString(tick.ToString(),graph.Font,Brushes.White,4,y-8);
+                }
+                int threshold;
+                if(int.TryParse(selected.SubItems[4].Text,out threshold)){
+                    float y=28+h*(150-threshold)/150f;
+                    g.DrawLine(Pens.Orange,45,y,45+w,y);
+                }
+                g.DrawString("−5 min",graph.Font,Brushes.White,45,h+30);
+                g.DrawString("teraz",graph.Font,Brushes.White,w,h+30);
+                DateTime now=DateTime.UtcNow,last=DateTime.MinValue;
+                PointF prev=PointF.Empty;
+                using(Pen line=new Pen(Color.Turquoise,2)){
+                    foreach(KeyValuePair<DateTime,double> pt in traces[id]){
+                        double age=(now-pt.Key).TotalSeconds;
+                        if(age>300||double.IsNaN(pt.Value)){last=DateTime.MinValue;continue;}
+                        PointF pos=new PointF(45+w*(float)(1-age/300),28+h*(float)(1-pt.Value/150));
+                        if((pt.Key-last).TotalSeconds<10)g.DrawLine(line,prev,pos);
+                        g.FillEllipse(Brushes.Turquoise,pos.X-2,pos.Y-2,4,4);
+                        prev=pos;last=pt.Key;
+                    }
+                }
+            };
+            view.Controls.Add(table);view.Controls.Add(graph);view.Controls.Add(status);view.Controls.Add(controls);view.Controls.Add(note);
             save.Click+=delegate{
                 cpuWarning=(int)limits[0].Value;gpuWarning=(int)limits[1].Value;hotWarning=(int)limits[2].Value;
                 SaveConfig();status.Text="Nowe progi obowiązują od następnego odczytu.";
@@ -3543,6 +3584,18 @@ namespace NaprawaPC.WindowsSwitcher
                     row.SubItems[5].Text=alarm?"Alarm":"Poniżej progu";
                     row.ForeColor=alarm?Color.Firebrick:Color.DarkGreen;
                 }
+                DateTime instant=DateTime.UtcNow;
+                foreach(KeyValuePair<string,ListViewItem> pair in rows){
+                    pair.Value.Tag=pair.Key;
+                    if(!traces.ContainsKey(pair.Key))traces[pair.Key]=new Queue<KeyValuePair<DateTime,double>>();
+                    var points=traces[pair.Key];
+                    double reading;
+                    if(!double.TryParse(pair.Value.SubItems[1].Text,out reading))reading=double.NaN;
+                    points.Enqueue(new KeyValuePair<DateTime,double>(instant,reading));
+                    while(points.Count>0 && (instant-points.Peek().Key).TotalSeconds>300)points.Dequeue();
+                }
+                if(table.SelectedItems.Count==0 && table.Items.Count>0)table.Items[0].Selected=true;
+                graph.Invalidate();
                 string stamp=DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 foreach(ListViewItem item in rows.Values){
                     string label=item.Text.Replace("\"","\"\"").TrimStart();
@@ -4950,7 +5003,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX186" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX187" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
