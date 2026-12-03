@@ -1,7 +1,4 @@
-﻿FIX180 / 1.0.0.87 - zdjęcia zlecenia, biblioteka usterek i test transferu.
-FIX179 / 1.0.0.86 - wyszukiwanie usterek i dokumenty ze zlecenia.
-FIX178 / 1.0.0.85 - Warsztat i testy, dokumenty HTML, wykresy oraz F11.
-FIX174 / 1.0.0.83 - historia folderów kopii, rozmiar w potwierdzeniu i eksport pominiętych plików.
+﻿FIX174 / 1.0.0.83 - historia folderów kopii, rozmiar w potwierdzeniu i eksport pominiętych plików.
 FIX172 / 1.0.0.81 - osobna wersja wydania dla zmian interfejsu.
 FIX168 - naprawa wywolan refleksji w tescie Windows PowerShell 5.1 i diagnostyki biezacego przebiegu budowy.
 

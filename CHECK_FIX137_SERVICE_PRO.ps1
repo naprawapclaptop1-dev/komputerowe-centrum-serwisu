@@ -42,21 +42,21 @@ Add-Check ($modules.Contains('Client') -and $modules.Contains('Serial') -and $mo
 Add-Check ($modules.Contains('BACKUP_MANIFEST.txt') -and $modules.Contains('KCS_SERVICEPRO_BACKUP_V1') -and $modules.Contains('ComputeSha256')) 'Backup writes a versioned SHA-256 manifest'
 Add-Check ($modules.Contains('Niezgodna suma SHA-256') -and $modules.Contains('TryLoadXmlDocument') -and $modules.Contains('BeforeRestore_')) 'Restore validates hashes and XML and keeps a before-restore backup'
 Add-Check ($modules.Contains('MessageBoxButtons.YesNo') -and $modules.Contains('MessageBoxDefaultButton.Button2')) 'Restore requires explicit confirmation and defaults to No'
-Add-Check ($versionLines.Count -ge 2 -and $versionLines[0].Trim() -eq '1.0.0.87' -and $versionLines[1].Trim() -eq 'FIX180') 'Product release identity is 1.0.0.87 / FIX180'
-Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.87")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.87")') -and $assembly.Contains('AssemblyInformationalVersion("FIX180")')) 'Assembly metadata matches the new immutable product release'
-Add-Check ($modules.Contains('ProgramVersion = "1.0.0.87"') -and $setup.Contains('#define MyAppVersion "1.0.0.87"') -and $setup.Contains('OutputBaseFilename=KomputeroweCentrumSerwisu_FIX180_INSTALATOR')) 'Updater and installer recipe share the new product version and FIX180 asset name'
+Add-Check ($versionLines.Count -ge 2 -and $versionLines[0].Trim() -eq '1.0.0.84' -and $versionLines[1].Trim() -eq 'FIX177') 'Product release identity is 1.0.0.84 / FIX177'
+Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.84")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.84")') -and $assembly.Contains('AssemblyInformationalVersion("FIX177")')) 'Assembly metadata matches the new immutable product release'
+Add-Check ($modules.Contains('ProgramVersion = "1.0.0.84"') -and $setup.Contains('#define MyAppVersion "1.0.0.84"') -and $setup.Contains('OutputBaseFilename=KomputeroweCentrumSerwisu_FIX177_INSTALATOR')) 'Updater and installer recipe share the new product version and FIX177 asset name'
 $buildAll=Read-Text 'BUILD_ALL.cmd';$buildManager=Read-Text 'BUILD_MANAGER.cmd';$legacyInstallerMenu=Read-Text 'BUILD_INSTALLERS.cmd'
-Add-Check ($buildAll.Contains('FIX180') -and $buildManager.Contains('FIX180') -and $legacyInstallerMenu.Contains('FIX180') -and -not $buildAll.Contains('FIX130')) 'All visible build menus identify the active FIX180 build'
-Add-Check ($main.Contains('UniversalWindowsMigrationPRO/1.0.0.87') -and $main.Contains('Radio Stream Probe/1.0.0.87') -and $main.Contains('NAPRAW - FIX180')) 'Application diagnostics and product report use the active FIX180 identity'
+Add-Check ($buildAll.Contains('FIX177') -and $buildManager.Contains('FIX177') -and $legacyInstallerMenu.Contains('FIX177') -and -not $buildAll.Contains('FIX130')) 'All visible build menus identify the active FIX177 build'
+Add-Check ($main.Contains('UniversalWindowsMigrationPRO/1.0.0.84') -and $main.Contains('Radio Stream Probe/1.0.0.84') -and $main.Contains('NAPRAW - FIX177')) 'Application diagnostics and product report use the active FIX177 identity'
 Add-Check ($sourceGate.Contains('CHECK_FIX137_SERVICE_PRO.ps1') -and $sourceGate.Contains('CHECK_FIX137_SERVICE_PRO.ps1" "Service desk')) 'Service PRO regression is active in CHECK_SOURCE'
-Add-Check (($required | Where-Object {$validator.Contains($_)}).Count -eq $required.Count) 'Full package validator requires the FIX180 regression and docs'
-Add-Check (($required | Where-Object {$allow -contains $_}).Count -eq $required.Count) 'Explicit source allowlist contains the FIX180 regression and docs'
-Add-Check (($required | Where-Object {$safe.Contains($_)}).Count -eq $required.Count) 'FIX180 test and docs are classified as safe tooling/documentation paths'
-Add-Check (($required | Where-Object {$changed.Contains($_)}).Count -eq $required.Count) 'FIX180 artifacts are included in release-preservation path classification'
-Add-Check ($manifest -match '(?m)^[0-9A-F]{64}\|CHECK_FIX137_SERVICE_PRO\.ps1$') 'PowerShell SHA-256 manifest contains FIX180 regression test'
-Add-Check ($payload.Contains('"CHECK_FIX137_SERVICE_PRO.ps1"') -and $payload.Contains('"1.0.0.87"') -and $payload.Contains('"FIX180"') -and $payload.Contains('"BUILD_ALL.cmd"') -and $payload.Contains('"KCS_FIX101_WORKER.cmd"')) 'Build provenance hashes Service PRO tests, active orchestration and worker with current release identity'
+Add-Check (($required | Where-Object {$validator.Contains($_)}).Count -eq $required.Count) 'Full package validator requires the FIX177 regression and docs'
+Add-Check (($required | Where-Object {$allow -contains $_}).Count -eq $required.Count) 'Explicit source allowlist contains the FIX177 regression and docs'
+Add-Check (($required | Where-Object {$safe.Contains($_)}).Count -eq $required.Count) 'FIX177 test and docs are classified as safe tooling/documentation paths'
+Add-Check (($required | Where-Object {$changed.Contains($_)}).Count -eq $required.Count) 'FIX177 artifacts are included in release-preservation path classification'
+Add-Check ($manifest -match '(?m)^[0-9A-F]{64}\|CHECK_FIX137_SERVICE_PRO\.ps1$') 'PowerShell SHA-256 manifest contains FIX177 regression test'
+Add-Check ($payload.Contains('"CHECK_FIX137_SERVICE_PRO.ps1"') -and $payload.Contains('"1.0.0.84"') -and $payload.Contains('"FIX177"') -and $payload.Contains('"BUILD_ALL.cmd"') -and $payload.Contains('"KCS_FIX101_WORKER.cmd"')) 'Build provenance hashes Service PRO tests, active orchestration and worker with current release identity'
 $failed=@($checks | Where-Object {-not $_.Passed})
 foreach($c in $checks){if($c.Passed){Write-Host ('[PASS] '+$c.Name)}else{Write-Host ('[FAIL] '+$c.Name)}}
-if($failed.Count){Write-Host ('[FAIL] FIX180 Service PRO: '+(($failed|ForEach-Object{$_.Name}) -join '; '));exit 1}
-Write-Host ('[PASS] FIX180 Service PRO regression checks: '+$checks.Count+'/'+$checks.Count)
+if($failed.Count){Write-Host ('[FAIL] FIX177 Service PRO: '+(($failed|ForEach-Object{$_.Name}) -join '; '));exit 1}
+Write-Host ('[PASS] FIX177 Service PRO regression checks: '+$checks.Count+'/'+$checks.Count)
 exit 0
