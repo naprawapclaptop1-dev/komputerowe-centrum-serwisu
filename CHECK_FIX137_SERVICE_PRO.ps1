@@ -42,21 +42,21 @@ Add-Check ($modules.Contains('Client') -and $modules.Contains('Serial') -and $mo
 Add-Check ($modules.Contains('BACKUP_MANIFEST.txt') -and $modules.Contains('KCS_SERVICEPRO_BACKUP_V1') -and $modules.Contains('ComputeSha256')) 'Backup writes a versioned SHA-256 manifest'
 Add-Check ($modules.Contains('Niezgodna suma SHA-256') -and $modules.Contains('TryLoadXmlDocument') -and $modules.Contains('BeforeRestore_')) 'Restore validates hashes and XML and keeps a before-restore backup'
 Add-Check ($modules.Contains('MessageBoxButtons.YesNo') -and $modules.Contains('MessageBoxDefaultButton.Button2')) 'Restore requires explicit confirmation and defaults to No'
-Add-Check ($versionLines.Count -ge 2 -and $versionLines[0].Trim() -eq '1.0.0.99' -and $versionLines[1].Trim() -eq 'FIX192') 'Product release identity is 1.0.0.99 / FIX192'
-Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.99")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.99")') -and $assembly.Contains('AssemblyInformationalVersion("FIX192")')) 'Assembly metadata matches the new immutable product release'
-Add-Check ($modules.Contains('ProgramVersion = "1.0.0.99"') -and $setup.Contains('#define MyAppVersion "1.0.0.99"') -and $setup.Contains('OutputBaseFilename=KomputeroweCentrumSerwisu_FIX192_INSTALATOR')) 'Updater and installer recipe share the new product version and FIX192 asset name'
+Add-Check ($versionLines.Count -ge 2 -and $versionLines[0].Trim() -eq '1.0.0.100' -and $versionLines[1].Trim() -eq 'FIX193') 'Product release identity is 1.0.0.100 / FIX193'
+Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.100")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.100")') -and $assembly.Contains('AssemblyInformationalVersion("FIX193")')) 'Assembly metadata matches the new immutable product release'
+Add-Check ($modules.Contains('ProgramVersion = "1.0.0.100"') -and $setup.Contains('#define MyAppVersion "1.0.0.100"') -and $setup.Contains('OutputBaseFilename=KomputeroweCentrumSerwisu_FIX193_INSTALATOR')) 'Updater and installer recipe share the new product version and FIX193 asset name'
 $buildAll=Read-Text 'BUILD_ALL.cmd';$buildManager=Read-Text 'BUILD_MANAGER.cmd';$legacyInstallerMenu=Read-Text 'BUILD_INSTALLERS.cmd'
-Add-Check ($buildAll.Contains('FIX192') -and $buildManager.Contains('FIX192') -and $legacyInstallerMenu.Contains('FIX192') -and -not $buildAll.Contains('FIX130')) 'All visible build menus identify the active FIX192 build'
-Add-Check ($main.Contains('UniversalWindowsMigrationPRO/1.0.0.99') -and $main.Contains('Radio Stream Probe/1.0.0.99') -and $main.Contains('NAPRAW - FIX192')) 'Application diagnostics and product report use the active FIX192 identity'
+Add-Check ($buildAll.Contains('FIX193') -and $buildManager.Contains('FIX193') -and $legacyInstallerMenu.Contains('FIX193') -and -not $buildAll.Contains('FIX130')) 'All visible build menus identify the active FIX193 build'
+Add-Check ($main.Contains('UniversalWindowsMigrationPRO/1.0.0.100') -and $main.Contains('Radio Stream Probe/1.0.0.100') -and $main.Contains('NAPRAW - FIX193')) 'Application diagnostics and product report use the active FIX193 identity'
 Add-Check ($sourceGate.Contains('CHECK_FIX137_SERVICE_PRO.ps1') -and $sourceGate.Contains('CHECK_FIX137_SERVICE_PRO.ps1" "Service desk')) 'Service PRO regression is active in CHECK_SOURCE'
-Add-Check (($required | Where-Object {$validator.Contains($_)}).Count -eq $required.Count) 'Full package validator requires the FIX192 regression and docs'
-Add-Check (($required | Where-Object {$allow -contains $_}).Count -eq $required.Count) 'Explicit source allowlist contains the FIX192 regression and docs'
-Add-Check (($required | Where-Object {$safe.Contains($_)}).Count -eq $required.Count) 'FIX192 test and docs are classified as safe tooling/documentation paths'
-Add-Check (($required | Where-Object {$changed.Contains($_)}).Count -eq $required.Count) 'FIX192 artifacts are included in release-preservation path classification'
-Add-Check ($manifest -match '(?m)^[0-9A-F]{64}\|CHECK_FIX137_SERVICE_PRO\.ps1$') 'PowerShell SHA-256 manifest contains FIX192 regression test'
-Add-Check ($payload.Contains('"CHECK_FIX137_SERVICE_PRO.ps1"') -and $payload.Contains('"1.0.0.99"') -and $payload.Contains('"FIX192"') -and $payload.Contains('"BUILD_ALL.cmd"') -and $payload.Contains('"KCS_FIX101_WORKER.cmd"')) 'Build provenance hashes Service PRO tests, active orchestration and worker with current release identity'
+Add-Check (($required | Where-Object {$validator.Contains($_)}).Count -eq $required.Count) 'Full package validator requires the FIX193 regression and docs'
+Add-Check (($required | Where-Object {$allow -contains $_}).Count -eq $required.Count) 'Explicit source allowlist contains the FIX193 regression and docs'
+Add-Check (($required | Where-Object {$safe.Contains($_)}).Count -eq $required.Count) 'FIX193 test and docs are classified as safe tooling/documentation paths'
+Add-Check (($required | Where-Object {$changed.Contains($_)}).Count -eq $required.Count) 'FIX193 artifacts are included in release-preservation path classification'
+Add-Check ($manifest -match '(?m)^[0-9A-F]{64}\|CHECK_FIX137_SERVICE_PRO\.ps1$') 'PowerShell SHA-256 manifest contains FIX193 regression test'
+Add-Check ($payload.Contains('"CHECK_FIX137_SERVICE_PRO.ps1"') -and $payload.Contains('"1.0.0.100"') -and $payload.Contains('"FIX193"') -and $payload.Contains('"BUILD_ALL.cmd"') -and $payload.Contains('"KCS_FIX101_WORKER.cmd"')) 'Build provenance hashes Service PRO tests, active orchestration and worker with current release identity'
 $failed=@($checks | Where-Object {-not $_.Passed})
 foreach($c in $checks){if($c.Passed){Write-Host ('[PASS] '+$c.Name)}else{Write-Host ('[FAIL] '+$c.Name)}}
-if($failed.Count){Write-Host ('[FAIL] FIX192 Service PRO: '+(($failed|ForEach-Object{$_.Name}) -join '; '));exit 1}
-Write-Host ('[PASS] FIX192 Service PRO regression checks: '+$checks.Count+'/'+$checks.Count)
+if($failed.Count){Write-Host ('[FAIL] FIX193 Service PRO: '+(($failed|ForEach-Object{$_.Name}) -join '; '));exit 1}
+Write-Host ('[PASS] FIX193 Service PRO regression checks: '+$checks.Count+'/'+$checks.Count)
 exit 0

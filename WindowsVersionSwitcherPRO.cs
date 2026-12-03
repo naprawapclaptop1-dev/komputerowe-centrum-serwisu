@@ -395,7 +395,7 @@ namespace NaprawaPC.WindowsSwitcher
                 g.DrawRectangle(edge,r);
             Rectangle textRect=r;
             if(Image!=null){int img=Math.Min(TileColor.IsEmpty?20:32,Math.Min(r.Height-8,Image.Width));Rectangle ir=new Rectangle(r.Left+10,r.Top+(r.Height-img)/2,img,img);g.DrawImage(Image,ir);textRect=new Rectangle(r.Left+img+16,r.Top,r.Width-img-20,r.Height);}
-            TextRenderer.DrawText(g,PolishDisplayText(Text),Font,textRect,primary?Color.FromArgb(15,19,27):Enabled?ForeColor:Color.FromArgb(169,184,198),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g,PolishDisplayText(Text),Font,textRect,primary?Color.FromArgb(15,19,27):Enabled?ForeColor:Color.FromArgb(169,184,198),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|(TileColor.IsEmpty?(TextFormatFlags)0:TextFormatFlags.WordBreak));
             if(Focused)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(r,-5,-5));
         }
         private string PolishDisplayText(string value)
@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.99";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.100";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.99";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.100";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2139,7 +2139,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3306,11 +3306,21 @@ namespace NaprawaPC.WindowsSwitcher
             ButtonAt(assistant,"URUCHOM ASYSTENTA",16,90,sideW-32,delegate{ShowPage("AI Service Assistant");});
 
             // Six large primary actions in a compact, balanced three-column grid.
-            int quickY=514,quickH=276;
+            int needed193=0,height193=68;
+            using(Font largest193=new Font("Segoe UI",15,FontStyle.Bold)){
+                foreach(string caption193 in new[]{"INTELIGENTNA MIGRACJA","KOPIA / ODZYSKIWANIE","DIAGNOSTYKA SPRZĘTU","HISTORIA / ROLLBACK","KARTOTEKA KLIENTÓW","NAPRAWA WINDOWS","RAPORT SERWISOWY"}){
+                    Size measured193=TextRenderer.MeasureText(caption193,largest193);
+                    needed193=Math.Max(needed193,measured193.Width+70);
+                    height193=Math.Max(height193,(int)Math.Ceiling((2*measured193.Height+18)/layoutScaleY));
+                }
+            }
+            int qCols=3;
+            while(qCols>1 && UX((width-48-(qCols-1)*12)/qCols)<needed193)qCols--;
+            int quickY=514,quickH=48+((9+qCols-1)/qCols)*(height193+9);
             Panel quick=Card(p,"NAJCZĘŚCIEJ UŻYWANE NARZĘDZIA",12,quickY,width,quickH);
             string[] qLabels=new string[]{"DIAGNOSTYKA SPRZĘTU","KOPIA / ODZYSKIWANIE","INTELIGENTNA MIGRACJA","STEROWNIKI PRO","RAPORT SERWISOWY","NAPRAWA WINDOWS","KARTOTEKA KLIENTÓW","TRYB OFFLINE","HISTORIA / ROLLBACK"};
             string[] qPages=new string[]{"Hardware Intelligence PRO","Backup Recovery ULTIMATE","Migration Intelligence PRO","Driver Download Center","Service Report Designer","Naprawa Windows","Serwis klientów","Naprawa offline","Operation Recovery Center"};
-            int qCols=3,qGap=12,qW=(width-48-2*qGap)/qCols;
+            int qGap=12,qW=(width-48-(qCols-1)*qGap)/qCols;
             dashboardTiles.Clear();
             List<string> ordered=new List<string>();
             foreach(string id in tileOrder)if(Array.IndexOf(qPages,id)>=0 && !ordered.Contains(id))ordered.Add(id);
@@ -3318,32 +3328,40 @@ namespace NaprawaPC.WindowsSwitcher
             tileOrder.Clear();tileOrder.AddRange(ordered);
             for(int qi=0;qi<qLabels.Length;qi++){
                 int index=Array.IndexOf(qPages,tileOrder[qi]);
-                PremiumButton tile=(PremiumButton)ButtonAt(quick,qLabels[index],20+(qi%qCols)*(qW+qGap),39+(qi/qCols)*77,qW,68,
+                PremiumButton tile=(PremiumButton)ButtonAt(quick,qLabels[index],20+(qi%qCols)*(qW+qGap),39+(qi/qCols)*(height193+9),qW,height193,
                     delegate(object sender,EventArgs e){ShowPage((string)((Button)sender).Tag);});
                 ConfigureTile(tile,qi);
             }
 
             // Lower row is moved down to leave breathing room under the third quick-action row.
-            int bottomY=800,bottomH=122,bottomGap=gap,bottomW=(width-24-2*bottomGap)/3;
+            int bottomY=quickY+quickH+12,bottomH=176,bottomGap=gap,bottomW=(width-24-2*bottomGap)/3;
             Panel activity=Card(p,"OSTATNIE CZYNNOŚCI",12,bottomY,bottomW,bottomH);
             string last=logHistory.Count>0?logHistory[logHistory.Count-1]:"Brak zapisanych operacji w tej sesji.";
-            LabelAt(activity,last,16,43,bottomW-32,35);
-            ButtonAt(activity,"OTWÓRZ DZIENNIK",16,80,bottomW-32,delegate{ShowPage("Dziennik operacji");});
+            LabelAt(activity,last,16,43,bottomW-32,76);
+            ButtonAt(activity,"OTWÓRZ DZIENNIK",16,128,bottomW-32,delegate{ShowPage("Dziennik operacji");});
             Panel system=Card(p,"PŁYTA GŁÓWNA I ROZRUCH",12+bottomW+bottomGap,bottomY,bottomW,bottomH);
-            dashSensorLabel=LabelAt(system,"Czujniki: odczyt w toku...",16,43,bottomW-32,20);
-            dashFirmwareLabel=LabelAt(system,"BIOS / płyta / UEFI: odczyt w toku...",16,64,bottomW-32,20);
-            ButtonAt(system,"DIAGNOSTYKA SPRZĘTU",16,80,bottomW-32,delegate{ShowPage("Hardware Intelligence PRO");});
+            dashSensorLabel=LabelAt(system,"Czujniki: odczyt w toku...",16,43,bottomW-32,39);
+            dashFirmwareLabel=LabelAt(system,"BIOS / płyta / UEFI: odczyt w toku...",16,84,bottomW-32,39);
+            ButtonAt(system,"DIAGNOSTYKA SPRZĘTU",16,128,bottomW-32,delegate{ShowPage("Hardware Intelligence PRO");});
+            ToolTip details193=new ToolTip{AutoPopDelay=20000};
+            foreach(Panel box193 in new Panel[]{activity,system})foreach(Control child193 in box193.Controls){
+                Label label193=child193 as Label;
+                if(label193==null)continue;
+                details193.SetToolTip(label193,label193.Text);
+                label193.TextChanged+=delegate{details193.SetToolTip(label193,label193.Text);};
+            }
+            system.Disposed+=delegate{details193.Dispose();};
             Panel tasks=Card(p,"ZADANIA I KONTROLA JAKOŚCI",12+2*(bottomW+bottomGap),bottomY,bottomW,bottomH);
-            LabelAt(tasks,isBusy?"Trwa wykonywanie operacji. Szczegóły znajdziesz w centrum zadań.":"Brak aktywnych zadań. Sprawdź gotowość przed migracją.",16,43,bottomW-32,35);
-            ButtonAt(tasks,"OTWÓRZ CENTRUM ZADAŃ",16,80,bottomW-32,delegate{ShowPage("Centrum zadań");});
+            LabelAt(tasks,isBusy?"Trwa wykonywanie operacji. Szczegóły znajdziesz w centrum zadań.":"Brak aktywnych zadań. Sprawdź gotowość przed migracją.",16,43,bottomW-32,76);
+            ButtonAt(tasks,"OTWÓRZ CENTRUM ZADAŃ",16,128,bottomW-32,delegate{ShowPage("Centrum zadań");});
 
-            dashUpdatedLabel=LabelAt(p,"ODCZYT SPRZĘTU: uruchamianie...",12,932,width,18);
+            dashUpdatedLabel=LabelAt(p,"ODCZYT SPRZĘTU: uruchamianie...",12,bottomY+bottomH+10,width,26);
             dashUpdatedLabel.ForeColor=Color.FromArgb(133,158,176);
-            Panel shortcuts=Card(p,"Skróty serwisowe",12,962,width,145);
+            Panel shortcuts=Card(p,"Skróty serwisowe",12,bottomY+bottomH+46,width,145);
             int half=(width-50)/2;
             pinnedPicker=ToolPicker(shortcuts,"Ulubione",18,half,pinnedTools);
             recentPicker=ToolPicker(shortcuts,"Ostatnio otwierane",30+half,half,recentTools);
-            p.AutoScrollMinSize=new Size(0,UY(1122));
+            p.AutoScrollMinSize=new Size(0,UY(bottomY+bottomH+210));
             RefreshBackupStatus();
         }
 
@@ -5260,7 +5278,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX192" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX193" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
