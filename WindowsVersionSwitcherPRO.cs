@@ -346,7 +346,7 @@ namespace NaprawaPC.WindowsSwitcher
             if(k.Contains("sieć")||k.Contains("network"))return "network";
             if(k.Contains("radio"))return "music";
             if(k.Contains("performance")||k.Contains("wydajno")||k.Contains("cpu"))return "chart";
-            if(k.Contains("serwis")||k.Contains("klient"))return "briefcase";
+            if(k.Contains("serwis"))return "briefcase";
             if(k.Contains("licenc"))return "key";
             if(k.Contains("ram")||k.Contains("pamięci"))return "memory";
             if(k.Contains("zdrow"))return "heart";
@@ -544,9 +544,6 @@ namespace NaprawaPC.WindowsSwitcher
         private ListBox diskHealthList;
         private BackgroundWorker diskHealthWorker;
         private BackgroundWorker hardwareMonitorWorker;
-        private ListBox serviceCaseList;
-        private TextBox serviceClientBox, serviceDeviceBox, serviceProblemBox, serviceActionsBox, serviceNotesBox;
-        private string serviceCasesPath = "";
 
         private string notificationsPath = "";
         private string backupSchedulePath = "";
@@ -627,7 +624,6 @@ namespace NaprawaPC.WindowsSwitcher
                 configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"NaprawaPC","WindowsVersionSwitcher","settings.xml");
             }
             activityLogPath = Path.Combine(dataRoot,"Logs","activity.log");
-            serviceCasesPath = Path.Combine(dataRoot,"ServiceDesk","service-cases.xml");
             radioStationsPath = Path.Combine(dataRoot,"Radio","stations.xml");
             radioCatalogCachePath = Path.Combine(dataRoot,"Radio","world-catalog-cache.xml");
             notificationsPath = Path.Combine(dataRoot,"Notifications","history.xml");
@@ -635,7 +631,6 @@ namespace NaprawaPC.WindowsSwitcher
             compatibilityDbPath = Path.Combine(dataRoot,"CompatibilityDB","records.xml");
             Directory.CreateDirectory(Path.GetDirectoryName(compatibilityDbPath));
             Directory.CreateDirectory(Path.GetDirectoryName(activityLogPath));
-            Directory.CreateDirectory(Path.GetDirectoryName(serviceCasesPath));
             Directory.CreateDirectory(dataRoot);
             Directory.CreateDirectory(Path.GetDirectoryName(configPath));
 
@@ -1173,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.105";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.106";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1521,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.105";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.106";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2122,8 +2117,6 @@ namespace NaprawaPC.WindowsSwitcher
                 sizes.DropDownItems.Add(choice);
             }
             menu.Items.Add(sizes);
-            menu.Items.Add("Zlecenia i wyceny • Serwis PRO",null,delegate{ShowPage("Serwis PRO");});
-            menu.Items.Add("Historia i rozliczenia",null,delegate{Ledger197();});
             menu.Items.Add("Porównaj temperatury z dwóch CSV",null,delegate{CompareHeat191();});
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
@@ -2136,13 +2129,10 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Raport baterii",null,delegate{CreateBatteryReport();});
             menu.Items.Add("Zajętość dysków",null,delegate{ShowVolumeBars();});
             menu.Items.Add("Biblioteka usterek",null,delegate{BrowseFaults();});
-            menu.Items.Add("Zdjęcia przed i po naprawie",null,delegate{OpenCasePhotos();});
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
-            menu.Items.Add("Podobne usterki i historia sprzętu",null,delegate{SearchWorkshopCases();});
-            menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.105   Terminy, protokoły i wyceny.\r\n1.0.0.104   Rozliczenia, wyceny i raport klienta.\r\n1.0.0.103   Nowy nagłówek.\r\n1.0.0.102   Menu i wyszukiwanie.\r\n1.0.0.101   Wskaźniki sprzętu.\r\n1.0.0.100   Układ pulpitu.\r\n1.0.0.99   Raport końcowy.\r\n1.0.0.98   PDF i porównanie temperatur.\r\n1.0.0.97   Porównanie sprzętu.\r\n1.0.0.96   Automatyczne raporty CSV i HTML.\r\n1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"FIX199 • Diagnostyka, migracja, kopie i naprawa Windows. Usunięto obsługę zleceń.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2353,73 +2343,6 @@ namespace NaprawaPC.WindowsSwitcher
             }
         }
 
-        private void OpenCasePhotos()
-        {
-            string id=selectedServiceProCaseId;
-            try{
-                if(String.IsNullOrEmpty(id) || !Regex.IsMatch(id,@"\A[A-Za-z0-9_-]+\z") ||
-                   FindServiceProCase(LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases"),id)==null){
-                    MessageBox.Show(this,"Najpierw wybierz zapisane zlecenie w Serwisie PRO.");return;
-                }
-                string root=ServiceProPath(Path.Combine("Zdjecia",id));
-                Directory.CreateDirectory(root);
-                using(Form view=new Form()){
-                    view.Text="Zdjęcia zlecenia "+id+" • dodaj zdjęcia lub wybierz zapisane";
-                    view.Size=new Size(990,620);
-                    TableLayoutPanel columns=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};
-                    columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
-                    columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
-                    columns.Controls.Add(PhotoColumn(Path.Combine(root,"Przed"),"przed naprawą"),0,0);
-                    columns.Controls.Add(PhotoColumn(Path.Combine(root,"Po"),"po naprawie"),1,0);
-                    Button folder=new Button{Dock=DockStyle.Bottom,Height=38,Text="Otwórz folder zdjęć zlecenia"};
-                    folder.Click+=delegate{try{Process.Start(root);}catch(Exception ex){MessageBox.Show(ex.Message);}};
-                    view.Controls.Add(columns);view.Controls.Add(folder);view.ShowDialog(this);
-                }
-            }catch(Exception ex){MessageBox.Show(this,ex.Message,"Zdjęcia zlecenia");}
-        }
-
-        private Panel PhotoColumn(string directory,string title)
-        {
-            Directory.CreateDirectory(directory);
-            Panel panel=new Panel{Dock=DockStyle.Fill};
-            Button add=new Button{Dock=DockStyle.Top,Height=40,Text="Dodaj zdjęcia "+title};
-            ComboBox files=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};
-            PictureBox preview=new PictureBox{Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom};
-            panel.Controls.Add(preview);panel.Controls.Add(files);panel.Controls.Add(add);
-            preview.Disposed+=delegate{if(preview.Image!=null)preview.Image.Dispose();};
-            files.SelectedIndexChanged+=delegate{
-                Image old=preview.Image;preview.Image=null;if(old!=null)old.Dispose();
-                if(files.SelectedIndex<0)return;
-                try{
-                    using(Image image=Image.FromFile(Path.Combine(directory,files.Text)))preview.Image=new Bitmap(image);
-                }catch(Exception ex){MessageBox.Show(ex.Message,"Odczyt zdjęcia");}
-            };
-            foreach(string path in Directory.GetFiles(directory)){
-                if(Regex.IsMatch(path,@"\.(png|jpe?g)$",RegexOptions.IgnoreCase))files.Items.Add(Path.GetFileName(path));
-            }
-            if(files.Items.Count>0)files.SelectedIndex=files.Items.Count-1;
-            add.Click+=delegate{
-                using(OpenFileDialog picker=new OpenFileDialog{Multiselect=true,Filter="Zdjęcia|*.jpg;*.jpeg;*.png"}){
-                    if(picker.ShowDialog(panel)!=DialogResult.OK)return;
-                    foreach(string source in picker.FileNames){
-                        string name=Guid.NewGuid().ToString("N").Substring(0,8)+"-"+Path.GetFileName(source);
-                        string target=Path.Combine(directory,name);
-                        string temporary=target+".tmp";
-                        try{
-                            File.Copy(source,temporary,false);
-                            using(Image image=Image.FromFile(temporary)){
-                                if(image.Width<1)throw new InvalidDataException("Nieprawidłowy obraz.");
-                            }
-                            File.Move(temporary,target);
-                            files.SelectedIndex=files.Items.Add(name);
-                        }catch(Exception ex){MessageBox.Show(ex.Message,"Dodawanie zdjęcia");}
-                        finally{try{if(File.Exists(temporary))File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
-                    }
-                }
-            };
-            return panel;
-        }
-
         private bool transferTestActive;
         private void MeasureFolderTransfer()
         {
@@ -2456,133 +2379,6 @@ namespace NaprawaPC.WindowsSwitcher
                 };
                 transferTestActive=true;AppendLog("Rozpoczęto pomiar transferu w "+directory);
                 worker.RunWorkerAsync();
-            }
-        }
-        private void SearchWorkshopCases()
-        {
-            XmlDocument cases;
-            try { cases=LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases"); }
-            catch(Exception ex){MessageBox.Show(this,ex.Message,"Odczyt zleceń");return;}
-            using(Form view=new Form()){
-                view.Text="Podobne usterki i historia sprzętu";
-                view.Size=new Size(920,620);
-                Label hint=new Label{Dock=DockStyle.Top,Height=32,Text="Wpisz objawy, model, numer seryjny lub numer zlecenia. Wyniki są uporządkowane według liczby pasujących słów."};
-                TextBox query=new TextBox{Dock=DockStyle.Top};
-                SplitContainer split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal};
-                ListBox hits=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true};
-                TextBox detail=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical};
-                split.Panel1.Controls.Add(hits);split.Panel2.Controls.Add(detail);
-                view.Controls.Add(split);view.Controls.Add(query);view.Controls.Add(hint);
-                List<XmlElement> shown=new List<XmlElement>();
-                hits.SelectedIndexChanged+=delegate{
-                    if(hits.SelectedIndex<0)return;
-                    XmlElement item=shown[hits.SelectedIndex];
-                    detail.Text="Zgłoszenie: "+ServiceProRead(item,"Issue")+Environment.NewLine+
-                        "Wykonane prace: "+ServiceProRead(item,"Actions")+Environment.NewLine+
-                        "Zalecenia: "+ServiceProRead(item,"Recommendations")+Environment.NewLine+
-                        "Status: "+item.GetAttribute("status");
-                };
-                EventHandler refresh=delegate{
-                    string[] words=query.Text.Trim().Split(new char[]{' '},StringSplitOptions.RemoveEmptyEntries);
-                    SortedDictionary<int,List<XmlElement>> ranked=new SortedDictionary<int,List<XmlElement>>();
-                    foreach(XmlElement item in cases.SelectNodes("/ServiceProCases/Case")){
-                        string source=item.GetAttribute("id")+" "+ServiceProRead(item,"Serial")+" "+ServiceProRead(item,"Device")+" "+
-                            ServiceProRead(item,"Issue")+" "+ServiceProRead(item,"Actions")+" "+ServiceProRead(item,"Recommendations");
-                        int score=0;
-                        foreach(string word in words)if(source.IndexOf(word,StringComparison.OrdinalIgnoreCase)>=0)score++;
-                        if(score==0 && words.Length>0)continue;
-                        if(!ranked.ContainsKey(-score))ranked[-score]=new List<XmlElement>();
-                        ranked[-score].Add(item);
-                    }
-                    hits.BeginUpdate();
-                    try{
-                        hits.Items.Clear();shown.Clear();detail.Clear();
-                        foreach(List<XmlElement> group in ranked.Values)foreach(XmlElement item in group){
-                            shown.Add(item);
-                            hits.Items.Add(item.GetAttribute("id")+" • "+ServiceProRead(item,"Device")+" • "+ServiceProRead(item,"Serial")+" • "+ServiceProRead(item,"Issue").Replace("\r"," ").Replace("\n"," "));
-                        }
-                        if(shown.Count>0)hits.SelectedIndex=0;
-                        else detail.Text="Brak pasujących zleceń.";
-                    }finally{hits.EndUpdate();}
-                };
-                query.TextChanged+=refresh;
-                XmlElement current=FindServiceProCase(cases,selectedServiceProCaseId??"");
-                if(current!=null)query.Text=ServiceProRead(current,"Issue");
-                refresh(query,EventArgs.Empty);
-                view.Shown+=delegate{query.Focus();query.SelectAll();};
-                view.ShowDialog(this);
-            }
-        }
-
-        private void ShowWorkshopDocuments()
-        {
-            using(Form editor=new Form()){
-                editor.Text="Dokumenty serwisowe • zapis HTML i wydruk z przeglądarki";
-                editor.Size=new Size(760,700);
-                TableLayoutPanel layout=new TableLayoutPanel();
-                layout.Dock=DockStyle.Fill;layout.AutoScroll=true;layout.Padding=new Padding(12);
-                layout.ColumnCount=2;
-                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,175));
-                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-                editor.Controls.Add(layout);
-                ComboBox kind=new ComboBox();kind.DropDownStyle=ComboBoxStyle.DropDownList;
-                kind.Items.AddRange(new string[]{"Protokół przyjęcia","Wycena naprawy","Certyfikat naprawy","Karta gwarancyjna","Protokół odbioru"});
-                kind.SelectedIndex=0;kind.Dock=DockStyle.Fill;
-                layout.Controls.Add(new Label{Text="Rodzaj dokumentu",AutoSize=true},0,0);layout.Controls.Add(kind,1,0);
-                string[] names={"Numer zlecenia","Klient","PC / laptop i model","Numer seryjny","Stan i akcesoria","Zgłoszenie klienta","Wykonane prace","Warunki i termin gwarancji"};
-                TextBox[] fields=new TextBox[names.Length];
-                for(int i=0;i<names.Length;i++){
-                    layout.Controls.Add(new Label{Text=names[i],AutoSize=true},0,i+1);
-                    fields[i]=new TextBox();fields[i].Dock=DockStyle.Fill;
-                    if(i>=4){fields[i].Multiline=true;fields[i].Height=45;fields[i].ScrollBars=ScrollBars.Vertical;}
-                    layout.Controls.Add(fields[i],1,i+1);
-                }
-                fields[0].Text=selectedServiceProCaseId;
-                if(!String.IsNullOrEmpty(selectedServiceProCaseId)){
-                    try{
-                        XmlDocument cases=LoadServiceProXml(ServiceProPath("cases.xml"),"ServiceProCases");
-                        XmlElement item=FindServiceProCase(cases,selectedServiceProCaseId);
-                        if(item!=null){
-                            fields[1].Text=ServiceProRead(item,"Client");
-                            fields[2].Text=ServiceProRead(item,"Device");
-                            fields[3].Text=ServiceProRead(item,"Serial");
-                            fields[5].Text=ServiceProRead(item,"Issue");
-                            fields[6].Text=ServiceProRead(item,"Actions");
-                        }
-                    }catch(Exception ex){MessageBox.Show(this,ex.Message,"Odczyt danych zlecenia");}
-                }
-                NumericUpDown parts=new NumericUpDown(),labor=new NumericUpDown();
-                foreach(NumericUpDown amount in new NumericUpDown[]{parts,labor}){amount.DecimalPlaces=2;amount.Maximum=1000000;}
-                layout.Controls.Add(new Label{Text="Części (zł)",AutoSize=true},0,9);layout.Controls.Add(parts,1,9);
-                layout.Controls.Add(new Label{Text="Robocizna (zł)",AutoSize=true},0,10);layout.Controls.Add(labor,1,10);
-                CheckedListBox checks=new CheckedListBox();checks.CheckOnClick=true;checks.Width=360;checks.Height=105;
-                checks.Items.AddRange(new object[]{"Uruchomienie komputera","Kontrola zgłoszonej usterki","Test po naprawie","Sprawdzenie danych z klientem","Zwrot akcesoriów"});
-                layout.Controls.Add(new Label{Text="Kontrola przy odbiorze",AutoSize=true},0,11);layout.Controls.Add(checks,1,11);
-                Button save=new Button{Text="Zapisz i otwórz do wydruku",AutoSize=true};layout.Controls.Add(save,1,12);
-                save.Click+=delegate{
-                    if(fields[0].Text.Trim().Length==0 || fields[2].Text.Trim().Length==0){
-                        MessageBox.Show(editor,"Wpisz numer zlecenia i model sprzętu.");return;
-                    }
-                    if(kind.SelectedIndex==3 && fields[7].Text.Trim().Length==0){
-                        MessageBox.Show(editor,"Wpisz warunki i termin gwarancji.");return;
-                    }
-                    using(SaveFileDialog dialog=new SaveFileDialog()){
-                        dialog.Filter="Dokument HTML|*.html";dialog.FileName=kind.Text+" "+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".html";
-                        if(dialog.ShowDialog(editor)!=DialogResult.OK)return;
-                        StringBuilder html=new StringBuilder("<!doctype html><html lang='pl'><meta charset='utf-8'><title>"+kind.Text+"</title><style>body{font:16px Arial;max-width:760px;margin:40px auto;color:#142539}h1{border-bottom:3px solid #186680}p{white-space:pre-wrap;overflow-wrap:anywhere}</style><body>Komputerowe Centrum Serwisu<h1>"+kind.Text+"</h1>"+DateTime.Today.ToString("dd-MM-yyyy"));
-                        for(int i=0;i<fields.Length;i++){
-                            if(fields[i].Text.Trim().Length==0 || (i==7 && kind.SelectedIndex!=3))continue;
-                            html.Append("<p><b>"+names[i]+"</b><br>"+WebUtility.HtmlEncode(fields[i].Text)+"</p>");
-                        }
-                        if(kind.SelectedIndex==1)html.Append("<p>Części "+parts.Value.ToString("N2")+" zł<br>Robocizna "+labor.Value.ToString("N2")+" zł</p><h2>Razem "+(parts.Value+labor.Value).ToString("N2")+" zł</h2>");
-                        if(kind.SelectedIndex==4)for(int i=0;i<checks.Items.Count;i++)
-                            html.Append("<p>"+(checks.GetItemChecked(i)?"[x] ":"[ ] ")+checks.Items[i]+"</p>");
-                        html.Append("<br><br><p>Podpis serwisu __________________     Podpis klienta __________________</p></body></html>");
-                        try{File.WriteAllText(dialog.FileName,html.ToString(),Encoding.UTF8);Process.Start(dialog.FileName);}
-                        catch(Exception ex){MessageBox.Show(editor,ex.Message);}
-                    }
-                };
-                editor.ShowDialog(this);
             }
         }
         private void InspectVisibleLayout(Control parent, StringBuilder report)
@@ -2792,19 +2588,13 @@ namespace NaprawaPC.WindowsSwitcher
             AddNav("Dziennik operacji","Dziennik operacji",0);
             AddNav("Windows 11 Bypass","Weryfikacja zgodności Windows 11",0);
             AddNav("Kreator USB","Kreator nośnika USB",0);
-            AddNav("Raporty serwisowe","Raporty serwisowe",0);
+            AddNav("Raporty serwisowe","Raporty techniczne",0);
             AddNav("Sterowniki PRO","Centrum sterowników",0);
             AddNav("Naprawa Windows","Naprawa systemu Windows",0);
             AddNav("Analiza BSOD","Analiza błędów BSOD",0);
             AddNav("Aktualizator PRO","Aktualizator programu",0);
             AddNav("Monitor sprzętu","Monitor sprzętu",0);
             AddNav("Zdrowie dysków","Stan dysków",0);
-            AddNav("Serwis klientów","Obsługa klientów",0);
-            AddNav("Serwis PRO","Zlecenia i diagnostyka Serwis PRO",0);
-            AddNav("Magazyn części PRO","Magazyn części i podzespołów",0);
-            AddNav("Historia serwisu PRO","Historia operacji serwisowych",0);
-            AddNav("Kopia danych serwisu PRO","Kopie kartoteki i magazynu",0);
-            AddNav("Kalendarz wizyt PRO","Terminy, przyjęcia i eksport kalendarza",0);
             AddNav("Kontrola integralności","Kontrola integralności",0);
             AddNav("Konfiguracja PRO","Ustawienia i konfiguracja",0);
             AddNav("Raport przed migracją","Raport przed migracją",0);
@@ -2838,14 +2628,12 @@ namespace NaprawaPC.WindowsSwitcher
             AddNav("Wi-Fi Analyzer PRO","Analizator Wi-Fi",0);
             AddNav("Windows File Recovery","Odzyskiwanie plików Windows",0);
             AddNav("App Compatibility Center","Zgodność aplikacji",0);
-            AddNav("Build Manager PRO","Menedżer kompilacji",0);
             AddNav("Migration Intelligence PRO","Inteligentna migracja",0);
             AddNav("Backup Recovery ULTIMATE","Kopia i odzyskiwanie",0);
             AddNav("Hardware Intelligence PRO","Diagnostyka sprzętu",0);
             AddNav("Windows Compatibility DB","Baza zgodności Windows",0);
             AddNav("Universal Boot Repair","Naprawa rozruchu",0);
             AddNav("Driver Download Center","Pobieranie sterowników",0);
-            AddNav("Service Report Designer","Kreator raportów serwisowych",0);
             AddNav("Operation Recovery Center","Odzyskiwanie operacji",0);
             AddNav("Migracja PC PRO","Migracja danych komputera",0);
             AddNav("Zdrowie PC","Stan zdrowia komputera",0);
@@ -2958,18 +2746,13 @@ namespace NaprawaPC.WindowsSwitcher
                 case "Dziennik operacji": return "Dziennik operacji";
                 case "Windows 11 Bypass": return "Weryfikacja zgodności Windows 11";
                 case "Kreator USB": return "Kreator nośnika USB";
-                case "Raporty serwisowe": return "Raporty serwisowe";
+                case "Raporty serwisowe": return "Raporty techniczne";
                 case "Sterowniki PRO": return "Centrum sterowników";
                 case "Naprawa Windows": return "Naprawa systemu Windows";
                 case "Analiza BSOD": return "Analiza błędów BSOD";
                 case "Aktualizator PRO": return "Aktualizacje globalne";
                 case "Monitor sprzętu": return "Monitor sprzętu";
                 case "Zdrowie dysków": return "Stan dysków";
-                case "Serwis klientów": return "Obsługa klientów";
-                case "Serwis PRO": return "Zlecenia serwisowe PRO";
-                case "Magazyn części PRO": return "Magazyn części PRO";
-                case "Historia serwisu PRO": return "Historia serwisu PRO";
-                case "Kopia danych serwisu PRO": return "Kopia danych serwisu PRO";
                 case "Kontrola integralności": return "Kontrola integralności";
                 case "Konfiguracja PRO": return "Ustawienia i konfiguracja";
                 case "Raport przed migracją": return "Raport przed migracją";
@@ -3003,14 +2786,12 @@ namespace NaprawaPC.WindowsSwitcher
                 case "Wi-Fi Analyzer PRO": return "Analizator Wi-Fi";
                 case "Windows File Recovery": return "Odzyskiwanie plików Windows";
                 case "App Compatibility Center": return "Zgodność aplikacji";
-                case "Build Manager PRO": return "Menedżer kompilacji";
                 case "Migration Intelligence PRO": return "Inteligentna migracja";
                 case "Backup Recovery ULTIMATE": return "Kopia i odzyskiwanie";
                 case "Hardware Intelligence PRO": return "Diagnostyka sprzętu";
                 case "Windows Compatibility DB": return "Baza zgodności Windows";
                 case "Universal Boot Repair": return "Naprawa rozruchu";
                 case "Driver Download Center": return "Pobieranie sterowników";
-                case "Service Report Designer": return "Kreator raportów serwisowych";
                 case "Operation Recovery Center": return "Odzyskiwanie operacji";
                 case "Migracja PC PRO": return "Migracja danych komputera";
                 case "Zdrowie PC": return "Stan zdrowia komputera";
@@ -3027,7 +2808,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {"NEXUS ULTIMATE","Centrum migracji i napraw"},
                 {"NEXUS PREMIUM","PROFESJONALNY"},{"NEXUS FUTURE","FUTURYSTYCZNY"},{"NEXUS PRO GLASS","SZKLANY"},
                 {"AI SERVICE ASSISTANT","ASYSTENT SERWISOWY AI"},{"QUALITY CONTROL PRO","KONTROLA JAKOŚCI"},
-                {"QUALITY CONTROL","KONTROLA JAKOŚCI"},{"BUILD MANAGER PRO","MENEDŻER KOMPILACJI"},
+                {"QUALITY CONTROL","KONTROLA JAKOŚCI"},
                 {"BUILD MANAGER","MENEDŻER KOMPILACJI"},{"APPLICATION MIGRATION","MIGRACJA APLIKACJI"},
                 {"SECURITY & ALERT CENTER","CENTRUM BEZPIECZEŃSTWA I OSTRZEŻEŃ"},
                 {"ROLLBACK MANAGER","COFANIE ZMIAN"},{"CPU & RAM BENCHMARK","TEST PROCESORA I RAM"},
@@ -3037,7 +2818,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {"MIGRATION INTELLIGENCE","INTELIGENTNA MIGRACJA"},{"BACKUP & RECOVERY","KOPIA I ODZYSKIWANIE"},
                 {"HARDWARE INTELLIGENCE","DIAGNOSTYKA SPRZĘTU"},{"WINDOWS COMPATIBILITY DB","BAZA ZGODNOŚCI WINDOWS"},
                 {"UNIVERSAL BOOT REPAIR","NAPRAWA ROZRUCHU"},{"DRIVER DOWNLOAD CENTER","POBIERANIE STEROWNIKÓW"},
-                {"SERVICE REPORT DESIGNER","KREATOR RAPORTÓW SERWISOWYCH"},{"OPERATION RECOVERY CENTER","ODZYSKIWANIE OPERACJI"},
+                {"OPERATION RECOVERY CENTER","ODZYSKIWANIE OPERACJI"},
                 {"DASHBOARD","PULPIT"},{"SETTINGS","USTAWIENIA"},{"BACKUP","KOPIA ZAPASOWA"},
                 {"RESTORE","PRZYWRACANIE"},{"DIAGNOSTICS","DIAGNOSTYKA"},{"TOOLS","NARZĘDZIA"},
                 {"INSTALLATION","INSTALACJA"},{"REPORTS","RAPORTY"},{"SEARCH","SZUKAJ"},
@@ -3054,7 +2835,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {"BACKUP + RESTORE","KOPIA ZAPASOWA I PRZYWRACANIE"},
                 {"REGISTRY BACKUP PRO","KOPIA REJESTRU WINDOWS"},
                 {"DRIVER DOWNLOAD CENTER","CENTRUM POBIERANIA STEROWNIKÓW"},
-                {"SERVICE REPORT DESIGNER","KREATOR RAPORTÓW SERWISOWYCH"},
+                
                 {"FILE RECOVERY","ODZYSKIWANIE PLIKÓW"},
                 {"DEVICE MANAGER","MENEDŻER URZĄDZEŃ"},
                 {"DISM RESTOREHEALTH","NAPRAWA OBRAZU WINDOWS (DISM)"},
@@ -3237,12 +3018,6 @@ namespace NaprawaPC.WindowsSwitcher
             if(id=="Aktualizator PRO") BuildUpdaterPage();
             if(id=="Monitor sprzętu") BuildHardwareMonitorPage();
             if(id=="Zdrowie dysków") BuildDiskHealthPage();
-            if(id=="Serwis klientów") BuildServiceDeskPage();
-            if(id=="Serwis PRO") BuildServiceProPage();
-            if(id=="Magazyn części PRO") BuildServiceProPartsPage();
-            if(id=="Historia serwisu PRO") BuildServiceProHistoryPage();
-            if(id=="Kopia danych serwisu PRO") BuildServiceProBackupPage();
-            if(id=="Kalendarz wizyt PRO") BuildServiceProAppointmentsPage();
             if(id=="Kontrola integralności") BuildIntegrityPage();
             if(id=="Konfiguracja PRO") BuildConfigurationPage();
             if(id=="Raport przed migracją") BuildMigrationReadinessPage();
@@ -3276,14 +3051,12 @@ namespace NaprawaPC.WindowsSwitcher
             if(id=="Wi-Fi Analyzer PRO") BuildWifiAnalyzerPage();
             if(id=="Windows File Recovery") BuildWindowsFileRecoveryPage();
             if(id=="App Compatibility Center") BuildAppCompatibilityPage();
-            if(id=="Build Manager PRO") BuildBuildManagerPage();
             if(id=="Migration Intelligence PRO") BuildMigrationIntelligencePage();
             if(id=="Backup Recovery ULTIMATE") BuildBackupRecoveryUltimatePage();
             if(id=="Hardware Intelligence PRO") BuildHardwareIntelligencePage();
             if(id=="Windows Compatibility DB") BuildWindowsCompatibilityDatabasePage();
             if(id=="Universal Boot Repair") BuildUniversalBootRepairPage();
             if(id=="Driver Download Center") BuildDriverDownloadCenterPage();
-            if(id=="Service Report Designer") BuildServiceReportDesignerPage();
             if(id=="Operation Recovery Center") BuildOperationRecoveryCenterPage();
             if(id=="Migracja PC PRO") BuildPcMigrationTransferPage();
             if(id=="Zdrowie PC") BuildPcHealthCenterPage();
@@ -3392,7 +3165,7 @@ namespace NaprawaPC.WindowsSwitcher
             // Six large primary actions in a compact, balanced three-column grid.
             int needed193=0,height193=68;
             using(Font largest193=new Font("Segoe UI",15,FontStyle.Bold)){
-                foreach(string caption193 in new[]{"INTELIGENTNA MIGRACJA","KOPIA / ODZYSKIWANIE","DIAGNOSTYKA SPRZĘTU","HISTORIA / ROLLBACK","KARTOTEKA KLIENTÓW","NAPRAWA WINDOWS","RAPORT SERWISOWY"}){
+                foreach(string caption193 in new[]{"INTELIGENTNA MIGRACJA","KOPIA / ODZYSKIWANIE","DIAGNOSTYKA SPRZĘTU","HISTORIA / ROLLBACK","MONITOR SPRZĘTU","NAPRAWA WINDOWS","RAPORT TECHNICZNY"}){
                     Size measured193=TextRenderer.MeasureText(caption193,largest193);
                     needed193=Math.Max(needed193,measured193.Width+70);
                     height193=Math.Max(height193,(int)Math.Ceiling((2*measured193.Height+18)/layoutScaleY));
@@ -3402,8 +3175,8 @@ namespace NaprawaPC.WindowsSwitcher
             while(qCols>1 && UX((width-48-(qCols-1)*12)/qCols)<needed193)qCols--;
             int quickY=563,quickH=48+((9+qCols-1)/qCols)*(height193+9);
             Panel quick=Card(p,"NAJCZĘŚCIEJ UŻYWANE NARZĘDZIA",12,quickY,width,quickH);
-            string[] qLabels=new string[]{"DIAGNOSTYKA SPRZĘTU","KOPIA / ODZYSKIWANIE","INTELIGENTNA MIGRACJA","STEROWNIKI PRO","RAPORT SERWISOWY","NAPRAWA WINDOWS","KARTOTEKA KLIENTÓW","TRYB OFFLINE","HISTORIA / ROLLBACK"};
-            string[] qPages=new string[]{"Hardware Intelligence PRO","Backup Recovery ULTIMATE","Migration Intelligence PRO","Driver Download Center","Service Report Designer","Naprawa Windows","Serwis klientów","Naprawa offline","Operation Recovery Center"};
+            string[] qLabels=new string[]{"DIAGNOSTYKA SPRZĘTU","KOPIA / ODZYSKIWANIE","INTELIGENTNA MIGRACJA","STEROWNIKI PRO","RAPORT TECHNICZNY","NAPRAWA WINDOWS","MONITOR SPRZĘTU","TRYB OFFLINE","HISTORIA / ROLLBACK"};
+            string[] qPages=new string[]{"Hardware Intelligence PRO","Backup Recovery ULTIMATE","Migration Intelligence PRO","Driver Download Center","Raporty serwisowe","Naprawa Windows","Monitor sprzętu","Naprawa offline","Operation Recovery Center"};
             int qGap=12,qW=(width-48-(qCols-1)*qGap)/qCols;
             dashboardTiles.Clear();
             List<string> ordered=new List<string>();
@@ -3560,7 +3333,7 @@ namespace NaprawaPC.WindowsSwitcher
             return String.Join(" • ",labels.ToArray());
         }
 
-        private void SaveComparison191(string content,string heading198="Raport końcowy serwisu"){
+        private void SaveComparison191(string content,string heading198="Raport techniczny"){
             using(var picker=new SaveFileDialog{Filter="Dokument PDF|*.pdf",FileName="Porownanie_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".pdf"}){
                 if(picker.ShowDialog()!=DialogResult.OK)return;
                 try{
@@ -3585,7 +3358,7 @@ namespace NaprawaPC.WindowsSwitcher
                             if(count<1)throw new InvalidOperationException("Za mały format strony.");
                             g.DrawString(content.Substring(0,count),body,Brushes.Black,box,fmt);
                             content=content.Substring(count);
-                            g.DrawString("Raport serwisowy     •     "+(++page),body,Brushes.DimGray,r.Left,r.Bottom-24);
+                            g.DrawString("Raport techniczny     •     "+(++page),body,Brushes.DimGray,r.Left,r.Bottom-24);
                             ev.HasMorePages=content.Length>0;
                         };
                         doc.Print();
@@ -3679,7 +3452,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if(old.Length!=data.Count||old[0]!="KCS190")throw new FormatException("Nieprawidłowy zapis stanu sprzętu.");
                 var report=new System.Text.StringBuilder();
                 report.AppendLine("PRZED   "+old[1]+"   "+old[2]).AppendLine("PO   "+data[1]+"   "+data[2]);
-                if(old[1]!=data[1])report.AppendLine("Uwaga! Różne nazwy komputerów. Sprawdź zlecenie.");
+                if(old[1]!=data[1])report.AppendLine("Uwaga! Różne nazwy komputerów. Sprawdź zgodność sprzętu.");
                 for(int i=3;i<data.Count;i++){
                     string state=old[i].Contains("?")||data[i].Contains("?")?"Niepełny odczyt":old[i]==data[i]?"Bez zmian":"Zmiana";
                     report.AppendLine().AppendLine(fields[i-3].Split(' ')[0]+" — "+state).AppendLine("Przed: "+old[i]).AppendLine("Po: "+data[i]);
@@ -3696,15 +3469,15 @@ namespace NaprawaPC.WindowsSwitcher
             scan.RunWorkerAsync();
         }
         private void ShowComparison191(string result){
-                Form win=new Form{Text="Raport końcowy serwisu",Width=940,Height=700,MinimumSize=new Size(540,410),Padding=new Padding(16),BackColor=Color.FromArgb(26,39,57),Font=new Font("Segoe UI",11)};
-                TextBox editor=new TextBox{Dock=DockStyle.Fill,Multiline=true,ScrollBars=ScrollBars.Vertical,MaxLength=2000000,Text="Zlecenie     "+DateTime.Now.ToString("d")+"\r\n\r\nWykonane prace\r\n\r\nZalecenia\r\n\r\n"+result};
+                Form win=new Form{Text="Raport techniczny",Width=940,Height=700,MinimumSize=new Size(540,410),Padding=new Padding(16),BackColor=Color.FromArgb(26,39,57),Font=new Font("Segoe UI",11)};
+                TextBox editor=new TextBox{Dock=DockStyle.Fill,Multiline=true,ScrollBars=ScrollBars.Vertical,MaxLength=2000000,Text="Pomiar     "+DateTime.Now.ToString("d")+"\r\n\r\nWykonane prace\r\n\r\nZalecenia\r\n\r\n"+result};
                 FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(0,10,0,0)};
                 Button add=new Button{Text="Dołącz wynik TXT",AutoSize=true};
                 Button txt=new Button{Text="Zapisz TXT",AutoSize=true};
                 Button pdf=new Button{Text="Zapisz PDF",AutoSize=true,BackColor=Color.Turquoise};
                 bar.Controls.Add(add);bar.Controls.Add(txt);bar.Controls.Add(pdf);
                 win.Controls.Add(editor);win.Controls.Add(bar);
-                win.Controls.Add(new Label{Dock=DockStyle.Top,Height=72,ForeColor=Color.White,Text="Raport końcowy   /   Sprzęt i temperatury\r\nUzupełnij opis. Możesz dołączyć drugi wynik TXT. Sprawdź zgodność zlecenia."});
+                win.Controls.Add(new Label{Dock=DockStyle.Top,Height=72,ForeColor=Color.White,Text="Raport końcowy   /   Sprzęt i temperatury\r\nUzupełnij opis. Możesz dołączyć drugi wynik TXT. Sprawdź zgodność sprzętu."});
                 bool dirty=false;
                 editor.TextChanged+=delegate{dirty=true;};
                 add.Click+=delegate{
@@ -4589,14 +4362,14 @@ namespace NaprawaPC.WindowsSwitcher
         private void BuildReportsPage()
         {
             if(FindPage("Raporty serwisowe")!=null)return;
-            Panel p=NewPage("Raporty serwisowe","Raporty serwisowe");
+            Panel p=NewPage("Raporty serwisowe","Raporty techniczne");
             Panel report=Card(p,"RAPORT KOMPUTERA / MIGRACJI / KOPII ZAPASOWEJ",10,8,950,185);
-            LabelAt(report,"Raport obejmuje system i kompilację, model komputera, CPU, RAM, firmware, status kopii, wybrane ISO, SHA-256 i ostatnie wpisy dziennika.",18,45,900,45);
+            LabelAt(report,"Raport obejmuje system i kompilację, model komputera, CPU, RAM, firmware, status kopii, wybrane ISO, SHA-256.",18,45,900,45);
             ButtonAt(report,"Eksport HTML",18,105,160,delegate{ExportHtmlReport();});
             ButtonAt(report,"Eksport TXT",190,105,160,delegate{ExportTextReport();});
             ButtonAt(report,"Eksport PDF",362,105,160,delegate{ExportPdfReport();});
             ButtonAt(report,"Otwórz folder danych",534,105,220,delegate{OpenDataFolder();});
-            Panel note=Card(p,"RAPORT DLA KLIENTA",10,215,950,135);
+            Panel note=Card(p,"RAPORT TECHNICZNY",10,215,950,135);
             LabelAt(note,"Raport HTML można otworzyć w przeglądarce i wydrukować jako PDF (Ctrl+P → Zapisz jako PDF). Raport pozostaje lokalnie na komputerze — nie jest wysyłany na serwer.",18,45,900,55);
         }
 
@@ -4604,7 +4377,7 @@ namespace NaprawaPC.WindowsSwitcher
         {
             StringBuilder b=new StringBuilder();
             b.AppendLine("KOMPUTEROWE CENTRUM SERWISU — CENTRUM MIGRACJI I NAPRAW");
-            b.AppendLine("Raport serwisowy: "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            b.AppendLine("Raport techniczny: "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             b.AppendLine("Komputer: "+Environment.MachineName);
             b.AppendLine("Windows: "+GetOsCaption());
             b.AppendLine("Wersja kompilacji Windows: "+GetBuild());
@@ -4628,19 +4401,16 @@ namespace NaprawaPC.WindowsSwitcher
                 b.AppendLine("Pełny odczyt woluminów: "+h.Drives);
                 b.AppendLine("TPM: "+h.Tpm+" | Firmware: "+h.Firmware+" | Secure Boot: "+h.SecureBoot);
             } catch(Exception ex){b.AppendLine("WMI error: "+ex.Message);}
-            b.AppendLine();b.AppendLine("OSTATNIE ZDARZENIA:");
-            int first=Math.Max(0,logHistory.Count-150);
-            for(int i=first;i<logHistory.Count;i++)b.AppendLine(logHistory[i]);
             return b.ToString();
         }
 
         private void ExportHtmlReport()
         {
-            SaveFileDialog d=new SaveFileDialog();d.Title="Zapisz raport serwisowy";d.Filter="Raport HTML (*.html)|*.html";
+            SaveFileDialog d=new SaveFileDialog();d.Title="Zapisz raport techniczny";d.Filter="Raport HTML (*.html)|*.html";
             d.FileName="Raport_NaprawaPC_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".html";
             if(d.ShowDialog()!=DialogResult.OK)return;
             string safe=System.Security.SecurityElement.Escape(BuildServiceReport());
-            string page="<!doctype html><html><head><meta charset='utf-8'><title>Raport — KOMPUTEROWE CENTRUM SERWISU</title><style>body{font-family:Segoe UI,Arial;background:#081321;color:#eaf6ff;padding:30px}h1{color:#00aeef}pre{white-space:pre-wrap;background:#14263d;padding:22px;border:1px solid #345779;border-radius:8px}button{padding:10px 20px}</style></head><body><h1>KOMPUTEROWE CENTRUM SERWISU — RAPORT SERWISOWY</h1><button onclick='window.print()'>Drukuj / Zapisz jako PDF</button><pre>"+safe+"</pre></body></html>";
+            string page="<!doctype html><html><head><meta charset='utf-8'><title>Raport — KOMPUTEROWE CENTRUM SERWISU</title><style>body{font-family:Segoe UI,Arial;background:#081321;color:#eaf6ff;padding:30px}h1{color:#00aeef}pre{white-space:pre-wrap;background:#14263d;padding:22px;border:1px solid #345779;border-radius:8px}button{padding:10px 20px}</style></head><body><h1>KOMPUTEROWE CENTRUM SERWISU — RAPORT TECHNICZNY</h1><button onclick='window.print()'>Drukuj / Zapisz jako PDF</button><pre>"+safe+"</pre></body></html>";
             try{File.WriteAllText(d.FileName,page,new UTF8Encoding(true));AppendLog("Zapisano raport HTML: "+d.FileName);Process.Start(d.FileName);}
             catch(Exception ex){MessageBox.Show("Nie udało się zapisać raportu: "+ex.Message);}
         }
@@ -5397,7 +5167,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX198" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX199" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
@@ -5520,7 +5290,7 @@ namespace NaprawaPC.WindowsSwitcher
         {
             if(String.IsNullOrWhiteSpace(id))return false;
             string[] ids=new string[]{
-                "Pulpit","Migracja","Kopia zapasowa","Przywracanie","Katalog Windows","Diagnostyka PC","Narzędzia","Tryby i kanały","Dziennik operacji","Windows 11 Bypass","Kreator USB","Raporty serwisowe","Sterowniki PRO","Naprawa Windows","Analiza BSOD","Aktualizator PRO","Monitor sprzętu","Zdrowie dysków","Serwis klientów","Kontrola integralności","Konfiguracja PRO","Raport przed migracją","Partycje i UEFI","Kontrola narzędzi","Plan migracji PRO","Obraz systemu PRO","Boot Manager PRO","Zgodność sterowników","Centrum zadań","Licencja Windows","Kopia rejestru","Naprawa sieci","Windows Update PRO","Dziennik zdarzeń","Naprawa offline","Radio online","Windows Performance","Application Migration","Security Center","Rollback Manager","Benchmark CPU RAM","NVMe SSD Doctor","PC Rescue Center","RAM Test PRO","Quality Control PRO","Powiadomienia PRO","Backup Scheduler PRO","AI Service Assistant","Driver Repository PRO","Wi-Fi Analyzer PRO","Windows File Recovery","App Compatibility Center","Build Manager PRO","Migration Intelligence PRO","Backup Recovery ULTIMATE","Hardware Intelligence PRO","Windows Compatibility DB","Universal Boot Repair","Driver Download Center","Service Report Designer","Operation Recovery Center","Migracja PC PRO","Zdrowie PC","Porównanie PC","Spis programów"};
+                "Pulpit","Migracja","Kopia zapasowa","Przywracanie","Katalog Windows","Diagnostyka PC","Narzędzia","Tryby i kanały","Dziennik operacji","Windows 11 Bypass","Kreator USB","Raporty serwisowe","Sterowniki PRO","Naprawa Windows","Analiza BSOD","Aktualizator PRO","Monitor sprzętu","Zdrowie dysków","Kontrola integralności","Konfiguracja PRO","Raport przed migracją","Partycje i UEFI","Kontrola narzędzi","Plan migracji PRO","Obraz systemu PRO","Boot Manager PRO","Zgodność sterowników","Centrum zadań","Licencja Windows","Kopia rejestru","Naprawa sieci","Windows Update PRO","Dziennik zdarzeń","Naprawa offline","Radio online","Windows Performance","Application Migration","Security Center","Rollback Manager","Benchmark CPU RAM","NVMe SSD Doctor","PC Rescue Center","RAM Test PRO","Quality Control PRO","Powiadomienia PRO","Backup Scheduler PRO","AI Service Assistant","Driver Repository PRO","Wi-Fi Analyzer PRO","Windows File Recovery","App Compatibility Center","Migration Intelligence PRO","Backup Recovery ULTIMATE","Hardware Intelligence PRO","Windows Compatibility DB","Universal Boot Repair","Driver Download Center","Operation Recovery Center","Migracja PC PRO","Zdrowie PC","Porównanie PC","Spis programów"};
             foreach(string candidate in ids)if(String.Equals(candidate,id,StringComparison.OrdinalIgnoreCase))return true;
             return false;
         }
@@ -6500,12 +6270,11 @@ namespace NaprawaPC.WindowsSwitcher
                 ComboBox conflict = new ComboBox(); conflict.DropDownStyle = ComboBoxStyle.DropDownList;
                 conflict.Items.AddRange(new object[]{"Pomiń istniejące","Nadpisz istniejące","Zachowaj obie wersje"});
                 conflict.SelectedIndex = job.Overwrite ? 1 : 0; conflict.Width = 165;
-                TextBox order = new TextBox(); order.Width = 105;order.Text=selectedServiceProCaseId;
                 DateTimePicker retention=new DateTimePicker();retention.Format=DateTimePickerFormat.Short;retention.Width=116;retention.ShowCheckBox=true;retention.Value=DateTime.Today.AddDays(30);retention.Checked=false;
                 CheckBox trial=new CheckBox();trial.AutoSize=true;trial.Text="Próbne odtworzenie";options.Controls.Add(trial);
                 options.Controls.Add(new Label(){Text="Retencja do",AutoSize=true});options.Controls.Add(retention);
                 Button start = new Button(); start.Text = "Przywróć wybrane"; start.AutoSize = true;
-                options.Controls.AddRange(new Control[]{new Label(){Text="Przy konflikcie",AutoSize=true},conflict,new Label(){Text="Nr zlecenia",AutoSize=true},order,start});
+                options.Controls.AddRange(new Control[]{new Label(){Text="Przy konflikcie",AutoSize=true},conflict,start});
                 long selectedSize=0; foreach(RestoreFile file in inspection.Files) selectedSize+=file.Size;
                 Label total = new Label(); total.AutoSize=true; total.Text="Wybrano: "+selectedSize.ToString("N0")+" B";
                 tools.Controls.Add(total);
@@ -6528,7 +6297,7 @@ namespace NaprawaPC.WindowsSwitcher
                     if(MessageBox.Show(form,"Przywrócić pliki: "+files.CheckedItems.Count+" ("+selectedSize.ToString("N0")+" B)?\n"+conflict.Text,"Potwierdź przywracanie",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
                     try {
                         XmlDocument plan=new XmlDocument(); XmlElement root=plan.CreateElement("Restore");plan.AppendChild(root);
-                        root.SetAttribute("order",order.Text);root.SetAttribute("date",inspection.BackupDate);
+                        root.SetAttribute("date",inspection.BackupDate);
                         root.SetAttribute("manifest",job.Manifest);root.SetAttribute("manifestHash",inspection.ManifestHash);
                         root.SetAttribute("mode",conflict.SelectedIndex.ToString());
                         root.SetAttribute("sourceMedium",VolumeIdentity(Path.GetPathRoot(job.Manifest)));
@@ -6548,7 +6317,7 @@ namespace NaprawaPC.WindowsSwitcher
                         string preflight=MediaPreflight(root,new Dictionary<int,string[]>());
                         if(MessageBox.Show(form,preflight+"\nUruchomić zapis?","Nośniki docelowe i miejsce",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                         string path=Path.Combine(RestoreSessions,DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")+".xml");
-                        SaveXmlSafely(plan,path,0);if(order.Text.Length>0)AddServiceProHistory(order.Text,"Zaplanowano odzyskanie danych",Path.GetFileName(path));form.Close();RunRestoreSession(path);
+                        SaveXmlSafely(plan,path,0);form.Close();RunRestoreSession(path);
                     } catch(Exception ex){MessageBox.Show(ex.Message);}
                 };
                 form.Controls.Add(files);form.Controls.Add(comparison);form.Controls.Add(tools);form.Controls.Add(options);form.ShowDialog(this);
@@ -6716,7 +6485,7 @@ namespace NaprawaPC.WindowsSwitcher
         private const string StoreMarker="KCS-167-store-v1";
         private void AddSnapshot()
         {
-            string source=PickFolder("Wybierz folder danych klienta");if(source==null)return;
+            string source=PickFolder("Wybierz folder danych");if(source==null)return;
             string parent=PickFolder("Wybierz dysk lub folder przechowywania wersji");if(parent==null)return;
             string vault=Path.Combine(parent,"KCS-Wersje");
             string prefix=source.TrimEnd('\\')+"\\";
@@ -6819,7 +6588,7 @@ namespace NaprawaPC.WindowsSwitcher
         private void RestoreTools167()
         {
             using(Form f=new Form()){
-                f.Text="Kopie, sesje i zlecenia";f.Size=new Size(850,525);f.StartPosition=FormStartPosition.CenterParent;
+                f.Text="Kopie i sesje odzyskiwania";f.Size=new Size(850,525);f.StartPosition=FormStartPosition.CenterParent;
                 ListBox list=new ListBox();list.Dock=DockStyle.Fill;list.HorizontalScrollbar=true;
                 FlowLayoutPanel bar=new FlowLayoutPanel();bar.Dock=DockStyle.Bottom;bar.AutoSize=true;
                 Directory.CreateDirectory(RestoreSessions);
@@ -6829,14 +6598,14 @@ namespace NaprawaPC.WindowsSwitcher
                         XmlDocument d=new XmlDocument();d.XmlResolver=null;d.Load(path);var root=d.DocumentElement;if(root.Name!="Restore")continue;
                         string state=File.Exists(path+".status")?File.ReadAllText(path+".status"):"Do sprawdzenia";
                         DateTime until;string retention=DateTime.TryParse(root.GetAttribute("until"),out until)&&until.Date<=DateTime.Today?"  •  termin retencji minął":"";
-                        paths.Add(path);list.Items.Add(File.GetLastWriteTime(path).ToString("g")+"  "+root.GetAttribute("order")+"  "+state+retention);
+                        paths.Add(path);list.Items.Add(File.GetLastWriteTime(path).ToString("g")+"  "+state+retention);
                     }catch(IOException){}catch(XmlException){}
                 }
                 Func<string> pick=delegate{if(list.SelectedIndex<0)throw new IOException("Wybierz sesję.");return paths[list.SelectedIndex];};
                 ActionButton(bar,"Wznów / ponów błędne",delegate{string p=pick();f.Close();RunRestoreSession(p);});
                 ActionButton(bar,"Otwórz raport",delegate{string p=pick()+".raport.txt";if(!File.Exists(p))throw new IOException("Brak raportu.");Process.Start("notepad.exe","\""+p+"\"");});
-                ActionButton(bar,"Protokół PDF / odbiór",delegate{string p=pick();XmlDocument d=new XmlDocument();d.XmlResolver=null;d.Load(p+".wynik");var x=d.DocumentElement;
-                    RestoreOutcome r=new RestoreOutcome();r.Order=x.GetAttribute("order");r.Source=x.GetAttribute("src");r.Destination=x.GetAttribute("dst");r.TargetVolumes=x.GetAttribute("volumes");r.Total=Int32.Parse(x.GetAttribute("total"));r.Done=Int32.Parse(x.GetAttribute("done"));r.Skipped=Int32.Parse(x.GetAttribute("skip"));r.Errors=Int32.Parse(x.GetAttribute("errors"));r.Session=p;DateTime finished;if(DateTime.TryParse(x.GetAttribute("finished"),out finished))r.Finished=finished;
+                ActionButton(bar,"Raport odzyskiwania PDF",delegate{string p=pick();XmlDocument d=new XmlDocument();d.XmlResolver=null;d.Load(p+".wynik");var x=d.DocumentElement;
+                    RestoreOutcome r=new RestoreOutcome();r.Source=x.GetAttribute("src");r.Destination=x.GetAttribute("dst");r.TargetVolumes=x.GetAttribute("volumes");r.Total=Int32.Parse(x.GetAttribute("total"));r.Done=Int32.Parse(x.GetAttribute("done"));r.Skipped=Int32.Parse(x.GetAttribute("skip"));r.Errors=Int32.Parse(x.GetAttribute("errors"));r.Session=p;DateTime finished;if(DateTime.TryParse(x.GetAttribute("finished"),out finished))r.Finished=finished;
                     r.Details.AddRange(File.ReadAllLines(p+".raport.txt"));ShowRestoreOutcome(r);});
                 ActionButton(bar,"Przegląd retencji",delegate{ReviewRetention167(pick());});
                 ActionButton(bar,"Nowa wersja przyrostowa",delegate{f.Close();AddSnapshot();});
@@ -6848,7 +6617,7 @@ namespace NaprawaPC.WindowsSwitcher
         private static void SaveOutcome167(string session,RestoreOutcome r)
         {
             r.Session=session;XmlDocument d=new XmlDocument();var x=d.CreateElement("Result");d.AppendChild(x);
-            x.SetAttribute("finished",r.Finished.ToString("o"));x.SetAttribute("order",r.Order);x.SetAttribute("src",r.Source);x.SetAttribute("dst",r.Destination);x.SetAttribute("volumes",r.TargetVolumes);
+            x.SetAttribute("finished",r.Finished.ToString("o"));x.SetAttribute("src",r.Source);x.SetAttribute("dst",r.Destination);x.SetAttribute("volumes",r.TargetVolumes);
             x.SetAttribute("total",r.Total.ToString());x.SetAttribute("done",r.Done.ToString());x.SetAttribute("skip",r.Skipped.ToString());x.SetAttribute("errors",r.Errors.ToString());
             string output=session+".wynik",tmp=output+"."+Guid.NewGuid().ToString("N")+".tmp";try{d.Save(tmp);if(File.Exists(output))File.Replace(tmp,output,null);else File.Move(tmp,output);}finally{if(File.Exists(tmp))File.Delete(tmp);}File.WriteAllText(session+".status",r.Done+r.Skipped==r.Total && r.Errors==0?"Zakończona":"Wymaga uwagi");
         }
@@ -6908,14 +6677,14 @@ namespace NaprawaPC.WindowsSwitcher
             task.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs args){
                 SetBusy(false,"");progressForm.Dispose();task.Dispose();
                 if(args.Error!=null){MessageBox.Show(args.Error.Message+"\nPo usunięciu przyczyny kliknij Wznów.","Przywracanie zatrzymane");return;}
-                var outcome=(RestoreOutcome)args.Result;if(outcome.Order.Length>0)AddServiceProHistory(outcome.Order,"Sesja odzyskiwania","Odzyskane: "+outcome.Done+", błędy: "+outcome.Errors);ShowRestoreOutcome(outcome);
+                var outcome=(RestoreOutcome)args.Result;ShowRestoreOutcome(outcome);
             };
             SetBusy(true,"Przywracanie danych…");task.RunWorkerAsync();
         }
 
         private class RestoreOutcome {
             public int Done,Skipped,Errors;
-            public DateTime Finished=DateTime.Now;public string Session,Order,Source,Destination,TargetVolumes; public int Total;
+            public DateTime Finished=DateTime.Now;public string Session,Source,Destination,TargetVolumes; public int Total;
             public readonly List<string> Details=new List<string>();
         }
         private static RestoreOutcome ExecuteRestoreSession(string path,BackgroundWorker task)
@@ -6926,7 +6695,7 @@ namespace NaprawaPC.WindowsSwitcher
                 string manifest=MountedPath(root.GetAttribute("manifest"),root.GetAttribute("sourceMedium"));
                 if(!String.Equals(HashFile(manifest),root.GetAttribute("manifestHash"),StringComparison.OrdinalIgnoreCase))
                     throw new IOException("Podłącz tę samą kopię. Zmienił się manifest Backup.xml.");
-                RestoreOutcome result=new RestoreOutcome();result.Order=root.GetAttribute("order");
+                RestoreOutcome result=new RestoreOutcome();
                 result.Source=Path.GetDirectoryName(manifest);HashSet<string> destinations=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 XmlNodeList rows=root.SelectNodes("File"); string mode=root.GetAttribute("mode");
                 result.Total=rows.Count; HashSet<string> volumes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -7012,18 +6781,15 @@ namespace NaprawaPC.WindowsSwitcher
 
         private void ShowRestoreOutcome(RestoreOutcome result)
         {
-            string summary="Nr zlecenia: "+result.Order+"\r\nData: "+result.Finished.ToString("dd-MM-yyyy HH:mm")+"\r\nOdzyskane: "+result.Done+"\r\nPominięte: "+result.Skipped+"\r\nBłędy: "+result.Errors+"\r\nPozostało do odzyskania: "+(result.Total-result.Done-result.Skipped);
+            string summary="Data: "+result.Finished.ToString("dd-MM-yyyy HH:mm")+"\r\nOdzyskane: "+result.Done+"\r\nPominięte: "+result.Skipped+"\r\nBłędy: "+result.Errors+"\r\nPozostało do odzyskania: "+(result.Total-result.Done-result.Skipped);
             using(Form form=new Form()){
                 form.Text="Protokół odzyskania danych";form.Size=new Size(720,490);form.StartPosition=FormStartPosition.CenterParent;
                 TextBox text=new TextBox();text.Multiline=true;text.ReadOnly=true;text.ScrollBars=ScrollBars.Vertical;text.Dock=DockStyle.Fill;
                 text.Text=summary+"\r\n"+String.Join("\r\n",result.Details.ToArray());
                 FlowLayoutPanel actions=new FlowLayoutPanel();actions.Dock=DockStyle.Bottom;actions.AutoSize=true;
                 CheckBox details=new CheckBox();details.AutoSize=true;details.Text="Dołącz nazwy i pełne ścieżki";
-                CheckBox receipt=new CheckBox();receipt.Text="Klient sprawdził wskazane pliki";receipt.AutoSize=true;
-                if(result.Session!=null)receipt.Checked=File.Exists(result.Session+".odbior");
-                receipt.CheckedChanged+=delegate{try{if(receipt.Checked)File.WriteAllText(result.Session+".odbior",DateTime.Now.ToString("s"));else File.Delete(result.Session+".odbior");}catch(IOException ex){MessageBox.Show(ex.Message);}};
                 CheckedListBox checks=new CheckedListBox();checks.Dock=DockStyle.Top;checks.Height=85;checks.CheckOnClick=true;
-                string[] checksAvailable={"Otwarto wybrane dokumenty","Sprawdzono zdjęcia","Sprawdzono pocztę lub projekt","Klient potwierdził zakres odbioru"};
+                string[] checksAvailable={"Otwarto wybrane dokumenty","Sprawdzono zdjęcia","Sprawdzono pocztę lub projekt"};
                 string checkPath=result.Session+".lista-odbioru";
                 string[] recorded=File.Exists(checkPath)?File.ReadAllLines(checkPath):new string[0];
                 foreach(string check in checksAvailable)checks.Items.Add(check,Array.IndexOf(recorded,check)>=0);
@@ -7031,7 +6797,7 @@ namespace NaprawaPC.WindowsSwitcher
                     List<string> next=new List<string>();
                     for(int j=0;j<checks.Items.Count;j++)if(j==args.Index?args.NewValue==CheckState.Checked:checks.GetItemChecked(j))next.Add((string)checks.Items[j]);
                     try{File.WriteAllLines(checkPath,next.ToArray());}catch(IOException ex){MessageBox.Show(ex.Message);}
-                };form.Controls.Add(checks);actions.Controls.Add(receipt);
+                };form.Controls.Add(checks);
                 Button csv=new Button();csv.Text="Pominięte pliki (CSV)";csv.AutoSize=true;csv.Enabled=result.Skipped>0;
                 actions.Controls.Add(csv);
                 csv.Click+=delegate{
@@ -7055,8 +6821,7 @@ namespace NaprawaPC.WindowsSwitcher
                             save.Filter="Dokument PDF|*.pdf";save.FileName="Protokol-odzyskania-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".pdf";
                             if(save.ShowDialog(form)!=DialogResult.OK)return;
                             string body="KOMPUTEROWE CENTRUM SERWISU\r\nProtokół odzyskania danych\r\n\r\n"+summary+"\r\nŹródło: "+(details.Checked?result.Source:Path.GetPathRoot(result.Source))+"\r\n";
-                            if(File.Exists(checkPath))body+="Sprawdzone przy odbiorze: "+String.Join(", ",File.ReadAllLines(checkPath))+"\r\n";
-                            if(receipt.Checked)body+="Klient potwierdził sprawdzenie wskazanych plików.\r\n";
+                            if(File.Exists(checkPath))body+="Kontrola plików: "+String.Join(", ",File.ReadAllLines(checkPath))+"\r\n";
                             if(details.Checked)body+="Cel: "+result.Destination+"\r\n"+String.Join("\r\n",result.Details.ToArray());
                             else body+="Nośniki docelowe: "+result.TargetVolumes;
                             using(System.Drawing.Printing.PrintDocument doc=new System.Drawing.Printing.PrintDocument())

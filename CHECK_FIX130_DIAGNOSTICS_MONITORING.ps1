@@ -28,11 +28,11 @@ Add-Check ($modules.Contains('if(diskHealthWorker==worker)diskHealthWorker=null;
 Add-Check ($modules.Contains('try{diskHealthList.EndUpdate();}') -eq $false -and $modules.Contains('finally{diskHealthList.EndUpdate();}')) 'Disk list update always closes BeginUpdate even when a UI update fails'
 Add-Check ($modules.Contains('CreateTimedWmiSearcher("root\\cimv2","SELECT Name FROM Win32_Processor",4)')) 'CPU name lookup in the LIVE monitor uses a bounded WMI query'
 Add-Check ($main.Contains('b.AppendLine("Status rozpoznania GPU: "+h.GpuPhysicalStatus)') -and $main.Contains('b.AppendLine("Pełny odczyt woluminów: "+h.Drives)')) 'Service report includes GPU detection detail and complete disk volume information'
-$existingPages = @('BuildDiskHealthPage','BuildNvmeDoctorPage','BuildHardwareIntelligencePage','BuildWindowsPerformancePage','BuildServiceReportDesignerPage','BuildServiceDeskPage','BuildBackupSchedulerPage','BuildBackupRecoveryUltimatePage','BuildDriverDownloadCenterPage')
+$existingPages = @('BuildDiskHealthPage','BuildNvmeDoctorPage','BuildHardwareIntelligencePage','BuildWindowsPerformancePage','BuildOperationRecoveryCenterPage','BuildBackupSchedulerPage','BuildBackupRecoveryUltimatePage','BuildDriverDownloadCenterPage')
 $allExisting = $true
 foreach ($method in $existingPages) { if (-not $modules.Contains($method)) { $allExisting = $false } }
 Add-Check $allExisting 'Existing Disk SMART/NVMe, driver, BIOS, backup, report and work-order modules remain present rather than being duplicated'
-Add-Check ($modules.Contains('ProgramVersion = "1.0.0.105"')) 'Updater targets immutable product version 1.0.0.105 / FIX198'
+Add-Check ($modules.Contains('ProgramVersion = "1.0.0.106"')) 'Updater targets immutable product version 1.0.0.106 / FIX199'
 $failed=@($checks | Where-Object {-not $_.Passed})
 foreach($c in $checks){if($c.Passed){Write-Host ('[PASS] '+$c.Name)}else{Write-Host ('[FAIL] '+$c.Name)}}
 if($failed.Count){Write-Host ('[FAIL] FIX130 monitoring integration: '+(($failed | ForEach-Object {$_.Name}) -join '; '));exit 1}

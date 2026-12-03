@@ -30,15 +30,15 @@ foreach ($setup in @($modern,$legacy)) {
     Add-Check ($setup.Contains('IsDotNetFullAt(HKLM,') -and $setup.Contains('SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full') -and $setup.Contains('SOFTWARE\WOW6432Node\Microsoft\NET Framework Setup\NDP\v4\Full')) 'Both standard and WOW6432Node registry paths are checked'
     Add-Check ($setup.Contains('KCS_PREREQUISITE_OK') -and $setup.Contains('KCS_PREREQUISITE_MISSING')) 'Prerequisite success/failure is recorded in the Inno Setup log'
 }
-Add-Check ($modern.Contains('SetupLogging=yes') -and $modern.Contains('OutputBaseFilename=KomputeroweCentrumSerwisu_FIX198_INSTALATOR')) 'Modern installer logging and FIX198 output name are enabled'
-Add-Check ($runner.Contains('/LOG=') -and $runner.Contains('installation-FIX198-inno.log') -and $runner.Contains('Get-Content -LiteralPath $InstallLog -Tail 80')) 'Automated installation saves a separate Inno log and shows its tail on errors'
+Add-Check ($modern.Contains('SetupLogging=yes') -and $modern.Contains('OutputBaseFilename=KomputeroweCentrumSerwisu_FIX199_INSTALATOR')) 'Modern installer logging and FIX199 output name are enabled'
+Add-Check ($runner.Contains('/LOG=') -and $runner.Contains('installation-FIX199-inno.log') -and $runner.Contains('Get-Content -LiteralPath $InstallLog -Tail 80')) 'Automated installation saves a separate Inno log and shows its tail on errors'
 Add-Check ($runner.Contains('switch([int]$p.ExitCode)') -and $runner.Contains('Setup failed to initialize') -and $runner.Contains('if($p.ExitCode -ne 0)')) 'Inno exit codes are identified; failed installations are never reported as successful'
-Add-Check ($runner.Contains("ExpectedVersion '1.0.0.105'") -and $runner.Contains('$installedRaw') -and $runner.Contains('ConvertTo-KcsProductVersion')) 'Installer and installed application FileVersion are still validated'
-Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.105")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.105")') -and $assembly.Contains('AssemblyInformationalVersion("FIX198")')) 'Application assembly metadata is aligned to product version 1.0.0.105 / FIX198'
-Add-Check ($modules.Contains('ProgramVersion = "1.0.0.105"') -and $modules.Contains('KomputeroweCentrumSerwisu_FIX198_INSTALATOR.exe')) 'In-app updater uses the FIX198 tag and installer asset name'
-Add-Check ($publisher.Contains('$Version="1.0.0.105"') -and $publisher.Contains('$SetupName="KomputeroweCentrumSerwisu_FIX198_INSTALATOR.exe"') -and $publisher.Contains('$PortableName="KomputeroweCentrumSerwisu_FIX198_PORTABLE.exe"')) 'Publisher targets new immutable release v1.0.0.105 and FIX198 artifacts'
-Add-Check ($manifestGenerator.Contains('$Version="1.0.0.105"; $Tag="v$Version"; $Fix="FIX198"') -and $manifestGenerator.Contains('KomputeroweCentrumSerwisu_FIX198_INSTALATOR.exe')) 'Standalone manifest generator uses the same FIX198 release identity'
-Add-Check ($version -eq '1.0.0.105') 'VERSION.txt declares product version 1.0.0.105'
+Add-Check ($runner.Contains("ExpectedVersion '1.0.0.106'") -and $runner.Contains('$installedRaw') -and $runner.Contains('ConvertTo-KcsProductVersion')) 'Installer and installed application FileVersion are still validated'
+Add-Check ($assembly.Contains('AssemblyVersion("1.0.0.106")') -and $assembly.Contains('AssemblyFileVersion("1.0.0.106")') -and $assembly.Contains('AssemblyInformationalVersion("FIX199")')) 'Application assembly metadata is aligned to product version 1.0.0.106 / FIX199'
+Add-Check ($modules.Contains('ProgramVersion = "1.0.0.106"') -and $modules.Contains('KomputeroweCentrumSerwisu_FIX199_INSTALATOR.exe')) 'In-app updater uses the FIX199 tag and installer asset name'
+Add-Check ($publisher.Contains('$Version="1.0.0.106"') -and $publisher.Contains('$SetupName="KomputeroweCentrumSerwisu_FIX199_INSTALATOR.exe"') -and $publisher.Contains('$PortableName="KomputeroweCentrumSerwisu_FIX199_PORTABLE.exe"')) 'Publisher targets new immutable release v1.0.0.106 and FIX199 artifacts'
+Add-Check ($manifestGenerator.Contains('$Version="1.0.0.106"; $Tag="v$Version"; $Fix="FIX199"') -and $manifestGenerator.Contains('KomputeroweCentrumSerwisu_FIX199_INSTALATOR.exe')) 'Standalone manifest generator uses the same FIX199 release identity'
+Add-Check ($version -eq '1.0.0.106') 'VERSION.txt declares product version 1.0.0.106'
 $failed = @($checks | Where-Object { -not $_.Passed })
 foreach ($check in $checks) { if ($check.Passed) { Write-Host ('[PASS] ' + $check.Name) } else { Write-Host ('[FAIL] ' + $check.Name) } }
 if ($failed.Count) { Write-Host ('[FAIL] FIX123 installer initialization regression: ' + (($failed | ForEach-Object { $_.Name }) -join '; ')); exit 1 }

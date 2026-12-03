@@ -1,4 +1,6 @@
-﻿FIX198 / 1.0.0.105
+﻿FIX199 / 1.0.0.106 - Wydanie techniczne bez kartotek.
+Historia starszych wersji
+FIX198 / 1.0.0.105
 Zapis czterech składników wyceny w zleceniu
 Termin realizacji
 Stan i wyposażenie sprzętu

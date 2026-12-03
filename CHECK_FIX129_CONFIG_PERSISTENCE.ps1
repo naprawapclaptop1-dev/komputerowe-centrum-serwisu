@@ -32,7 +32,7 @@ Add-Check ($modules.Contains('SPRAWDŹ KONFIGURACJĘ') -and $modules.Contains('P
 Add-Check ($modules.Contains('RestoreLatestConfigBackup') -and $modules.Contains('MessageBoxButtons.YesNo') -and $modules.Contains('SaveXmlSafely(backup,configPath,12)')) 'Configuration restore requires explicit user confirmation and validates the selected copy'
 Add-Check ($modules.Contains('TryLoadXmlDocument(d.FileName') -and $modules.Contains('IsValidSettingsDocument(imported,out validationError)') -and $modules.Contains('SaveXmlSafely(imported,configPath,12)')) 'Imported settings are size-limited, securely parsed, schema-checked and atomically saved'
 Add-Check ($modules.Contains('SaveXmlSafely(local,path,8)') -and $modules.Contains('SaveXmlSafely(doc,manifestPath,4)')) 'Computer profiles and locally generated update manifests use safe XML persistence too'
-$quickPages = @('Hardware Intelligence PRO','Backup Recovery ULTIMATE','Migration Intelligence PRO','Driver Download Center','Service Report Designer','Naprawa Windows','Serwis klientów','Naprawa offline','Operation Recovery Center')
+$quickPages = @('Hardware Intelligence PRO','Backup Recovery ULTIMATE','Migration Intelligence PRO','Driver Download Center','Raporty serwisowe','Naprawa Windows','Monitor sprzętu','Naprawa offline','Operation Recovery Center')
 $quickOk = $true
 foreach ($page in $quickPages) { if (-not $main.Contains('"'+$page+'"')) { $quickOk = $false } }
 Add-Check $quickOk 'Dashboard quick actions link to all nine existing diagnostic, recovery, migration and service modules'
