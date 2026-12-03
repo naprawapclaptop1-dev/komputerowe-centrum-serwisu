@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.94";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.95";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.94";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.95";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2136,7 +2136,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.95   Raport PDF temperatur.\r\n1.0.0.94   Wykres temperatur.\r\n1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3496,6 +3496,56 @@ namespace NaprawaPC.WindowsSwitcher
             string[] headers={"Czujnik","Teraz °C","Min °C","Maks °C","Próg °C","Stan"};
             foreach(string header in headers)table.Columns.Add(header,header=="Czujnik"?390:105);
             Label note=new Label{Dock=DockStyle.Bottom,Height=50,Text="Źródło: WMI LibreHardwareMonitor lub OpenHardwareMonitor. Progi są ustawieniami powiadomień. Dobierz je do sprzętu. Historia przekroczeń jest w centrum powiadomień. Przed zamknięciem wyeksportuj ostatnie 100 000 wpisów. Zamknięcie usuwa historię sesji."};
+            DateTime statsStart=DateTime.Now;
+            resetStats.Click+=delegate{statsStart=DateTime.Now;};
+            Button thermalPdf=new Button{Text="Raport PDF",AutoSize=true};
+            controls.Controls.Add(thermalPdf);
+            thermalPdf.Click+=delegate{
+                if(table.Items.Count==0){MessageBox.Show(view,"Poczekaj na pierwszy pomiar.");return;}
+                using(SaveFileDialog dialog=new SaveFileDialog{Filter="Raport PDF|*.pdf",FileName="Temperatury_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".pdf"}){
+                    if(dialog.ShowDialog(view)!=DialogResult.OK)return;
+                    try{
+                        List<string> entries=new List<string>();
+                        foreach(ListViewItem it in table.Items)
+                            entries.Add(it.Text+Environment.NewLine+"Ostatni odczyt "+it.SubItems[1].Text+" °C     Min "+it.SubItems[2].Text+"     Maks "+it.SubItems[3].Text+"     Próg "+it.SubItems[4].Text+"     "+it.SubItems[5].Text);
+                        string period=Environment.MachineName+"   •   Statystyki od "+statsStart.ToString("g")+" do "+DateTime.Now.ToString("g");
+                        int index=0,pageNumber=0;
+                        using(var doc=new System.Drawing.Printing.PrintDocument())
+                        using(Font title=new Font("Segoe UI",16,FontStyle.Bold))
+                        using(Font body=new Font("Segoe UI",10)){
+                            doc.PrinterSettings.PrinterName="Microsoft Print to PDF";
+                            if(!doc.PrinterSettings.IsValid)throw new InvalidOperationException("Włącz funkcję Windows Microsoft Print to PDF.");
+                            doc.PrinterSettings.PrintToFile=true;
+                            doc.PrinterSettings.PrintFileName=dialog.FileName;
+                            doc.PrintController=new System.Drawing.Printing.StandardPrintController();
+                            doc.PrintPage+=delegate(object sender,System.Drawing.Printing.PrintPageEventArgs ev){
+                                Rectangle area=ev.MarginBounds;
+                                Graphics g=ev.Graphics;
+                                float y=area.Top;
+                                g.DrawString("Komputerowe Centrum Serwisu",body,Brushes.Teal,area.Left,y);
+                                g.DrawString("Temperatury sprzętu",title,Brushes.Black,area.Left,y+22);
+                                g.DrawString(period,body,Brushes.Black,area.Left,y+65);
+                                y+=110;
+                                int first=index;
+                                while(index<entries.Count){
+                                    float h=g.MeasureString(entries[index],body,area.Width).Height+16;
+                                    if(y+h>area.Bottom-40){
+                                        if(first==index)throw new InvalidOperationException("Za mały format strony.");
+                                        break;
+                                    }
+                                    g.DrawString(entries[index],body,Brushes.Black,new RectangleF(area.Left,y,area.Width,h));
+                                    y+=h;index++;
+                                    g.DrawLine(Pens.LightGray,area.Left,y-8,area.Right,y-8);
+                                }
+                                g.DrawString("Wartości w °C. Progi ustawia użytkownik.     Strona "+(++pageNumber),body,Brushes.DimGray,area.Left,area.Bottom-25);
+                                ev.HasMorePages=index<entries.Count;
+                            };
+                            doc.Print();
+                            AppendLog("Raport temperatur przekazany do PDF • "+dialog.FileName);
+                        }
+                    }catch(Exception ex){MessageBox.Show(view,ex.Message);}
+                }
+            };
             Panel graph=new Panel{Dock=DockStyle.Bottom,Height=165,BackColor=Color.FromArgb(24,32,46)};
             Dictionary<string,Queue<KeyValuePair<DateTime,double>>> traces=new Dictionary<string,Queue<KeyValuePair<DateTime,double>>>();
             Button toggle=new Button{AutoSize=true,Text="Ukryj wykres"};
@@ -5003,7 +5053,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX187" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX188" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
