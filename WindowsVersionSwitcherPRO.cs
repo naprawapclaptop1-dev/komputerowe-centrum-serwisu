@@ -1172,7 +1172,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.92";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.93";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1520,7 +1520,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.92";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.93";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2136,7 +2136,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Dokumenty i odbiór sprzętu",null,delegate{ShowWorkshopDocuments();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
+                MessageBox.Show(this,"1.0.0.93   Historia temperatur i eksport CSV.\r\n1.0.0.92   Monitor temperatur i alarmy.\r\n1.0.0.91   Pamięć GPU, źródła temperatur i czas przywracania.\r\n1.0.0.90   Wyszukiwanie i podgląd plików w kopiach.\r\n1.0.0.89   Kafelki pulpitu i wyszukiwanie kopii.\r\n1.0.0.88   Zwijane menu, multimedia i USB.\r\n1.0.0.87   Zdjęcia, biblioteka usterek i pomiar transferu.\r\n1.0.0.86   Wyszukiwanie usterek i dokumenty ze zlecenia.\r\n1.0.0.85   Wykresy, testy matrycy i klawiatury, raport baterii, dyski i dokumenty.\r\n1.0.0.84   Skróty na pulpicie.\r\n1.0.0.83   Historia kopii oraz eksport pominiętych plików.\r\n1.0.0.82   Kontrola pól przywracania.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3463,6 +3463,21 @@ namespace NaprawaPC.WindowsSwitcher
             }
             Form view=new Form();
             thermalWindow=view;
+            Queue<string> history=new Queue<string>();
+            Button export=new Button{AutoSize=true,Enabled=false,Text="Eksport CSV"};
+            Button resetStats=new Button{AutoSize=true,Text="Wyzeruj min i maks"};
+            export.Click+=delegate{
+                using(SaveFileDialog dlg=new SaveFileDialog{Filter="CSV|*.csv",FileName="Temperatury_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".csv"}){
+                    if(dlg.ShowDialog(view)!=DialogResult.OK)return;
+                    try{
+                        using(var writer=new System.IO.StreamWriter(dlg.FileName,false,new System.Text.UTF8Encoding(true))){
+                            writer.WriteLine("Czas;Czujnik;Teraz °C;Minimum °C;Maksimum °C;Próg °C;Stan");
+                            foreach(string line in history)writer.WriteLine(line);
+                        }
+                        MessageBox.Show(view,"Zapisano wpisów: "+history.Count);
+                    }catch(Exception ex){MessageBox.Show(view,ex.Message);}
+                }
+            };
             view.Text="Temperatury i alarmy • pomiar podczas otwarcia okna";
             view.Size=new Size(990,590);view.MinimumSize=new Size(720,410);
             FlowLayoutPanel controls=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
@@ -3475,12 +3490,12 @@ namespace NaprawaPC.WindowsSwitcher
                 controls.Controls.Add(limits[i]);
             }
             Button save=new Button{AutoSize=true,Text="Zapisz progi"};
-            controls.Controls.Add(save);
+            controls.Controls.Add(save);controls.Controls.Add(export);controls.Controls.Add(resetStats);
             Label status=new Label{Dock=DockStyle.Top,Height=50,Text="Oczekiwanie na czujniki…"};
             ListView table=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true};
             string[] headers={"Czujnik","Teraz °C","Min °C","Maks °C","Próg °C","Stan"};
             foreach(string header in headers)table.Columns.Add(header,header=="Czujnik"?390:105);
-            Label note=new Label{Dock=DockStyle.Bottom,Height=50,Text="Źródło: WMI LibreHardwareMonitor lub OpenHardwareMonitor. Progi są ustawieniami powiadomień. Dobierz je do sprzętu. Historia przekroczeń jest w centrum powiadomień. Zamknięcie okna kończy pomiar."};
+            Label note=new Label{Dock=DockStyle.Bottom,Height=50,Text="Źródło: WMI LibreHardwareMonitor lub OpenHardwareMonitor. Progi są ustawieniami powiadomień. Dobierz je do sprzętu. Historia przekroczeń jest w centrum powiadomień. Przed zamknięciem wyeksportuj ostatnie 100 000 wpisów. Zamknięcie usuwa historię sesji."};
             view.Controls.Add(table);view.Controls.Add(status);view.Controls.Add(controls);view.Controls.Add(note);
             save.Click+=delegate{
                 cpuWarning=(int)limits[0].Value;gpuWarning=(int)limits[1].Value;hotWarning=(int)limits[2].Value;
@@ -3488,6 +3503,11 @@ namespace NaprawaPC.WindowsSwitcher
             };
             Dictionary<string,ListViewItem> rows=new Dictionary<string,ListViewItem>();
             Dictionary<string,double> low=new Dictionary<string,double>(),high=new Dictionary<string,double>();
+            resetStats.Click+=delegate{
+                low.Clear();high.Clear();
+                foreach(ListViewItem item in rows.Values)item.SubItems[2].Text=item.SubItems[3].Text="—";
+                status.Text="Nowe minimum i maksimum od następnego pomiaru. Historia CSV zachowana.";
+            };
             HashSet<string> alarms=new HashSet<string>();
             System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer{Interval=3000};
             BackgroundWorker worker=new BackgroundWorker();
@@ -3509,6 +3529,7 @@ namespace NaprawaPC.WindowsSwitcher
                         low[key]=high[key]=value;
                         rows[key]=table.Items.Add(new ListViewItem(new string[]{sample.Caption,"","","","",""}));
                     }
+                    if(!low.ContainsKey(key))low[key]=high[key]=value;
                     low[key]=Math.Min(low[key],value);high[key]=Math.Max(high[key],value);
                     if(value>=limit && alarms.Add(key))warnings.Add(sample.Caption+" "+value.ToString("0.0")+" °C (próg "+limit+" °C)");
                     if(value<=limit-3)alarms.Remove(key);
@@ -3522,6 +3543,15 @@ namespace NaprawaPC.WindowsSwitcher
                     row.SubItems[5].Text=alarm?"Alarm":"Poniżej progu";
                     row.ForeColor=alarm?Color.Firebrick:Color.DarkGreen;
                 }
+                string stamp=DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                foreach(ListViewItem item in rows.Values){
+                    string label=item.Text.Replace("\"","\"\"").TrimStart();
+                    if(label.Length>0 && "=+-@".IndexOf(label[0])>=0)label="'"+label;
+                    history.Enqueue(stamp+";\""+label+"\";"+item.SubItems[1].Text+";"+item.SubItems[2].Text+";"+item.SubItems[3].Text+";"+item.SubItems[4].Text+";"+item.SubItems[5].Text);
+                    if(history.Count>100000)history.Dequeue();
+                }
+                export.Enabled=history.Count>0;
+                export.Text="Eksport CSV ("+history.Count+")";
                 status.Text=samples.Count==0?"Brak odczytów CPU i GPU. Sprawdź dostępność czujników WMI.":DateTime.Now.ToString("HH:mm:ss")+" • aktywne czujniki: "+samples.Count+" • alarmy: "+active+" • bez odczytu: "+(rows.Count-samples.Count);
                 if(warnings.Count>0){
                     string message=String.Join(Environment.NewLine,warnings.ToArray());
@@ -4920,7 +4950,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX185" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX186" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
