@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.111";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.112";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.111";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.112";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2200,6 +2200,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Porównaj temperatury z dwóch CSV",null,delegate{CompareHeat191();});
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
+            menu.Items.Add("Porównaj dwa skany",null,delegate{Compare205();});
             menu.Items.Add("Analizuj rozmiary folderów",null,delegate{Space204();});
             menu.Items.Add("Przegląd kondycji komputera",null,delegate{Scan204();});
             menu.Items.Add("Dyski i wolne miejsce",null,delegate{VolumeView201();});
@@ -2218,7 +2219,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX204 • Skan kondycji, historia TXT, raporty PDF i analiza folderów.","Historia zmian");
+                MessageBox.Show(this,"FIX205 • Porównanie skanów, największe pliki i wykres folderów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2486,7 +2487,9 @@ namespace NaprawaPC.WindowsSwitcher
             FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
             Button run=new Button{Text="Skanuj ponownie",AutoSize=true},stop=new Button{Text="Przerwij",AutoSize=true},pdf=new Button{Text="Zapisz PDF",AutoSize=true},history=new Button{Text="Historia TXT",AutoSize=true};
             CheckBox filter=new CheckBox{Text="Tylko uwagi i braki",AutoSize=true};
-            bar.Controls.AddRange(new Control[]{run,stop,filter,pdf,history});
+            Button compare205=new Button{Text="Porównaj skany",AutoSize=true};
+            compare205.Click+=delegate{Compare205();};
+            bar.Controls.AddRange(new Control[]{run,stop,filter,pdf,history,compare205});
             w.Controls.Add(grid);w.Controls.Add(note);w.Controls.Add(bar);w.Controls.Add(progress);w.Controls.Add(status);
             string report="";
             history.Click+=delegate{try{Directory.CreateDirectory(folder);Process.Start(new ProcessStartInfo(folder){UseShellExecute=true});}catch(Exception ex){MessageBox.Show(w,ex.Message);}};
@@ -2537,6 +2540,55 @@ namespace NaprawaPC.WindowsSwitcher
             };
             w.Show(this);run.PerformClick();
         }
+        private Dictionary<string,int> ScanLines205(string file,out string heading){
+            string[] lines=File.ReadAllLines(file);
+            if(lines.Length<3||!lines[1].Contains("Etapy ")||!lines[2].StartsWith("Odczyt chwilowy"))throw new InvalidDataException("Wybierz raport Skan_*.txt z przeglądu kondycji FIX204 lub nowszego.");
+            heading=Path.GetFileName(file)+" • "+lines[0]+" • "+lines[1];
+            var counts=new Dictionary<string,int>(StringComparer.Ordinal);
+            for(int i=3;i<lines.Length;i++){
+                string value=lines[i].Trim();
+                if(value.Length==0)continue;
+                int n;counts.TryGetValue(value,out n);counts[value]=n+1;
+            }
+            return counts;
+        }
+        private void Compare205(){
+            try{
+                using(var pick=new OpenFileDialog{Filter="Skany KCS|Skan_*.txt|Tekst|*.txt",Title="Wybierz wcześniejszy skan"}){
+                    string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Skany");
+                    if(Directory.Exists(folder))pick.InitialDirectory=folder;
+                    if(pick.ShowDialog(this)!=DialogResult.OK)return;
+                    string first=pick.FileName;
+                    pick.FileName="";pick.Title="Wybierz późniejszy skan";
+                    if(pick.ShowDialog(this)!=DialogResult.OK)return;
+                    if(String.Equals(first,pick.FileName,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Wybierz dwa różne pliki.");
+                    string oldTitle,newTitle;
+                    var oldRows=ScanLines205(first,out oldTitle);
+                    var newRows=ScanLines205(pick.FileName,out newTitle);
+                    var ids=new SortedSet<string>(oldRows.Keys,StringComparer.Ordinal);ids.UnionWith(newRows.Keys);
+                    StringBuilder removed=new StringBuilder(),added=new StringBuilder(),same=new StringBuilder();
+                    int minus=0,plus=0,equal=0;
+                    foreach(string id in ids){
+                        int a,b;oldRows.TryGetValue(id,out a);newRows.TryGetValue(id,out b);
+                        for(int i=0;i<Math.Min(a,b);i++){same.AppendLine(id);equal++;}
+                        for(int i=b;i<a;i++){removed.AppendLine(id);minus++;}
+                        for(int i=a;i<b;i++){added.AppendLine(id);plus++;}
+                    }
+                    string summary="Wcześniej   "+oldTitle+Environment.NewLine+"Później   "+newTitle+Environment.NewLine+
+                        "Porównano treść wpisów. Zmieniona wartość pojawia się po obu stronach. Sprawdź kompletność skanów i zgodność komputera."+Environment.NewLine;
+                    string changes=summary+"\r\nTylko wcześniej ("+minus+")\r\n"+removed+"\r\nTylko później ("+plus+")\r\n"+added+"\r\nBez zmian ("+equal+")\r\n";
+                    Form w=new Form{Text="Porównanie skanów",Width=950,Height=650,Padding=new Padding(12),Font=new Font("Segoe UI",10)};
+                    TextBox output=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text=changes};
+                    FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+                    CheckBox all=new CheckBox{Text="Pokaż również identyczne wpisy",AutoSize=true};
+                    all.CheckedChanged+=delegate{output.Text=changes+(all.Checked?same.ToString():"");};
+                    Button pdf=new Button{Text="Zapisz widok PDF",AutoSize=true};
+                    pdf.Click+=delegate{SaveComparison191(output.Text,"Porównanie skanów");};
+                    bar.Controls.Add(all);bar.Controls.Add(pdf);
+                    w.Controls.Add(output);w.Controls.Add(bar);w.Show(this);
+                }
+            }catch(Exception ex){MessageBox.Show(this,ex.Message);}
+        }
         private void Space204(){
             using(var pick=new FolderBrowserDialog{Description="Wybierz folder do analizy rozmiarów logicznych plików",ShowNewFolderButton=false}){
                 if(pick.ShowDialog(this)!=DialogResult.OK)return;
@@ -2549,7 +2601,30 @@ namespace NaprawaPC.WindowsSwitcher
                 var pdf=new Button{Text="Raport PDF",Enabled=false,AutoSize=true};
                 var open=new Button{Text="Otwórz folder",AutoSize=true};
                 var status=new Label{Dock=DockStyle.Bottom,Height=65,Text="Liczenie rozmiarów logicznych. Dowiązania i niedostępne elementy są pomijane."};
-                bar.Controls.AddRange(new Control[]{stop,open,pdf});w.Controls.Add(list);w.Controls.Add(bar);w.Controls.Add(status);
+                var tabs=new TabControl{Dock=DockStyle.Fill};
+                var foldersTab=new TabPage("Foldery");
+                var filesTab=new TabPage("100 największych plików");
+                var chartTab=new TabPage("Udział folderów");
+                tabs.TabPages.AddRange(new TabPage[]{foldersTab,filesTab,chartTab});
+                foldersTab.Controls.Add(list);
+                var files=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true};
+                files.Columns.Add("MiB",125);files.Columns.Add("Ścieżka",1100);
+                filesTab.Controls.Add(files);
+                var bars=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(8)};
+                chartTab.Controls.Add(bars);
+                var largest=new List<KeyValuePair<long,string>>();
+                Button copy=new Button{Text="Kopiuj ścieżkę",AutoSize=true};
+                Func<string> selectedPath=delegate{
+                    if(tabs.SelectedTab==filesTab&&files.SelectedItems.Count>0)return (string)files.SelectedItems[0].Tag;
+                    if(tabs.SelectedTab==foldersTab&&list.SelectedItems.Count>0)return (string)list.SelectedItems[0].Tag;
+                    return null;
+                };
+                copy.Click+=delegate{
+                    string selected=selectedPath();
+                    if(selected==null){MessageBox.Show(w,"Wybierz plik lub folder w tabeli.");return;}
+                    try{Clipboard.SetText(selected);}catch(Exception ex){MessageBox.Show(w,ex.Message);}
+                };
+                bar.Controls.AddRange(new Control[]{stop,open,copy,pdf});w.Controls.Add(tabs);w.Controls.Add(bar);w.Controls.Add(status);
                 var paths=new Dictionary<string,long[]>(StringComparer.OrdinalIgnoreCase);
                 var stack=new Stack<KeyValuePair<string,string>>();
                 stack.Push(new KeyValuePair<string,string>(root,root));
@@ -2559,10 +2634,12 @@ namespace NaprawaPC.WindowsSwitcher
                 var job=new BackgroundWorker{WorkerSupportsCancellation=true,WorkerReportsProgress=true};
                 stop.Click+=delegate{job.CancelAsync();stop.Enabled=false;status.Text="Trwa zatrzymywanie…";};
                 w.FormClosing+=delegate{if(!pdf.Enabled)job.CancelAsync();};
-                pdf.Click+=delegate{SaveComparison191(report,"Analiza miejsca");};
+                pdf.Click+=delegate{if(MessageBox.Show(w,"Raport zawiera pełne ścieżki folderów i największych plików. Zapisać PDF?","Analiza miejsca",MessageBoxButtons.YesNo)==DialogResult.Yes)SaveComparison191(report,"Analiza miejsca");};
                 open.Click+=delegate{
-                    if(list.SelectedItems.Count==0){MessageBox.Show(w,"Wybierz folder w tabeli.");return;}
-                    try{Process.Start(new ProcessStartInfo((string)list.SelectedItems[0].Tag){UseShellExecute=true});}catch(Exception ex){MessageBox.Show(w,ex.Message);}
+                    string selected=selectedPath();
+                    if(selected==null){MessageBox.Show(w,"Wybierz plik lub folder w tabeli.");return;}
+                    if(tabs.SelectedTab==filesTab)selected=Path.GetDirectoryName(selected);
+                    try{Process.Start(new ProcessStartInfo(selected){UseShellExecute=true});}catch(Exception ex){MessageBox.Show(w,ex.Message);}
                 };
                 job.DoWork+=delegate(object sender,DoWorkEventArgs e){
                     var clock=System.Diagnostics.Stopwatch.StartNew();
@@ -2582,6 +2659,12 @@ namespace NaprawaPC.WindowsSwitcher
                                     }else{
                                         long size=((FileInfo)f).Length;
                                         stats[0]+=size;stats[1]++;count++;bytes+=size;
+                                        if(largest.Count<100||size>largest[largest.Count-1].Key){
+                                            int pos=largest.Count;
+                                            while(pos>0&&largest[pos-1].Key<size)pos--;
+                                            largest.Insert(pos,new KeyValuePair<long,string>(size,f.FullName));
+                                            if(largest.Count>100)largest.RemoveAt(100);
+                                        }
                                     }
                                 }catch(IOException){stats[2]++;skipped++;}catch(UnauthorizedAccessException){stats[2]++;skipped++;}
                                 if(clock.ElapsedMilliseconds>=400){job.ReportProgress(0,"Pliki: "+count+"   •   Pominięte: "+skipped+"   •   "+item.Key);clock.Restart();}
@@ -2604,7 +2687,27 @@ namespace NaprawaPC.WindowsSwitcher
                         list.Items.Add(new ListViewItem(fields){Tag=path});
                         text.AppendLine(fields[3]+"   •   "+fields[0]+" MiB   •   pliki "+fields[1]+"   •   pominięte "+fields[2]);
                     }
-                    list.EndUpdate();report=text.ToString();pdf.Enabled=true;
+                    list.EndUpdate();
+                    text.AppendLine().AppendLine("Największe pliki • do 100 pozycji");
+                    foreach(var file205 in largest){
+                        string mb=(file205.Key/1048576.0).ToString("N2");
+                        files.Items.Add(new ListViewItem(new string[]{mb,file205.Value}){Tag=file205.Value});
+                        text.AppendLine(mb+" MiB   "+file205.Value);
+                    }
+                    long rest=bytes;
+                    int limit=Math.Min(20,sorted.Count);
+                    for(int i=0;i<limit;i++)rest-=paths[sorted[i]][0];
+                    for(int i=sorted.Count>limit?limit:limit-1;i>=0;i--){
+                        string name=i==limit?"Pozostałe foldery":sorted[i]==root?"Pliki bezpośrednio w wybranym folderze":sorted[i];
+                        long amount=i==limit?rest:paths[sorted[i]][0];
+                        double share=bytes>0?100.0*amount/bytes:0;
+                        Panel block=new Panel{Dock=DockStyle.Top,Height=70,Padding=new Padding(6)};
+                        Label label=new Label{Dock=DockStyle.Fill,AutoEllipsis=true,Text=share.ToString("F2")+"%   •   "+(amount/1048576.0).ToString("N2")+" MiB   •   "+name};
+                        block.Controls.Add(label);
+                        block.Controls.Add(new ProgressBar{Dock=DockStyle.Bottom,Height=15,Maximum=10000,Value=(int)Math.Round(share*100)});
+                        bars.Controls.Add(block);block.BringToFront();
+                    }
+                    report=text.ToString();pdf.Enabled=true;
                 };
                 w.Show(this);job.RunWorkerAsync();
             }
@@ -5693,7 +5796,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX204" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX205" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
