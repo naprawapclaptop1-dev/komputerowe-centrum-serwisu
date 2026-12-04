@@ -1,4 +1,5 @@
-﻿FIX203 / 1.0.0.110 - Historia baterii i wykres trzech czujników
+﻿FIX204 / 1.0.0.111 - Skan kondycji i analiza folderów.
+FIX203 / 1.0.0.110 - Historia baterii i wykres trzech czujników
 FIX202 / 1.0.0.109 - Mysz, touchpad, USB i multimedia
 FIX201 / 1.0.0.108 - Dyski, matryca i klawiatura
 FIX200 / 1.0.0.107 - Przegląd sprzętu i raporty

@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.110";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.111";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.110";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.111";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2200,6 +2200,8 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Porównaj temperatury z dwóch CSV",null,delegate{CompareHeat191();});
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
+            menu.Items.Add("Analizuj rozmiary folderów",null,delegate{Space204();});
+            menu.Items.Add("Przegląd kondycji komputera",null,delegate{Scan204();});
             menu.Items.Add("Dyski i wolne miejsce",null,delegate{VolumeView201();});
             menu.Items.Add("Przegląd sprzętu",null,delegate{ShowDiagnostic200();});
             menu.Items.Add("Temperatury i alarmy",null,delegate{ShowThermalMonitor();});
@@ -2216,7 +2218,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX203 • Historia baterii i porównanie temperatur trzech czujników.","Historia zmian");
+                MessageBox.Show(this,"FIX204 • Skan kondycji, historia TXT, raporty PDF i analiza folderów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2418,6 +2420,194 @@ namespace NaprawaPC.WindowsSwitcher
                 job.RunWorkerAsync();
             };
             reload();w.Show(this);
+        }
+        private List<string[]> Probe204(int stage,int cpuLimit,int gpuLimit,int hotLimit){
+            var data=new List<string[]>();
+            string ok="Odczyt",warn="Sprawdź",na="Brak danych";
+            if(stage==0){
+                data.Add(new string[]{ok,"Windows",GetOsCaption()+" • "+GetBuild()+" • "+GetArchitecture()});
+            }else if(stage==7){
+                bool hasCpu=false,hasGpu=false;
+                foreach(ThermalSample t in ReadThermalSamples()){
+                    if(t.Group=="CPU")hasCpu=true;if(t.Group=="GPU")hasGpu=true;
+                    int limit=t.Group=="CPU"?cpuLimit:t.Group=="GPU"?gpuLimit:hotLimit;
+                    data.Add(new string[]{t.Degrees>=limit?warn:ok,t.Caption,t.Degrees.ToString("F1")+" °C • próg "+limit+" °C"});
+                }
+                if(!hasCpu)data.Add(new string[]{na,"CPU","Brak temperatury procesora. Sprawdź dostępność czujników WMI."});
+                if(!hasGpu)data.Add(new string[]{na,"GPU","Brak temperatury rdzenia GPU. Hot Spot jest osobnym odczytem."});
+            }else{
+                string[] classes={"","Win32_Processor","Win32_OperatingSystem","Win32_VideoController","Win32_Volume WHERE DriveType=3","Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0","MSStorageDriver_FailurePredictStatus","","Win32_Battery"};
+                using(var q=CreateTimedWmiSearcher(stage==6?@"root\WMI":@"root\CIMV2","SELECT * FROM "+classes[stage],6))
+                using(var rows=q.Get())foreach(ManagementBaseObject row in rows){
+                    if(stage==1||stage==3){
+                        string model=Convert.ToString(row["Name"]);
+                        string detail=stage==1?"Rdzenie: "+row["NumberOfCores"]+" • wątki: "+row["NumberOfLogicalProcessors"]:"Sterownik: "+row["DriverVersion"];
+                        data.Add(new string[]{model.Length>0?ok:na,model,detail});
+                    }else if(stage==2||stage==4){
+                        bool ram=stage==2;
+                        string name=ram?"RAM":Convert.ToString(row["DriveLetter"]);
+                        if(name.Length==0)name="Bez litery • "+Convert.ToString(row["FileSystem"]);
+                        object total=row[ram?"TotalVisibleMemorySize":"Capacity"],free=row[ram?"FreePhysicalMemory":"FreeSpace"];
+                        double size=Convert.ToDouble(total),available=Convert.ToDouble(free),unit=ram?1048576.0:1073741824.0;
+                        if(free==null||size<=0||available<0||available>size)data.Add(new string[]{na,name,"Brak porównywalnych wartości"});
+                        else{
+                            double pct=100*available/size;
+                            data.Add(new string[]{pct<10?warn:ok,name,(available/unit).ToString("N2")+" z "+(size/unit).ToString("N2")+" GiB wolne ("+pct.ToString("F1")+"%)"+(pct<10?" • poniżej 10%":"")});
+                        }
+                    }else if(stage==5)data.Add(new string[]{warn,Convert.ToString(row["Name"]),"Kod Menedżera urządzeń "+row["ConfigManagerErrorCode"]});
+                    else if(stage==6){
+                        object flag=row["PredictFailure"];
+                        bool alert=flag!=null&&Convert.ToBoolean(flag);
+                        data.Add(new string[]{flag==null?na:alert?warn:ok,"Odczyt "+(data.Count+1),flag==null?"Brak flagi":alert?"Sterownik przewiduje awarię. Sprawdź kopię danych.":"Sterownik nie zgłasza przewidywanej awarii."});
+                    }else{
+                        int level=row["EstimatedChargeRemaining"]==null?-1:Convert.ToInt32(row["EstimatedChargeRemaining"]);
+                        data.Add(new string[]{level<0||level>100?na:ok,"Naładowanie",level<0||level>100?"Brak wskazania":level+"%"});
+                    }
+                }
+                if(stage==5&&data.Count==0)data.Add(new string[]{ok,"Urządzenia","Windows nie zwrócił urządzeń z kodem błędu."});
+            }
+            if(data.Count==0)data.Add(new string[]{na,"—",stage==7?"Sprawdź czujniki LibreHardwareMonitor lub OpenHardwareMonitor.":"Brak urządzenia lub obsługi odczytu."});
+            return data;
+        }
+        private Form scanWindow204;
+        private void Scan204(){
+            if(scanWindow204!=null&&!scanWindow204.IsDisposed){scanWindow204.WindowState=FormWindowState.Normal;scanWindow204.Activate();return;}
+            Form w=new Form{Text="Przegląd kondycji komputera",Size=new Size(1050,660),MinimumSize=new Size(590,430),Font=new Font("Segoe UI",10),Padding=new Padding(14)};
+            scanWindow204=w;
+            string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Skany");
+            string[] stages={"System","Procesor","Pamięć","Grafika","Woluminy lokalne","Urządzenia","SMART • prognoza","Temperatury","Bateria"};
+            DataGridView grid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,RowHeadersVisible=false,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.AllCells,BackgroundColor=Color.White};
+            grid.DefaultCellStyle.WrapMode=DataGridViewTriState.True;
+            foreach(string title in new[]{"Stan","Obszar","Element","Wynik"})grid.Columns.Add("c"+grid.Columns.Count,title);
+            grid.Columns[3].FillWeight=260;foreach(DataGridViewColumn column in grid.Columns)column.SortMode=DataGridViewColumnSortMode.NotSortable;
+            Label status=new Label{Dock=DockStyle.Top,Height=55,BackColor=Color.FromArgb(22,40,62),ForeColor=Color.White,Padding=new Padding(10)};
+            Label note=new Label{Dock=DockStyle.Bottom,Height=64,Text="Skan odczytuje bieżące dane. Nie obciąża sprzętu. SMART obejmuje tylko flagę prognozy udostępnianą przez sterownik. Raport TXT zapisuje się lokalnie w %LocalAppData%\\KCS\\Skany."};
+            ProgressBar progress=new ProgressBar{Dock=DockStyle.Top,Maximum=stages.Length};
+            FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            Button run=new Button{Text="Skanuj ponownie",AutoSize=true},stop=new Button{Text="Przerwij",AutoSize=true},pdf=new Button{Text="Zapisz PDF",AutoSize=true},history=new Button{Text="Historia TXT",AutoSize=true};
+            CheckBox filter=new CheckBox{Text="Tylko uwagi i braki",AutoSize=true};
+            bar.Controls.AddRange(new Control[]{run,stop,filter,pdf,history});
+            w.Controls.Add(grid);w.Controls.Add(note);w.Controls.Add(bar);w.Controls.Add(progress);w.Controls.Add(status);
+            string report="";
+            history.Click+=delegate{try{Directory.CreateDirectory(folder);Process.Start(new ProcessStartInfo(folder){UseShellExecute=true});}catch(Exception ex){MessageBox.Show(w,ex.Message);}};
+            pdf.Click+=delegate{SaveComparison191(report,"Przegląd kondycji komputera");};
+            filter.CheckedChanged+=delegate{grid.CurrentCell=null;foreach(DataGridViewRow row in grid.Rows)row.Visible=!filter.Checked||Convert.ToString(row.Cells[0].Value)!="Odczyt";};
+            BackgroundWorker active=null;
+            stop.Click+=delegate{if(active!=null){active.CancelAsync();stop.Enabled=false;status.Text="Zatrzymywanie po bieżącym odczycie…";}};
+            w.FormClosing+=delegate{if(active!=null)active.CancelAsync();};
+            run.Click+=delegate{
+                grid.Rows.Clear();run.Enabled=pdf.Enabled=false;stop.Enabled=true;progress.Value=0;status.Text="Trwa odczyt…";
+                int alerts=0,missing=0,cpu=cpuWarning,gpu=gpuWarning,hot=hotWarning;
+                var body=new StringBuilder();
+                DateTime start=DateTime.Now;
+                var job=new BackgroundWorker{WorkerReportsProgress=true,WorkerSupportsCancellation=true};active=job;
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                    for(int i=0;i<stages.Length;i++){
+                        if(job.CancellationPending){e.Cancel=true;return;}
+                        List<string[]> rows;
+                        try{rows=Probe204(i,cpu,gpu,hot);}catch(Exception ex){rows=new List<string[]>{new string[]{"Brak danych","—",ex.GetBaseException().Message}};}
+                        job.ReportProgress(i,rows);
+                    }
+                };
+                job.ProgressChanged+=delegate(object sender,ProgressChangedEventArgs e){
+                    if(w.IsDisposed)return;
+                    string group=stages[e.ProgressPercentage];
+                    foreach(string[] entry in (List<string[]>)e.UserState){
+                        int n=grid.Rows.Add(entry[0],group,entry[1],entry[2]);
+                        DataGridViewRow row=grid.Rows[n];
+                        if(entry[0]=="Sprawdź"){alerts++;row.DefaultCellStyle.BackColor=Color.LightGoldenrodYellow;}
+                        if(entry[0]=="Brak danych"){missing++;row.DefaultCellStyle.BackColor=Color.Gainsboro;}
+                        if(filter.Checked&&entry[0]=="Odczyt"){grid.CurrentCell=null;row.Visible=false;}
+                        body.AppendLine(group+" • "+entry[0]+" • "+entry[1]+" • "+entry[2]);
+                    }
+                    progress.Value=e.ProgressPercentage+1;
+                    status.Text="Odczytano "+progress.Value+" / "+stages.Length+"   •   "+group;
+                };
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    active=null;job.Dispose();if(w.IsDisposed)return;
+                    run.Enabled=true;stop.Enabled=false;
+                    string summary=(e.Error!=null?"Błąd: "+e.Error.Message:e.Cancelled?"Przerwano":"Zakończono")+"   •   Etapy "+progress.Value+"/"+stages.Length+"   •   Do sprawdzenia "+alerts+"   •   Brak danych "+missing;
+                    status.Text=summary;
+                    report=start.ToString("G")+Environment.NewLine+summary+Environment.NewLine+"Odczyt chwilowy. Wynik nie potwierdza pełnej sprawności sprzętu."+Environment.NewLine+body;
+                    pdf.Enabled=true;
+                    try{Directory.CreateDirectory(folder);File.WriteAllText(Path.Combine(folder,"Skan_"+start.ToString("yyyyMMdd_HHmmss_fff")+".txt"),report,Encoding.UTF8);}
+                    catch(Exception ex){MessageBox.Show(w,"Nie zapisano historii. "+ex.Message);}
+                };
+                job.RunWorkerAsync();
+            };
+            w.Show(this);run.PerformClick();
+        }
+        private void Space204(){
+            using(var pick=new FolderBrowserDialog{Description="Wybierz folder do analizy rozmiarów logicznych plików",ShowNewFolderButton=false}){
+                if(pick.ShowDialog(this)!=DialogResult.OK)return;
+                string root=pick.SelectedPath;
+                Form w=new Form{Text="Analiza miejsca • "+root,Width=950,Height=620,MinimumSize=new Size(530,370),Font=new Font("Segoe UI",10),Padding=new Padding(12)};
+                var list=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true};
+                list.Columns.Add("Rozmiar (MiB)",145);list.Columns.Add("Pliki",95);list.Columns.Add("Pominięte",110);list.Columns.Add("Folder",560);
+                var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+                var stop=new Button{Text="Przerwij",AutoSize=true};
+                var pdf=new Button{Text="Raport PDF",Enabled=false,AutoSize=true};
+                var open=new Button{Text="Otwórz folder",AutoSize=true};
+                var status=new Label{Dock=DockStyle.Bottom,Height=65,Text="Liczenie rozmiarów logicznych. Dowiązania i niedostępne elementy są pomijane."};
+                bar.Controls.AddRange(new Control[]{stop,open,pdf});w.Controls.Add(list);w.Controls.Add(bar);w.Controls.Add(status);
+                var paths=new Dictionary<string,long[]>(StringComparer.OrdinalIgnoreCase);
+                var stack=new Stack<KeyValuePair<string,string>>();
+                stack.Push(new KeyValuePair<string,string>(root,root));
+                paths[root]=new long[3];
+                long count=0,bytes=0,skipped=0;
+                string report="";
+                var job=new BackgroundWorker{WorkerSupportsCancellation=true,WorkerReportsProgress=true};
+                stop.Click+=delegate{job.CancelAsync();stop.Enabled=false;status.Text="Trwa zatrzymywanie…";};
+                w.FormClosing+=delegate{if(!pdf.Enabled)job.CancelAsync();};
+                pdf.Click+=delegate{SaveComparison191(report,"Analiza miejsca");};
+                open.Click+=delegate{
+                    if(list.SelectedItems.Count==0){MessageBox.Show(w,"Wybierz folder w tabeli.");return;}
+                    try{Process.Start(new ProcessStartInfo((string)list.SelectedItems[0].Tag){UseShellExecute=true});}catch(Exception ex){MessageBox.Show(w,ex.Message);}
+                };
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                    var clock=System.Diagnostics.Stopwatch.StartNew();
+                    while(stack.Count>0){
+                        if(job.CancellationPending){e.Cancel=true;return;}
+                        var item=stack.Pop();long[] stats=paths[item.Value];
+                        try{
+                            foreach(FileSystemInfo f in new DirectoryInfo(item.Key).EnumerateFileSystemInfos()){
+                                if(job.CancellationPending){e.Cancel=true;return;}
+                                try{
+                                    FileAttributes flags=f.Attributes;
+                                    if((flags&FileAttributes.ReparsePoint)!=0){stats[2]++;skipped++;}
+                                    else if((flags&FileAttributes.Directory)!=0){
+                                        string group=item.Key==root?f.FullName:item.Value;
+                                        if(!paths.ContainsKey(group))paths[group]=new long[3];
+                                        stack.Push(new KeyValuePair<string,string>(f.FullName,group));
+                                    }else{
+                                        long size=((FileInfo)f).Length;
+                                        stats[0]+=size;stats[1]++;count++;bytes+=size;
+                                    }
+                                }catch(IOException){stats[2]++;skipped++;}catch(UnauthorizedAccessException){stats[2]++;skipped++;}
+                                if(clock.ElapsedMilliseconds>=400){job.ReportProgress(0,"Pliki: "+count+"   •   Pominięte: "+skipped+"   •   "+item.Key);clock.Restart();}
+                            }
+                        }catch(IOException){stats[2]++;skipped++;}catch(UnauthorizedAccessException){stats[2]++;skipped++;}
+                    }
+                };
+                job.ProgressChanged+=delegate(object sender,ProgressChangedEventArgs e){if(!w.IsDisposed&&stop.Enabled)status.Text=(string)e.UserState;};
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    job.Dispose();if(w.IsDisposed)return;
+                    stop.Enabled=false;
+                    status.Text=(e.Error!=null?"Wynik częściowy • "+e.Error.Message:e.Cancelled?"Przerwano • wynik częściowy":"Zakończono")+"   •   "+count+" plików   •   "+(bytes/1048576.0).ToString("N2")+" MiB   •   pominięte: "+skipped;
+                    var sorted=new List<string>(paths.Keys);
+                    sorted.Sort(delegate(string x,string y){return paths[y][0].CompareTo(paths[x][0]);});
+                    var text=new StringBuilder(root+Environment.NewLine+status.Text+Environment.NewLine+"Rozmiary logiczne. Dowiązania i niedostępne elementy pominięto. Twarde łącza mogą być liczone wielokrotnie."+Environment.NewLine);
+                    list.BeginUpdate();
+                    foreach(string path in sorted){
+                        long[] values=paths[path];
+                        string[] fields={(values[0]/1048576.0).ToString("N2"),values[1].ToString(),values[2].ToString(),path==root?"Pliki bezpośrednio w wybranym folderze":path};
+                        list.Items.Add(new ListViewItem(fields){Tag=path});
+                        text.AppendLine(fields[3]+"   •   "+fields[0]+" MiB   •   pliki "+fields[1]+"   •   pominięte "+fields[2]);
+                    }
+                    list.EndUpdate();report=text.ToString();pdf.Enabled=true;
+                };
+                w.Show(this);job.RunWorkerAsync();
+            }
         }
         private void CreateBatteryReport()
         {
@@ -3335,7 +3525,7 @@ namespace NaprawaPC.WindowsSwitcher
 
             // Branded overview: real machine details and backup state, no invented health score.
             Panel hero=Card(p,"CENTRUM ZARZĄDZANIA KOMPUTEREM",12,8,width,78);
-            ButtonAt(hero,"Skanuj komputer",18,39,200,34,delegate{RunHardwareDiagnostic();});
+            ButtonAt(hero,"Skanuj komputer",18,39,200,34,delegate{Scan204();});
             ButtonAt(hero,"Warsztat i testy",228,39,207,34,delegate(object sender,EventArgs e){ShowBenchMenu((Control)sender);});
             Label machine=LabelAt(hero,GetOsCaption()+"  •  kompilacja "+GetBuild()+"  •  "+GetArchitecture(),445,42,Math.Max(1,width-750),28);
             machine.Font=new Font("Segoe UI",8.2F*layoutScaleY,FontStyle.Regular);machine.ForeColor=Color.FromArgb(137,165,184);
@@ -5503,7 +5693,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX203" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX204" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

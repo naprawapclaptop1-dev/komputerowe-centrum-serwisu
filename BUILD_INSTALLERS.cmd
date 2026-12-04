@@ -1,9 +1,9 @@
 @echo off
 setlocal EnableExtensions
-title KOMPUTEROWE CENTRUM SERWISU FIX203 - INSTALLER BUILDS
+title KOMPUTEROWE CENTRUM SERWISU FIX204 - INSTALLER BUILDS
 pushd "%~dp0"
 echo ============================================================
-echo KOMPUTEROWE CENTRUM SERWISU FIX203 - INSTALLER BUILDS
+echo KOMPUTEROWE CENTRUM SERWISU FIX204 - INSTALLER BUILDS
 echo ============================================================
 call "%~dp0BUILD_INSTALLER_MODERN.cmd" /nopause
 set "MODERN_RC=%ERRORLEVEL%"
