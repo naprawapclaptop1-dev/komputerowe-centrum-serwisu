@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.112";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.113";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.112";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.113";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2201,6 +2201,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
             menu.Items.Add("Porównaj dwa skany",null,delegate{Compare205();});
+            menu.Items.Add("Duplikaty plików • SHA-256",null,delegate{Duplicates206();});
             menu.Items.Add("Analizuj rozmiary folderów",null,delegate{Space204();});
             menu.Items.Add("Przegląd kondycji komputera",null,delegate{Scan204();});
             menu.Items.Add("Dyski i wolne miejsce",null,delegate{VolumeView201();});
@@ -2219,7 +2220,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX205 • Porównanie skanów, największe pliki i wykres folderów.","Historia zmian");
+                MessageBox.Show(this,"FIX206 • Wyszukiwanie duplikatów SHA-256 i raport TXT.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2589,6 +2590,140 @@ namespace NaprawaPC.WindowsSwitcher
                 }
             }catch(Exception ex){MessageBox.Show(this,ex.Message);}
         }
+        private void Duplicates206(){
+            Form w=new Form{Text="Duplikaty plików • SHA-256",Size=new Size(1060,650),MinimumSize=new Size(560,420),Padding=new Padding(14),Font=new Font("Segoe UI",10)};
+            var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            var start=new Button{Text="Wybierz folder i skanuj",AutoSize=true};
+            var stop=new Button{Text="Przerwij",AutoSize=true,Enabled=false};
+            var open=new Button{Text="Otwórz folder pliku",AutoSize=true};
+            var copy=new Button{Text="Kopiuj ścieżkę",AutoSize=true};
+            var save=new Button{Text="Raport TXT",AutoSize=true,Enabled=false};
+            var minimum=new NumericUpDown{Minimum=0,Maximum=1000000,Width=100};
+            var query=new TextBox{Width=220};
+            bar.Controls.AddRange(new Control[]{new Label{Text="Minimum MiB",AutoSize=true},minimum,start,stop,open,copy,save,new Label{Text="Filtr ścieżki",AutoSize=true},query});
+            var status=new Label{Dock=DockStyle.Bottom,Height=84,Text="Skan obejmuje podfoldery. Pomija dowiązania symboliczne i punkty ponownej analizy. Odczyt może pobierać dane z sieci. Wynik dotyczy chwili skanu. Twarde łącza mogą wskazywać te same dane."};
+            var list=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true,MultiSelect=false,HideSelection=false};
+            list.Columns.Add("Grupa",80);list.Columns.Add("Bajty",135);list.Columns.Add("Plik",220);list.Columns.Add("Ścieżka",630);list.Columns.Add("SHA-256",560);
+            w.Controls.Add(list);w.Controls.Add(status);w.Controls.Add(bar);
+            var results=new List<string[]>();
+            string report="";
+            BackgroundWorker current=null;
+            Action render=delegate{
+                list.BeginUpdate();list.Items.Clear();
+                foreach(string[] row in results)if(row[3].IndexOf(query.Text,StringComparison.OrdinalIgnoreCase)>=0)list.Items.Add(new ListViewItem(row));
+                list.EndUpdate();
+            };
+            query.TextChanged+=delegate{render();};
+            EventHandler selected=delegate(object sender,EventArgs e){
+                if(list.SelectedItems.Count!=1){MessageBox.Show(w,"Wybierz plik z listy.");return;}
+                string path=list.SelectedItems[0].SubItems[3].Text;
+                try{
+                    if(sender==copy)Clipboard.SetText(path);
+                    else Process.Start(new ProcessStartInfo(Path.GetDirectoryName(path)){UseShellExecute=true});
+                }catch(Exception ex){MessageBox.Show(w,ex.Message);}
+            };
+            open.Click+=selected;copy.Click+=selected;
+            save.Click+=delegate{
+                using(var dlg=new SaveFileDialog{Filter="Tekst|*.txt",Title="Pełny raport ze ścieżkami, również poza filtrem",FileName="Duplikaty_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
+                    if(dlg.ShowDialog(w)==DialogResult.OK)try{File.WriteAllText(dlg.FileName,report,Encoding.UTF8);}catch(Exception ex){MessageBox.Show(w,ex.Message);}
+                }
+            };
+            stop.Click+=delegate{if(current!=null){current.CancelAsync();stop.Enabled=false;status.Text="Zatrzymywanie po bieżącym odczycie…";}};
+            w.FormClosing+=delegate{if(current!=null)current.CancelAsync();};
+            start.Click+=delegate{
+                string root;
+                using(var pick=new FolderBrowserDialog{Description="Wybierz folder do porównania zawartości",ShowNewFolderButton=false}){
+                    if(pick.ShowDialog(w)!=DialogResult.OK)return;
+                    root=pick.SelectedPath;
+                }
+                long limit=(long)minimum.Value*1048576L;
+                results.Clear();query.Clear();render();
+                start.Enabled=minimum.Enabled=save.Enabled=false;stop.Enabled=true;
+                status.Text="Wyszukiwanie plików o jednakowym rozmiarze…";
+                var sizes=new Dictionary<long,List<string>>();
+                var hashes=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+                var errors=new List<string>();
+                int skipped=0,seen=0,checkedFiles=0;
+                Action<string> skip=delegate(string reason){skipped++;if(errors.Count<100)errors.Add(reason);};
+                var job=new BackgroundWorker{WorkerSupportsCancellation=true,WorkerReportsProgress=true};current=job;
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                    var clock=Stopwatch.StartNew();
+                    var stack=new Stack<string>();stack.Push(root);
+                    while(stack.Count>0){
+                        if(job.CancellationPending){e.Cancel=true;return;}
+                        string dir=stack.Pop();
+                        try{
+                            foreach(FileSystemInfo f in new DirectoryInfo(dir).EnumerateFileSystemInfos()){
+                                if(job.CancellationPending){e.Cancel=true;return;}
+                                try{
+                                    FileAttributes flags=f.Attributes;
+                                    if((flags&FileAttributes.ReparsePoint)!=0){skip("Dowiązanie lub punkt ponownej analizy • "+f.FullName);continue;}
+                                    if((flags&FileAttributes.Directory)!=0){stack.Push(f.FullName);continue;}
+                                    long length=((FileInfo)f).Length;
+                                    if(length<limit)continue;
+                                    seen++;
+                                    List<string> paths;
+                                    if(!sizes.TryGetValue(length,out paths)){paths=new List<string>();sizes.Add(length,paths);}
+                                    paths.Add(f.FullName);
+                                }catch(IOException ex){skip(f.FullName+" • "+ex.Message);}catch(UnauthorizedAccessException ex){skip(f.FullName+" • "+ex.Message);}
+                                if(clock.ElapsedMilliseconds>400){job.ReportProgress(0,"Znalezione pliki spełniające limit: "+seen);clock.Restart();}
+                            }
+                        }catch(IOException ex){skip(dir+" • "+ex.Message);}catch(UnauthorizedAccessException ex){skip(dir+" • "+ex.Message);}
+                    }
+                    byte[] buffer=new byte[1048576];
+                    foreach(var bucket in sizes){
+                        if(bucket.Value.Count<2)continue;
+                        foreach(string path in bucket.Value){
+                            if(job.CancellationPending){e.Cancel=true;return;}
+                            try{
+                                string digest;
+                                using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,65536,FileOptions.SequentialScan))
+                                using(var sha=SHA256.Create()){
+                                    if(stream.Length!=bucket.Key){skip("Zmieniono rozmiar • "+path);continue;}
+                                    int n;
+                                    while((n=stream.Read(buffer,0,buffer.Length))>0){
+                                        if(job.CancellationPending){e.Cancel=true;return;}
+                                        sha.TransformBlock(buffer,0,n,buffer,0);
+                                        if(clock.ElapsedMilliseconds>350){job.ReportProgress(0,"SHA-256 • sprawdzono "+checkedFiles+" • "+path);clock.Restart();}
+                                    }
+                                    sha.TransformFinalBlock(buffer,0,0);
+                                    digest=BitConverter.ToString(sha.Hash).Replace("-","");
+                                }
+                                string key=bucket.Key.ToString(CultureInfo.InvariantCulture)+"|"+digest;
+                                if(!hashes.ContainsKey(key))hashes[key]=new List<string>();
+                                hashes[key].Add(path);checkedFiles++;
+                            }catch(IOException ex){skip(path+" • "+ex.Message);}catch(UnauthorizedAccessException ex){skip(path+" • "+ex.Message);}
+                        }
+                    }
+                };
+                job.ProgressChanged+=delegate(object sender,ProgressChangedEventArgs e){if(!w.IsDisposed&&stop.Enabled)status.Text=(string)e.UserState;};
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    current=null;job.Dispose();if(w.IsDisposed)return;
+                    int groups=0;decimal repeated=0;
+                    var keys=new List<string>(hashes.Keys);
+                    keys.Sort(delegate(string x,string y){return long.Parse(y.Split('|')[0],CultureInfo.InvariantCulture).CompareTo(long.Parse(x.Split('|')[0],CultureInfo.InvariantCulture));});
+                    var body=new StringBuilder();
+                    foreach(string key in keys){
+                        var paths=hashes[key];if(paths.Count<2)continue;
+                        string[] parts=key.Split('|');groups++;
+                        long size=long.Parse(parts[0],CultureInfo.InvariantCulture);
+                        repeated+=(decimal)size*(paths.Count-1);
+                        body.AppendLine().AppendLine("Grupa "+groups+" • "+size+" B • SHA-256 "+parts[1]);
+                        foreach(string path in paths){
+                            results.Add(new string[]{groups.ToString(),size.ToString("N0"),Path.GetFileName(path),path,parts[1]});
+                            body.AppendLine(path);
+                        }
+                    }
+                    string state=e.Error!=null?"Błąd • wynik częściowy • "+e.Error.Message:e.Cancelled?"Przerwano • wynik częściowy":"Zakończono";
+                    status.Text=state+" • pliki spełniające limit "+seen+" • obliczone sumy "+checkedFiles+" • pominięcia "+skipped+Environment.NewLine+
+                        "Grupy "+groups+" • pliki w grupach "+results.Count+" • powtórzone dane "+(repeated/1048576m).ToString("N2")+" MiB. Twarde łącza mogą zawyżać wynik.";
+                    report=DateTime.Now.ToString("G")+" • "+root+" • minimum "+limit+" B"+Environment.NewLine+status.Text+Environment.NewLine+body+Environment.NewLine+"Pominięcia (pierwsze 100)"+Environment.NewLine+String.Join(Environment.NewLine,errors.ToArray());
+                    render();start.Enabled=minimum.Enabled=save.Enabled=true;stop.Enabled=false;
+                };
+                job.RunWorkerAsync();
+            };
+            w.Show(this);
+        }
         private void Space204(){
             using(var pick=new FolderBrowserDialog{Description="Wybierz folder do analizy rozmiarów logicznych plików",ShowNewFolderButton=false}){
                 if(pick.ShowDialog(this)!=DialogResult.OK)return;
@@ -2624,7 +2759,9 @@ namespace NaprawaPC.WindowsSwitcher
                     if(selected==null){MessageBox.Show(w,"Wybierz plik lub folder w tabeli.");return;}
                     try{Clipboard.SetText(selected);}catch(Exception ex){MessageBox.Show(w,ex.Message);}
                 };
-                bar.Controls.AddRange(new Control[]{stop,open,copy,pdf});w.Controls.Add(tabs);w.Controls.Add(bar);w.Controls.Add(status);
+                Button duplicates206=new Button{Text="Szukaj duplikatów",AutoSize=true};
+                duplicates206.Click+=delegate{Duplicates206();};
+                bar.Controls.AddRange(new Control[]{stop,open,copy,pdf,duplicates206});w.Controls.Add(tabs);w.Controls.Add(bar);w.Controls.Add(status);
                 var paths=new Dictionary<string,long[]>(StringComparer.OrdinalIgnoreCase);
                 var stack=new Stack<KeyValuePair<string,string>>();
                 stack.Push(new KeyValuePair<string,string>(root,root));
@@ -5796,7 +5933,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX205" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX206" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
