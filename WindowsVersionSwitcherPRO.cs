@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.108";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.110";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.108";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.110";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -1784,6 +1784,54 @@ namespace NaprawaPC.WindowsSwitcher
             }
         }
 
+        private sealed class Pad202 : Panel {
+            public Pad202(){DoubleBuffered=true;SetStyle(ControlStyles.Selectable|ControlStyles.StandardDoubleClick|ControlStyles.StandardClick,true);TabStop=true;}
+        }
+        private void Pointer202(){
+            using(Form w=new Form{Text="Mysz i touchpad",Size=new Size(820,580),MinimumSize=new Size(480,400),Padding=new Padding(14),Font=new Font("Segoe UI",11)}){
+                Pad202 pad=new Pad202{Dock=DockStyle.Fill,BackColor=Color.FromArgb(21,34,50),Cursor=Cursors.Cross};
+                Label info=new Label{Dock=DockStyle.Top,Height=115};
+                FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true};
+                Button reset=new Button{AutoSize=true,Text="Wyzeruj"};
+                Button pdf=new Button{AutoSize=true,Text="Raport PDF"};
+                bar.Controls.Add(reset);bar.Controls.Add(pdf);
+                w.Controls.Add(pad);w.Controls.Add(info);w.Controls.Add(bar);
+                List<Point> trail=new List<Point>();
+                int left=0,right=0,middle=0,side=0,up=0,down=0,twice=0,drags=0;
+                bool pressed=false,moved=false;Point start=Point.Empty;
+                Action show=delegate{
+                    info.Text="Przesuń wskaźnik po polu, klikaj, przeciągaj i przewijaj. Wyniki obejmują zdarzenia przekazane przez Windows."+Environment.NewLine+
+                    "Lewy "+left+"    Prawy "+right+"    Środkowy "+middle+"    Boczne "+side+Environment.NewLine+
+                    "Dwuklik "+twice+"    Przeciągnięcia "+drags+"    Przewijanie w górę "+up+"    W dół "+down;
+                };
+                pad.MouseEnter+=delegate{pad.Focus();};
+                pad.MouseDown+=delegate(object sender,MouseEventArgs e){
+                    pad.Focus();
+                    if(e.Button==MouseButtons.Left){left++;pressed=true;moved=false;start=e.Location;}
+                    else if(e.Button==MouseButtons.Right)right++;
+                    else if(e.Button==MouseButtons.Middle)middle++;
+                    else side++;
+                    if(e.Clicks==2)twice++;
+                    show();
+                };
+                pad.MouseMove+=delegate(object sender,MouseEventArgs e){
+                    if(pressed&&(Math.Abs(start.X-e.X)>=SystemInformation.DragSize.Width||Math.Abs(start.Y-e.Y)>=SystemInformation.DragSize.Height))moved=true;
+                    trail.Add(e.Location);if(trail.Count>600)trail.RemoveAt(0);pad.Invalidate();
+                };
+                pad.MouseUp+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Left){if(pressed&&moved)drags++;pressed=false;show();}};
+                pad.MouseCaptureChanged+=delegate{if(!pad.Capture)pressed=false;};
+                pad.MouseWheel+=delegate(object sender,MouseEventArgs e){if(e.Delta>0)up++;if(e.Delta<0)down++;show();};
+                pad.Paint+=delegate(object sender,PaintEventArgs e){
+                    for(int x=0;x<pad.Width;x+=40)e.Graphics.DrawLine(Pens.DarkSlateGray,x,0,x,pad.Height);
+                    for(int y=0;y<pad.Height;y+=40)e.Graphics.DrawLine(Pens.DarkSlateGray,0,y,pad.Width,y);
+                    if(trail.Count>1)using(Pen pen=new Pen(Color.Turquoise,3))e.Graphics.DrawLines(pen,trail.ToArray());
+                    if(trail.Count>0){Point p=trail[trail.Count-1];e.Graphics.FillEllipse(Brushes.Gold,p.X-5,p.Y-5,10,10);}
+                };
+                reset.Click+=delegate{left=right=middle=side=up=down=twice=drags=0;pressed=moved=false;trail.Clear();pad.Invalidate();show();};
+                pdf.Click+=delegate{SaveComparison191(DateTime.Now.ToString("g")+Environment.NewLine+info.Text,"Mysz i touchpad");};
+                show();w.ShowDialog(this);
+            }
+        }
         private void TestMediaDevices()
         {
             using(Form view=new Form()){
@@ -1816,6 +1864,15 @@ namespace NaprawaPC.WindowsSwitcher
                     for(int i=0;i<names.Length;i++)report.Append(" | "+names[i]+" — "+results[i].Text);
                     AppendLog(report.ToString());view.Close();
                 };
+                Button mediaPdf=new Button{AutoSize=true,Text="Raport PDF z oceną ręczną"};
+                mediaPdf.Click+=delegate{
+                    StringBuilder lines=new StringBuilder(DateTime.Now.ToString("g")+" • ocena ręczna"+Environment.NewLine);
+                    for(int i=0;i<names.Length;i++)lines.AppendLine(names[i]+" — "+results[i].Text);
+                    SaveComparison191(lines.ToString(),"Kamera, mikrofon i głośniki");
+                };
+                Button audioSettings=new Button{AutoSize=true,Text="Urządzenia odtwarzania i nagrywania"};
+                audioSettings.Click+=delegate{try{Process.Start(System.IO.Path.Combine(Environment.SystemDirectory,"control.exe"),"mmsys.cpl");}catch(Exception ex){MessageBox.Show(ex.Message);}};
+                panel.Controls.Add(audioSettings);panel.Controls.Add(mediaPdf);
                 panel.Controls.Add(save);view.ShowDialog(this);
             }
         }
@@ -1846,10 +1903,12 @@ namespace NaprawaPC.WindowsSwitcher
                 Button compare=new Button{Text="Porównaj po podłączeniu",AutoSize=true,Enabled=false};
                 actions.Controls.Add(first);actions.Controls.Add(compare);
                 view.Controls.Add(output);view.Controls.Add(actions);view.Controls.Add(help);
-                Dictionary<string,string> baseline=null;
+                StringBuilder usbHistory=new StringBuilder();
+
+                Dictionary<string,string> baseline=null,previous202=null;
                 EventHandler scan=delegate(object sender,EventArgs e){
                     bool reset=sender==first;
-                    first.Enabled=compare.Enabled=false;output.Text="Odczyt urządzeń USB…";
+                    first.Enabled=compare.Enabled=false;
                     BackgroundWorker reader=new BackgroundWorker();
                     reader.DoWork+=delegate(object source,DoWorkEventArgs work){work.Result=ReadUsbDevices();};
                     reader.RunWorkerCompleted+=delegate(object source,RunWorkerCompletedEventArgs done){
@@ -1869,13 +1928,34 @@ namespace NaprawaPC.WindowsSwitcher
                             }
                             foreach(string key in baseline.Keys)if(!current.ContainsKey(key))report.AppendLine("Odłączono: "+baseline[key]);
                             if(report.Length==0)report.AppendLine("Windows nie zgłosił zmian na liście USB.");
-                            AppendLog("Porównanie USB • "+report.ToString());
+                            if(sender==compare)AppendLog("Porównanie USB • "+report.ToString());
                         }
-                        output.Text=report.ToString();
+                        StringBuilder changes=new StringBuilder();
+                        if(previous202!=null&&!reset){
+                            foreach(string id in current.Keys){
+                                if(!previous202.ContainsKey(id))changes.AppendLine("Podłączono • "+current[id]);
+                                else if(previous202[id]!=current[id])changes.AppendLine("Zmiana • "+current[id]);
+                            }
+                            foreach(string id in previous202.Keys)if(!current.ContainsKey(id))changes.AppendLine("Odłączono • "+previous202[id]);
+                        }
+                        previous202=current;
+                        if(reset||sender==compare||changes.Length>0){
+                            string entry=DateTime.Now.ToString("G")+Environment.NewLine+(reset||sender==compare?report.ToString():changes.ToString())+(sender==compare&&changes.Length>0?"Od poprzedniego odczytu:"+Environment.NewLine+changes.ToString():"");
+                            usbHistory.AppendLine(entry);
+                            output.Text=entry;
+                        }else output.Text="Ostatni odczyt "+DateTime.Now.ToString("T")+" • bez zmian od poprzedniego odczytu."+Environment.NewLine+usbHistory.ToString();
                     };
                     reader.RunWorkerAsync();
                 };
-                first.Click+=scan;compare.Click+=scan;view.ShowDialog(this);
+                Button usbPdf=new Button{AutoSize=true,Text="Historia PDF"};
+                usbPdf.Click+=delegate{if(usbHistory.Length>0)SaveComparison191(usbHistory.ToString(),"Historia wykrywania USB");else MessageBox.Show("Najpierw wykonaj odczyt.");};
+                CheckBox watch=new CheckBox{Text="Śledź zmiany co 4 s",AutoSize=true};
+                actions.Controls.Add(watch);actions.Controls.Add(usbPdf);
+                first.Click+=scan;compare.Click+=scan;
+                using(var timer=new System.Windows.Forms.Timer{Interval=4000}){
+                    timer.Tick+=delegate{if(watch.Checked&&first.Enabled)scan(baseline==null?(object)first:watch,EventArgs.Empty);};
+                    timer.Start();view.ShowDialog(this);
+                }
             }
         }
 
@@ -2127,14 +2207,16 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Kamera, mikrofon i głośniki",null,delegate{TestMediaDevices();});
             menu.Items.Add("Sprawdź podłączenie USB",null,delegate{TestUsbConnection();});
             menu.Items.Add("Test matrycy",null,delegate{TestPanelColors();});
+            menu.Items.Add("Mysz i touchpad",null,delegate{Pointer202();});
             menu.Items.Add("Test klawiatury",null,delegate{TestLocalKeys();});
+            menu.Items.Add("Historia kondycji baterii",null,delegate{BatteryHistory203();});
             menu.Items.Add("Raport baterii",null,delegate{CreateBatteryReport();});
             menu.Items.Add("Zajętość dysków",null,delegate{ShowVolumeBars();});
             menu.Items.Add("Biblioteka usterek",null,delegate{BrowseFaults();});
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX201 • Dyski, test matrycy i klawiatury.","Historia zmian");
+                MessageBox.Show(this,"FIX203 • Historia baterii i porównanie temperatur trzech czujników.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2262,6 +2344,81 @@ namespace NaprawaPC.WindowsSwitcher
             }
         }
 
+        private void BatteryHistory203(){
+            Form w=new Form{Text="Historia kondycji baterii",Width=950,Height=520,MinimumSize=new Size(530,360),Padding=new Padding(16),Font=new Font("Segoe UI",10)};
+            string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Bateria");
+            string path=Path.Combine(folder,"historia.csv");
+            Label info=new Label{Dock=DockStyle.Bottom,Height=60,Text="Wybierz Zapisz pomiar. Procent porównuje pełną pojemność z projektową. Po wymianie baterii identyfikator gniazda może pozostać taki sam."};
+            FlowLayoutPanel bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            Button read=new Button{AutoSize=true,Text="Zapisz pomiar"};
+            Button csv=new Button{AutoSize=true,Text="Eksport CSV"};
+            Button pdf=new Button{AutoSize=true,Text="Raport PDF"};
+            Button system=new Button{AutoSize=true,Text="Raport Windows"};
+            bar.Controls.AddRange(new Control[]{read,csv,pdf,system});
+            ListView list=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true,GridLines=true};
+            string header="Data lokalna;Identyfikator;Projektowa;Pełna;Pełna / projektowa (%)";
+            foreach(string name in header.Split(';'))list.Columns.Add(name,170);
+            w.Controls.Add(list);w.Controls.Add(info);w.Controls.Add(bar);
+            Action reload=delegate{
+                list.Items.Clear();
+                try{
+                    if(File.Exists(path)){
+                        string[] lines=File.ReadAllLines(path);
+                        for(int i=lines.Length-1;i>0;i--){
+                            string[] fields=lines[i].Split(';');
+                            if(fields.Length==5)list.Items.Add(new ListViewItem(fields));
+                        }
+                    }
+                }catch(Exception ex){info.Text=ex.Message;}
+                csv.Enabled=pdf.Enabled=list.Items.Count>0;
+            };
+            system.Click+=delegate{CreateBatteryReport();};
+            csv.Click+=delegate{
+                using(SaveFileDialog dlg=new SaveFileDialog{Filter="CSV|*.csv",FileName="Historia_baterii.csv"}){
+                    if(dlg.ShowDialog(w)==DialogResult.OK)try{File.Copy(path,dlg.FileName,true);}catch(Exception ex){MessageBox.Show(w,ex.Message);}
+                }
+            };
+            pdf.Click+=delegate{
+                StringBuilder text=new StringBuilder("Pojemności w jednostkach kontrolera. Procent oznacza stosunek pełnej pojemności do projektowej.\r\n");
+                foreach(ListViewItem row in list.Items)text.AppendLine(row.Text+"   "+row.SubItems[1].Text+"   "+row.SubItems[3].Text+" / "+row.SubItems[2].Text+"   "+row.SubItems[4].Text+"%");
+                SaveComparison191(text.ToString(),"Historia baterii");
+            };
+            read.Click+=delegate{
+                read.Enabled=false;info.Text="Odczyt kontrolera baterii…";
+                BackgroundWorker job=new BackgroundWorker();
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                    var full=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);
+                    using(var q=new ManagementObjectSearcher(@"root\WMI","SELECT InstanceName,FullChargedCapacity FROM BatteryFullChargedCapacity"))
+                    using(var rows=q.Get())foreach(ManagementBaseObject r in rows)full[Convert.ToString(r["InstanceName"])]=Convert.ToDouble(r["FullChargedCapacity"]);
+                    List<string> records=new List<string>();
+                    using(var q=new ManagementObjectSearcher(@"root\WMI","SELECT InstanceName,DesignedCapacity FROM BatteryStaticData"))
+                    using(var rows=q.Get())foreach(ManagementBaseObject r in rows){
+                        string id=Convert.ToString(r["InstanceName"]);
+                        double design=Convert.ToDouble(r["DesignedCapacity"]),actual;
+                        if(id.Length==0||!full.TryGetValue(id,out actual)||actual<=0||design<=0||actual>=4294967295d||design>=4294967295d)continue;
+                        string token;
+                        using(var sha=System.Security.Cryptography.SHA256.Create())token=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(id))).Replace("-","").Substring(0,12);
+                        records.Add(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+";BAT-"+token+";"+design+";"+actual+";"+(100*actual/design).ToString("F2",CultureInfo.GetCultureInfo("pl-PL")));
+                    }
+                    if(records.Count==0){e.Result="Brak zgodnych danych baterii. Nie zapisano pomiaru.";return;}
+                    Directory.CreateDirectory(folder);
+                    using(var stream=new FileStream(path,FileMode.Append,FileAccess.Write,FileShare.Read)){
+                        bool empty=stream.Length==0;
+                        using(var writer=new StreamWriter(stream,new UTF8Encoding(true))){
+                            if(empty)writer.WriteLine(header);
+                            foreach(string record in records)writer.WriteLine(record);
+                        }
+                    }
+                    e.Result="Zapisane pomiary: "+records.Count+". Pełna i projektowa w jednostkach kontrolera. Plik: "+path;
+                };
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    job.Dispose();if(w.IsDisposed)return;
+                    read.Enabled=true;info.Text=e.Error==null?(string)e.Result:"Nie zapisano pełnego pomiaru. "+e.Error.Message;reload();
+                };
+                job.RunWorkerAsync();
+            };
+            reload();w.Show(this);
+        }
         private void CreateBatteryReport()
         {
             try{
@@ -3801,22 +3958,29 @@ namespace NaprawaPC.WindowsSwitcher
             toggle.Click+=delegate{graph.Visible=!graph.Visible;toggle.Text=graph.Visible?"Ukryj wykres":"Pokaż wykres";};
             view.Resize+=delegate{graph.Height=Math.Max(90,Math.Min(260,view.ClientSize.Height/3));graph.Invalidate();};
             table.SelectedIndexChanged+=delegate{graph.Invalidate();};
+            table.MultiSelect=true;table.HideSelection=false;
+            controls.Controls.Add(new Label{AutoSize=true,Text="Wykres: Ctrl + klik, do 3 czujników"});
             graph.Paint+=delegate(object sender,PaintEventArgs args){
                 Graphics g=args.Graphics;
                 int w=graph.Width-65,h=graph.Height-53;
                 if(w<40||h<20)return;
                 if(table.SelectedItems.Count==0){g.DrawString("Wybierz czujnik w tabeli, aby zobaczyć ostatnie 5 minut.",graph.Font,Brushes.White,10,10);return;}
-                ListViewItem selected=table.SelectedItems[0];
-                string id=selected.Tag as string;
-                if(id==null||!traces.ContainsKey(id))return;
-                g.DrawString(selected.Text+"   •   °C   •   pomarańczowa linia oznacza aktualny próg",graph.Font,Brushes.White,10,2);
+                Color[] palette203={Color.Turquoise,Color.Gold,Color.HotPink};
+                int series203=Math.Min(3,table.SelectedItems.Count);
+                for(int n203=0;n203<series203;n203++){
+                    ListViewItem sensor203=table.SelectedItems[n203];
+                    int width203=graph.Width/series203;
+                    string label203=sensor203.Text+"   "+sensor203.SubItems[1].Text+" °C";
+                    if(series203==1)label203+="    •    pomarańczowa linia oznacza próg";
+                    TextRenderer.DrawText(g,label203,graph.Font,new Rectangle(n203*width203+5,1,width203-10,24),palette203[n203],TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+                }
                 for(int tick=0;tick<=150;tick+=50){
                     float y=28+h*(150-tick)/150f;
                     g.DrawLine(Pens.SlateGray,45,y,45+w,y);
                     g.DrawString(tick.ToString(),graph.Font,Brushes.White,4,y-8);
                 }
                 int threshold;
-                if(int.TryParse(selected.SubItems[4].Text,out threshold)){
+                if(series203==1&&int.TryParse(table.SelectedItems[0].SubItems[4].Text,out threshold)){
                     float y=28+h*(150-threshold)/150f;
                     g.DrawLine(Pens.Orange,45,y,45+w,y);
                 }
@@ -3824,14 +3988,20 @@ namespace NaprawaPC.WindowsSwitcher
                 g.DrawString("teraz",graph.Font,Brushes.White,w,h+30);
                 DateTime now=DateTime.UtcNow,last=DateTime.MinValue;
                 PointF prev=PointF.Empty;
-                using(Pen line=new Pen(Color.Turquoise,2)){
+                for(int n203=0;n203<series203;n203++){
+                    string id=table.SelectedItems[n203].Tag as string;
+                    if(id==null||!traces.ContainsKey(id))continue;
+                    last=DateTime.MinValue;
+                    using(Pen line=new Pen(palette203[n203],2))
+                    using(SolidBrush point203=new SolidBrush(palette203[n203])){
                     foreach(KeyValuePair<DateTime,double> pt in traces[id]){
                         double age=(now-pt.Key).TotalSeconds;
                         if(age>300||double.IsNaN(pt.Value)){last=DateTime.MinValue;continue;}
                         PointF pos=new PointF(45+w*(float)(1-age/300),28+h*(float)(1-pt.Value/150));
                         if((pt.Key-last).TotalSeconds<10)g.DrawLine(line,prev,pos);
-                        g.FillEllipse(Brushes.Turquoise,pos.X-2,pos.Y-2,4,4);
+                        g.FillEllipse(point203,pos.X-2,pos.Y-2,4,4);
                         prev=pos;last=pt.Key;
+                    }
                     }
                 }
             };
@@ -5333,7 +5503,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX201" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX203" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
