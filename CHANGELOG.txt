@@ -1,4 +1,16 @@
-﻿# FIX219 • 1.0.0.126
+﻿# FIX220 • 1.0.0.127
+
+- [x] Pulpit → Grafika 3D i FPS. Strona jest zapisana w programie i działa lokalnie w przeglądarce obsługującej WebGL 2.
+- [x] Animowana scena 3D, trzy rozdzielczości, czasy 10/30/60/120 s. Średnia całej próby oraz minimum i maksimum z okien co najmniej półsekundowych.
+- [x] Zapis i porównanie tekstur 16–128 MiB w czterech przebiegach. Raport pierwszej różnicy zawiera numer wzorca, tekstury i bajtu.
+- [x] Zatrzymanie ręczne, przerwanie po ukryciu karty, raport TXT. WinSAT pozostał w oknie testów sprzętu.
+- [x] Sprawdzono dwa kadry i odczyt czterech wzorców przez OpenGL ES w środowisku testowym.
+- [ ] Kompilacja Windows i test interfejsu w przeglądarce z fizyczną kartą graficzną.
+- [ ] Pełny test dedykowanej VRAM, rozbudowa napraw Windows, aktualizator, diagnostyka laptopów, asystent i WinPE.
+
+Uruchamiaj jedną próbę naraz. Karta przeglądarki działa niezależnie od programu i nie ma automatycznego zatrzymania termicznego. Kontroluj temperatury. Przeglądarka może użyć pamięci współdzielonej lub renderowania programowego.
+
+# FIX219 • 1.0.0.126
 
 ## Wprowadzone
 - [x] Ctrl+B pokazuje lub ukrywa menu. Ctrl+K otwiera wyszukiwarkę również po ukryciu menu.

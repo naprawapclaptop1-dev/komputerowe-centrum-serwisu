@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.126";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.127";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.126";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.127";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2206,6 +2206,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Insert(0,new ToolStripMenuItem("Spowolnienia i awarie Windows",null,delegate{Review210();}));
             menu.Items.Insert(0,new ToolStripMenuItem("Wykresy CPU, RAM i temperatur",null,delegate{Live213();}));
             menu.Items.Insert(0,new ToolStripMenuItem("Skala stron 100–200%",null,delegate{Zoom217();}));
+            menu.Items.Insert(0,new ToolStripMenuItem("Grafika 3D, FPS i pamięć tekstur",null,delegate{Graphics220();}));
             menu.Items.Insert(0,new ToolStripMenuItem("Testy CPU, RAM i Direct3D",null,delegate{Lab217(0);}));
             menu.Items.Insert(0,new ToolStripMenuItem("Internet, router i NAS",null,delegate{Lab217(3);}));
             menu.Items.Insert(0,new ToolStripMenuItem("Kontrola i naprawa Windows",null,delegate{Lab217(5);}));
@@ -2235,7 +2236,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX219 • Zwijane menu, tryb podstawowy i dłuższe testy CPU oraz RAM.","Historia zmian");
+                MessageBox.Show(this,"FIX220 • Lokalny test grafiki 3D, pomiar FPS i weryfikacja tekstur.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3083,6 +3084,108 @@ namespace NaprawaPC.WindowsSwitcher
             }finally{stop.Requested=true;foreach(var thread in threads)thread.Join();}
             if(cpuError217!=null)throw cpuError217;return b.ToString();
         }
+        private void Graphics220(){
+            if(labBusy217){MessageBox.Show(this,"Zakończ bieżące zadanie przed otwarciem testu grafiki.");return;}
+            try{
+                string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
+                Directory.CreateDirectory(folder);
+                string page=Path.Combine(folder,"KCS_GPU_FIX220.html");
+                File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
+</style>
+<small>KOMPUTEROWE CENTRUM SERWISU / GPU</small><h1>Grafika 3D i pamięć tekstur</h1>
+<main><section><canvas id=""scene"" width=""640"" height=""360""></canvas><br><b id=""fps"">— FPS</b><p id=""stats""></p><p id=""gpu""></p><p id=""log"" role=""status"">Wybierz próbę. Podczas pomiaru pozostaw kartę na pierwszym planie.</p><button id=""save"" disabled>Pobierz raport TXT</button></section>
+<section><label>Rozdzielczość renderowania<select id=""res""><option value=""640"">640 × 360</option><option value=""1280"">1280 × 720</option><option value=""1920"">1920 × 1080</option></select></label>
+<label>Czas próby 3D<select id=""duration""><option>10</option><option selected>30</option><option>60</option><option>120</option></select> sekund</label>
+<button id=""draw"">Rozpocznij test 3D</button>
+<label>Rozmiar danych tekstur<select id=""size""><option>16</option><option>32</option><option>64</option><option>128</option></select> MiB</label>
+<button id=""mem"">Sprawdź zapis i odczyt tekstur</button><button id=""stop"" disabled>Zatrzymaj</button></section></main>
+<p>Próba działa lokalnie w WebGL 2. Przeglądarka wybiera układ graficzny i może korzystać z renderowania programowego lub pamięci współdzielonej. Odświeżanie ekranu może ograniczać FPS. Test tekstur obejmuje wyłącznie przydzielone dane. Nie potwierdza sprawności całej VRAM.</p>
+<p>Obserwuj temperatury w KCS. Ta karta nie ma automatycznego wyłączenia termicznego. W razie nadmiernego nagrzania zatrzymaj próbę. Zamknięcie aplikacji KCS nie zamyka karty.</p>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),canvas=el('scene'),gl=canvas.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true}),log=el('log');
+let busy=false,halt=false,program,loc,details='',lost=false;
+function controls(on){busy=on;for(const id of ['draw','mem','res','duration','size'])el(id).disabled=on||lost||!gl;el('stop').disabled=!on;el('save').disabled=on||!details}
+function check(){if(lost||gl.isContextLost())throw Error('Utracono kontekst grafiki. Odśwież kartę i zmniejsz obciążenie.');const e=gl.getError();if(e)throw Error('WebGL '+e+'. Zmniejsz rozdzielczość lub rozmiar danych.')}
+canvas.addEventListener('webglcontextlost',()=>{lost=true;halt=true;log.textContent='Utracono kontekst grafiki. Odśwież kartę.';controls(busy)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy)halt=true});
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+function init(){
+program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+uniform vec3 u;out vec4 color;
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec2 field(vec3 p){
+ p.xz=rot(.45*u.z)*p.xz;p.xy=rot(.24*u.z)*p.xy;
+ vec2 best=vec2(9.,0.);
+ for(int i=0;i<3;i++){
+ float k=float(i);vec3 q=p;q.yz=rot(.82+k*.87+.32*sin(u.z+k))*q.yz;
+ q.xy=rot(.2*k*u.z)*q.xy;
+ float a=atan(q.y,q.x);float d=length(vec2(length(q.xy)-(1.28-.34*k),q.z))-.105+.008*cos(42.*a);
+ if(d<best.x)best=vec2(d,k);
+ }return best;}
+void main(){
+ vec2 uv=(2.*gl_FragCoord.xy-u.xy)/u.y;vec3 ro=vec3(0.,0.,4.5),rd=normalize(vec3(uv,-2.55));
+ vec3 col=vec3(.009,.018,.038)+vec3(.015,.05,.085)*exp(-dot(uv,uv)*1.8);
+ float t=2.7;vec2 h=vec2(1.);
+ for(int i=0;i<96;i++){h=field(ro+t*rd);if(h.x<.001||t>6.2)break;t+=h.x*.78;}
+ if(h.x<.001&&t<6.2){vec3 p=ro+t*rd;vec2 e=vec2(.001,0.);
+ vec3 n=normalize(vec3(field(p+e.xyy).x,field(p+e.yxy).x,field(p+e.yyx).x)-h.x);
+ vec3 base=h.y<.5?vec3(.05,.78,.69):h.y<1.5?vec3(.28,.41,1.):vec3(1.,.47,.13);
+ vec3 l=normalize(vec3(-.6,.9,.7));vec3 r=reflect(rd,n);
+ col=base*(.16+.78*max(0.,dot(n,l))+.65*pow(1.-max(0.,dot(n,-rd)),3.))+vec3(.9)*pow(max(dot(r,l),0.),38.)+base*.55*smoothstep(.86,.98,r.y);
+ }color=vec4(pow(col,vec3(.4545)),1.);}`));
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));loc=gl.getUniformLocation(program,'u');render(1)}
+function render(t){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(program);gl.uniform3f(loc,canvas.width,canvas.height,t);gl.drawArrays(gl.TRIANGLES,0,3);check()}
+const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function draw(){
+canvas.width=+el('res').value;canvas.height=canvas.width*9/16;
+const limit=+el('duration').value*1000;render(0);gl.finish();
+let start=performance.now(),last=start,count=0,prev=0,rates=[];
+while(!halt){
+ await new Promise(requestAnimationFrame);if(halt)break;
+ render((performance.now()-start)/1000);count++;
+ const now=performance.now();
+ if(now-last>=500){let rate=(count-prev)*1000/(now-last);rates.push(rate);el('fps').textContent=rate.toFixed(1)+' FPS';prev=count;last=now}
+ el('stats').textContent=canvas.width+' × '+canvas.height+' • '+((now-start)/1000).toFixed(1)+' s • '+count+' klatek';
+ if(now-start>=limit)break;
+}
+gl.finish();check();let time=(performance.now()-start)/1000;
+return 'Średnia '+(count/Math.max(.001,time)).toFixed(1)+' FPS • '+time.toFixed(2)+' s'+(rates.length?'\nMin / maks w oknach ≥ 0,5 s • '+Math.min(...rates).toFixed(1)+' / '+Math.max(...rates).toFixed(1)+' FPS':'')}
+function fill(a,i,p){for(let j=0;j<a.length;j++){let x=(j^(j>>>8)^(j>>>16)^(i*37))&255;a[j]=p===0?x:p===1?255-x:p===2?((j+i)&1?170:85):((j+i)&1?85:170)}}
+async function memory(){
+const n=+el('size').value/4,tex=[],fb=gl.createFramebuffer(),a=new Uint8Array(4194304),b=new Uint8Array(a.length);
+let checked=0;el('stats').textContent=(4*n)+' MiB • 4 wzorce';
+try{
+if(!fb)throw Error('Brak bufora odczytu');
+for(let i=0;i<n;i++){let t=gl.createTexture();if(!t)throw Error('Brak tekstury');tex.push(t);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8UI,1024,1024);check()}
+gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+for(let p=0;p<4;p++){
+ for(let i=0;i<n;i++){if(halt)return 'Sprawdzono '+checked+' MiB';fill(a,i,p);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1024,1024,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,a);check();log.textContent='Wzorzec '+(p+1)+'/4 • zapis '+(i+1)+'/'+n;await tick()}
+ for(let i=0;i<n;i++){if(halt)return 'Sprawdzono '+checked+' MiB';fill(a,i,p);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex[i],0);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Brak obsługi odczytu tekstury');
+ gl.readPixels(0,0,1024,1024,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,b);check();
+ for(let j=0;j<a.length;j++)if(a[j]!==b[j])throw Error('Wzorzec '+(p+1)+', tekstura '+(i+1)+', bajt '+j+', oczekiwano '+a[j]+', odczytano '+b[j]);
+ checked+=4;log.textContent='Porównano '+checked+' / '+(16*n)+' MiB';await tick()}
+}
+return 'Bez różnic w badanych teksturach. Łącznie porównano '+checked+' MiB w czterech przebiegach.'
+}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);for(const t of tex)gl.deleteTexture(t)}}
+async function run(fn){if(busy)return;halt=false;details='';controls(true);el('fps').textContent='— FPS';el('stats').textContent='';log.textContent='Trwa próba…';
+try{const result=await fn();check();log.textContent=(halt?'Przerwano. ':'Zakończono. ')+result}catch(e){log.textContent='Próba nieukończona • '+e.message}
+finally{details=[new Date().toLocaleString('pl-PL'),fn===draw?'KCS • WebGL 2 • grafika 3D':'KCS • WebGL 2 • tekstury',el('gpu').textContent,el('stats').textContent,log.textContent,'Wynik dotyczy przeglądarki i przydzielonych zasobów.'].join('\r\n');controls(false)}}
+el('draw').onclick=()=>run(draw);el('mem').onclick=()=>run(memory);el('stop').onclick=()=>{halt=true};
+el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',details],{type:'text/plain;charset=utf-8'}));a.download='KCS_GPU_'+Date.now()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let ext=gl.getExtension('WEBGL_debug_renderer_info');el('gpu').textContent=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);init()}catch(e){lost=true;log.textContent=e.message}controls(false)
+</script></html>
+",Encoding.UTF8);
+                Process.Start(new ProcessStartInfo(page){UseShellExecute=true});
+            }catch(Exception ex){MessageBox.Show(this,"Nie udało się otworzyć lokalnego testu grafiki. "+ex.Message);}
+        }
         private void Lab217(int mode){
             string[] names={"Obciążenie CPU i taktowanie","Sprawdzenie bufora RAM","Grafika Direct3D • WinSAT","Internet, router i NAS","Ocena kondycji komputera","Kontrola Windows • DISM i SFC","Naprawa Windows • DISM i SFC"};
             var f=new Form{Text="Diagnostyka komputera",Font=new Font("Segoe UI",10),Size=new Size(980,680),MinimumSize=new Size(520,460),StartPosition=FormStartPosition.CenterParent,AutoScroll=true};
@@ -3103,7 +3206,9 @@ namespace NaprawaPC.WindowsSwitcher
             var monitor=new Button{Text="Wykresy i alarmy",AutoSize=true};
             var secondsLabel=new Label{Text="Sekundy",AutoSize=true};var memoryLabel=new Label{Text="RAM MiB",AutoSize=true};
             var nasLabel=new Label{Text="Nazwa lub IP NAS",AutoSize=true};
-            top.Controls.AddRange(new Control[]{pick,secondsLabel,duration,presets219,memoryLabel,memory,nasLabel,nas,start,stop,monitor,pdf});
+            var graphics220=new Button{Text="3D, FPS i tekstury",AutoSize=true};
+            graphics220.Click+=delegate{Graphics220();};
+            top.Controls.AddRange(new Control[]{pick,secondsLabel,duration,presets219,memoryLabel,memory,nasLabel,nas,start,stop,monitor,pdf,graphics220});
             var output=new TextBox{Dock=DockStyle.Fill,Multiline=true,ScrollBars=ScrollBars.Vertical,ReadOnly=true,Font=new Font("Segoe UI",11),BackColor=Color.FromArgb(22,34,49),ForeColor=Color.White};
             var status=new Label{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(10)};
             f.Controls.Add(output);f.Controls.Add(top);f.Controls.Add(status);
@@ -3384,7 +3489,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX219.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX220.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -5013,11 +5118,11 @@ namespace NaprawaPC.WindowsSwitcher
             // Main workspace: prominent migration process plus data safety and service assistant.
             int toolsY217=metricY+(4/cols217)*(metricH+gap);
             Panel hub217=Card(p,"Diagnostyka i naprawa",12,toolsY217,width,164);
-            string[] titles217={"Test CPU i MHz","Test pamięci RAM","Test grafiki 3D","Router i NAS","Kontrola Windows","Naprawa DISM + SFC","Porównaj stan","Skala "+Math.Round(zoom217*100)+"%"};
+            string[] titles217={"Test CPU i MHz","Test pamięci RAM","Grafika 3D i FPS","Router i NAS","Kontrola Windows","Naprawa DISM + SFC","Porównaj stan","Skala "+Math.Round(zoom217*100)+"%"};
             for(int j217=0;j217<8;j217++){
                 int action217=j217;
                 Button actionButton217=ButtonAt(hub217,titles217[j217],20+(j217%4)*(hw+12),44+(j217/4)*54,hw,46,delegate{
-                    if(action217==7)Zoom217();else if(action217==6)CheckWindow211();else Lab217(action217<4?action217:action217+1);
+                    if(action217==2)Graphics220();else if(action217==7)Zoom217();else if(action217==6)CheckWindow211();else Lab217(action217<4?action217:action217+1);
                 });
                 actionButton217.AccessibleName=titles217[j217];
             }
@@ -7165,7 +7270,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX219" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX220" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
