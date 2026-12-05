@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.113";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.115";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.113";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.115";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2201,6 +2201,10 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Przed naprawą • zapisz sprzęt",null,delegate{CompareWorkshop190(true);});
             menu.Items.Add("Po naprawie • porównaj sprzęt",null,delegate{CompareWorkshop190(false);});
             menu.Items.Add("Porównaj dwa skany",null,delegate{Compare205();});
+            menu.Items.Add("Monitor stabilności połączenia",null,delegate{NetworkWatch208();});
+            menu.Items.Add("Porównaj liczniki dysków",null,delegate{CompareDisk208();});
+            menu.Items.Add("Historia stanu dysków",null,delegate{Tools207(true);});
+            menu.Items.Add("Sieć, router i NAS",null,delegate{Tools207(false);});
             menu.Items.Add("Duplikaty plików • SHA-256",null,delegate{Duplicates206();});
             menu.Items.Add("Analizuj rozmiary folderów",null,delegate{Space204();});
             menu.Items.Add("Przegląd kondycji komputera",null,delegate{Scan204();});
@@ -2220,7 +2224,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX206 • Wyszukiwanie duplikatów SHA-256 i raport TXT.","Historia zmian");
+                MessageBox.Show(this,"FIX208 • Monitor stabilności i porównanie liczników dysków.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2589,6 +2593,312 @@ namespace NaprawaPC.WindowsSwitcher
                     w.Controls.Add(output);w.Controls.Add(bar);w.Show(this);
                 }
             }catch(Exception ex){MessageBox.Show(this,ex.Message);}
+        }
+        private string DiskRead207(string folder){
+            var b=new StringBuilder();
+            b.AppendLine("Stan dysków • "+DateTime.Now.ToString("G"));
+            b.AppendLine("Zakres zależy od sterownika. Numery urządzeń mogą się zmienić po restarcie.");
+            b.AppendLine().AppendLine("PROGNOZA AWARII SMART");
+            string previous=Path.Combine(folder,"ostatnie.tsv");
+            var flags=new Dictionary<string,string>();
+            if(File.Exists(previous))foreach(string line in File.ReadAllLines(previous)){
+                string[] parts=line.Split('\t');if(parts.Length==2)flags[parts[0]]=parts[1];
+            }
+            int count=0;
+            try{
+                using(var q=CreateTimedWmiSearcher(@"root\WMI","SELECT InstanceName,PredictFailure FROM MSStorageDriver_FailurePredictStatus",6))
+                using(var rows=q.Get())foreach(ManagementBaseObject r in rows){
+                    string id=Convert.ToString(r["InstanceName"]);
+                    if(id.Length==0||r["PredictFailure"]==null)continue;
+                    string key;
+                    using(var hash=SHA256.Create())key=BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(id))).Replace("-","").Substring(0,16);
+                    bool alert=Convert.ToBoolean(r["PredictFailure"]);
+                    string value=alert?"1":"0",old;
+                    string change=flags.TryGetValue(key,out old)?(old==value?"bez zmiany":"ZMIANA od ostatniego odczytu"):"pierwszy odczyt";
+                    flags[key]=value;count++;
+                    b.AppendLine(key+"   "+change+"   "+(alert?"ALARM • sterownik przewiduje awarię. Sprawdź kopię danych.":"Brak zgłoszenia przewidywanej awarii."));
+                }
+                if(count==0)b.AppendLine("Brak dostępnej prognozy SMART.");
+                if(count>0){
+                    using(var writer=new StreamWriter(previous,false,Encoding.UTF8))
+                        foreach(var pair in flags)writer.WriteLine(pair.Key+"\t"+pair.Value);
+                }
+            }catch(Exception ex){b.AppendLine("Niepełny odczyt lub zapis prognozy • "+ex.Message);}
+            string scope=@"root\Microsoft\Windows\Storage";
+            foreach(string type in new string[]{"MSFT_PhysicalDisk","MSFT_StorageReliabilityCounter"}){
+                bool disk=type=="MSFT_PhysicalDisk";
+                b.AppendLine().AppendLine(disk?"DYSKI FIZYCZNE":"LICZNIKI NIEZAWODNOŚCI");
+                string[] keys=disk?new string[]{"DeviceId","FriendlyName","HealthStatus"}:new string[]{"DeviceId","Temperature","Wear","PowerOnHours","ReadErrorsUncorrected","WriteErrorsUncorrected"};
+                string[] names=disk?new string[]{"Numer","Model","Stan Windows"}:new string[]{"Numer","Temperatura °C","Zużycie %","Godziny pracy","Nieskorygowane błędy odczytu","Nieskorygowane błędy zapisu"};
+                int found=0;
+                try{
+                    using(var q=CreateTimedWmiSearcher(scope,"SELECT * FROM "+type,8))
+                    using(var rows=q.Get())foreach(ManagementBaseObject r in rows){
+                        found++;b.AppendLine();
+                        for(int i=0;i<keys.Length;i++){
+                            string v="";
+                            try{v=Convert.ToString(r[keys[i]]);}catch(ManagementException){}
+                            if(keys[i]=="HealthStatus")v=v=="0"?"Prawidłowy":v=="1"?"Ostrzeżenie":v=="2"?"Nieprawidłowy":"Nieznany";
+                            b.AppendLine(names[i]+"   "+(v.Length==0?"brak danych":v));
+                        }
+                    }
+                    if(found==0)b.AppendLine("Brak odczytów.");
+                }catch(Exception ex){b.AppendLine("Dane niedostępne lub niepełne • "+ex.Message);}
+            }
+            return b.ToString();
+        }
+        private string NetworkRead207(string host,bool smb){
+            var b=new StringBuilder();
+            b.AppendLine("Sieć • "+DateTime.Now.ToString("G"));
+            var targets=new List<string>();
+            foreach(var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()){
+                if(nic.OperationalStatus!=System.Net.NetworkInformation.OperationalStatus.Up||nic.NetworkInterfaceType==System.Net.NetworkInformation.NetworkInterfaceType.Loopback)continue;
+                b.AppendLine().AppendLine(nic.Name);
+                try{
+                    var props=nic.GetIPProperties();
+                    foreach(var ip in props.UnicastAddresses)b.AppendLine("Adres   "+ip.Address);
+                    foreach(var dns in props.DnsAddresses)b.AppendLine("DNS   "+dns);
+                    foreach(var gateway in props.GatewayAddresses){
+                        string g=gateway.Address.ToString();b.AppendLine("Brama   "+g);
+                        if(g!="0.0.0.0"&&g!="::"&&!targets.Contains(g))targets.Add(g);
+                    }
+                }catch(Exception ex){b.AppendLine(ex.Message);}
+            }
+            string nas="";
+            if(host.Length>0){
+                try{
+                    var addresses=System.Net.Dns.GetHostAddresses(host);
+                    if(addresses.Length>0){
+                        nas=addresses[0].ToString();
+                        foreach(var ip in addresses)if(ip.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork){nas=ip.ToString();break;}
+                        b.AppendLine("Wybrany cel   "+host+" → "+nas);
+                        if(!targets.Contains(nas))targets.Add(nas);
+                    }else b.AppendLine("Brak adresu celu.");
+                }catch(Exception ex){b.AppendLine("Nie ustalono adresu celu • "+ex.Message);}
+            }
+            if(targets.Count==0)b.AppendLine("Brak bramy lub celu do pomiaru.");
+            foreach(string target in targets){
+                b.AppendLine().AppendLine("Ping   "+target);
+                long min=long.MaxValue,max=0,total=0;int received=0,attempts=0;
+                try{
+                    using(var ping=new System.Net.NetworkInformation.Ping()){
+                        for(int i=0;i<5;i++){
+                            var reply=ping.Send(target,1200);attempts++;
+                            if(reply.Status==System.Net.NetworkInformation.IPStatus.Success){
+                                received++;long ms=reply.RoundtripTime;total+=ms;min=Math.Min(min,ms);max=Math.Max(max,ms);
+                                b.AppendLine("   "+ms+" ms");
+                            }else b.AppendLine("   "+reply.Status);
+                            if(i<4)System.Threading.Thread.Sleep(250);
+                        }
+                    }
+                }catch(Exception ex){b.AppendLine("Pomiar przerwany • "+ex.GetBaseException().Message);}
+                if(attempts>0)b.AppendLine("Odpowiedzi "+received+"/"+attempts+" • bez odpowiedzi "+((attempts-received)*100.0/attempts).ToString("F0")+"%");
+                if(received>0)b.AppendLine("Min / średnia / maks.   "+min+" / "+((double)total/received).ToString("F1")+" / "+max+" ms");
+            }
+            b.AppendLine("Brak odpowiedzi ICMP może wynikać z filtrowania ruchu.");
+            if(smb&&nas.Length>0){
+                try{
+                    var addr=System.Net.IPAddress.Parse(nas);
+                    using(var tcp=new System.Net.Sockets.TcpClient(addr.AddressFamily)){
+                        var ar=tcp.BeginConnect(addr,445,null,null);
+                        using(var wait=ar.AsyncWaitHandle){
+                            if(!wait.WaitOne(2500))throw new TimeoutException("Przekroczono czas połączenia.");
+                            tcp.EndConnect(ar);
+                        }
+                    }
+                    b.AppendLine("NAS • port TCP 445 przyjmuje połączenia. Uprawnienia do udziałów nie były sprawdzane.");
+                }catch(Exception ex){b.AppendLine("NAS • TCP 445 • "+ex.GetBaseException().Message);}
+            }
+            return b.ToString();
+        }
+        private Dictionary<string,long> Counters208(string path){
+            var result=new Dictionary<string,long>();
+            bool section=false;string id="";
+            foreach(string line in File.ReadAllLines(path)){
+                if(line=="LICZNIKI NIEZAWODNOŚCI"){section=true;continue;}
+                if(!section)continue;
+                int split=line.IndexOf("   ",StringComparison.Ordinal);
+                if(split<1)continue;
+                string name=line.Substring(0,split),value=line.Substring(split+3).Trim();
+                if(name=="Numer"){id=value=="brak danych"?"":value;continue;}
+                long number;
+                if(id.Length>0&&long.TryParse(value,out number))result["Dysk "+id+" • "+name]=number;
+            }
+            if(result.Count==0)throw new InvalidDataException("Brak liczbowych danych niezawodności w "+Path.GetFileName(path));
+            return result;
+        }
+        private void CompareDisk208(){
+            try{
+                using(var dlg=new OpenFileDialog{Filter="Historia dysków|Dyski_*.txt",InitialDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Dyski"),Title="Wybierz wcześniejszy pomiar"}){
+                    if(dlg.ShowDialog(this)!=DialogResult.OK)return;
+                    string first=dlg.FileName;dlg.FileName="";dlg.Title="Wybierz późniejszy pomiar";
+                    if(dlg.ShowDialog(this)!=DialogResult.OK)return;
+                    if(String.Equals(first,dlg.FileName,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Wybierz dwa różne pomiary.");
+                    var a=Counters208(first);var b=Counters208(dlg.FileName);
+                    var keys=new SortedSet<string>(a.Keys);keys.UnionWith(b.Keys);
+                    StringBuilder text=new StringBuilder();
+                    text.AppendLine(Path.GetFileName(first)+" → "+Path.GetFileName(dlg.FileName));
+                    text.AppendLine("Porównanie według numeru Windows. Sprawdź w obu raportach, czy numer nadal oznacza ten sam dysk. Zmiana zużycia jest w punktach procentowych.");
+                    foreach(string key in keys){
+                        long x,y;bool hasA=a.TryGetValue(key,out x),hasB=b.TryGetValue(key,out y);
+                        string delta=hasA&&hasB?((decimal)y-x).ToString("+0;-0;0"):"brak porównania";
+                        text.AppendLine().AppendLine(key).AppendLine((hasA?x.ToString():"brak")+" → "+(hasB?y.ToString():"brak")+"    •    "+delta);
+                        if(hasA&&hasB&&y>x&&key.Contains("Nieskorygowane"))text.AppendLine("Wzrost liczby błędów. Sprawdź kopię danych i stan nośnika.");
+                    }
+                    Form w=new Form{Text="Porównanie liczników dysków",Size=new Size(840,590)};
+                    Button pdf=new Button{Dock=DockStyle.Bottom,Text="Raport PDF",Height=42};
+                    pdf.Click+=delegate{SaveComparison191(text.ToString(),"Porównanie dysków");};
+                    w.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,Text=text.ToString(),Font=new Font("Segoe UI",11)});
+                    w.Controls.Add(pdf);w.Show(this);
+                }
+            }catch(Exception ex){MessageBox.Show(this,ex.Message);}
+        }
+        private void NetworkWatch208(){
+            Form w=new Form{Text="Stabilność połączenia",Size=new Size(960,620),MinimumSize=new Size(560,470),Padding=new Padding(12),Font=new Font("Segoe UI",10)};
+            var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            var host=new TextBox{Width=210};
+            var period=new NumericUpDown{Minimum=1,Maximum=300,Value=5,Width=65};
+            var start=new Button{Text="Start",AutoSize=true};
+            var stop=new Button{Text="Zatrzymaj",AutoSize=true,Enabled=false};
+            var resume=new Button{Text="Wznów",AutoSize=true,Enabled=false};
+            var csv=new Button{Text="Otwórz folder CSV",AutoSize=true};
+            var pdf=new Button{Text="Podsumowanie PDF",AutoSize=true,Enabled=false};
+            bar.Controls.AddRange(new Control[]{new Label{Text="Host lub IP",AutoSize=true},host,new Label{Text="Odstęp (s)",AutoSize=true},period,start,stop,resume,csv,pdf});
+            var stat=new Label{Dock=DockStyle.Top,Height=84,Padding=new Padding(8),BackColor=Color.FromArgb(22,39,57),ForeColor=Color.White,Text="Podaj adres routera, NAS lub hosta internetowego. Brak odpowiedzi ICMP nie przesądza o awarii internetu. Każda sesja zapisuje lokalny CSV."};
+            var graph=new Panel{Dock=DockStyle.Top,Height=180,BackColor=Color.FromArgb(16,28,42)};
+            var log=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true};
+            w.Controls.Add(log);w.Controls.Add(graph);w.Controls.Add(stat);w.Controls.Add(bar);
+            string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Siec");
+            string file="",target="",began="";
+            var points=new List<long>();
+            var timer=new System.Windows.Forms.Timer();
+            bool running=false,busy=false,missing=false;
+            int sent=0,received=0,gaps=0,errors=0;
+            long sum=0,min=long.MaxValue,max=0;
+            DateTime gapStart=DateTime.MinValue;
+            Action buttons=delegate{
+                start.Enabled=host.Enabled=period.Enabled=!running&&!busy;
+                stop.Enabled=running;resume.Enabled=!running&&!busy&&file.Length>0;pdf.Enabled=sent>0;
+            };
+            Action<string> append=delegate(string line){
+                log.Items.Insert(0,line);
+                if(log.Items.Count>500)log.Items.RemoveAt(500);
+            };
+            graph.Resize+=delegate{graph.Invalidate();};
+            graph.Paint+=delegate(object sender,PaintEventArgs e){
+                Graphics g=e.Graphics;int h=graph.Height-45,wide=graph.Width-32;
+                long ceiling=10;foreach(long sample in points)ceiling=Math.Max(ceiling,sample);
+                g.DrawString("Ostatnie 120 prób   •   skala 0–"+ceiling+" ms   •   czerwony = brak odpowiedzi lub błąd",graph.Font,Brushes.White,10,6);
+                PointF last=PointF.Empty;bool connect=false;
+                for(int i=0;i<points.Count;i++){
+                    float x=16+wide*i/119f;
+                    if(points[i]<0){g.DrawLine(Pens.Salmon,x,h+14,x,h+31);connect=false;continue;}
+                    PointF p=new PointF(x,30+h*(1-points[i]/(float)ceiling));
+                    if(connect)g.DrawLine(Pens.Turquoise,last,p);
+                    g.FillEllipse(Brushes.Turquoise,p.X-2,p.Y-2,4,4);last=p;connect=true;
+                }
+            };
+            EventHandler tick=delegate{
+                if(!running||busy)return;
+                busy=true;timer.Stop();buttons();
+                var job=new BackgroundWorker();
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                    using(var ping=new System.Net.NetworkInformation.Ping())e.Result=ping.Send(target,2000);
+                };
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    job.Dispose();if(w.IsDisposed)return;
+                    busy=false;sent++;
+                    var reply=e.Error==null?(System.Net.NetworkInformation.PingReply)e.Result:null;
+                    long ms=-1;string state=reply==null?"Błąd":reply.Status.ToString();
+                    DateTime now=DateTime.Now;
+                    if(reply==null){errors++;append(now.ToString("T")+" • "+e.Error.GetBaseException().Message);}
+                    if(reply!=null&&reply.Status==System.Net.NetworkInformation.IPStatus.Success){
+                        ms=reply.RoundtripTime;received++;sum+=ms;min=Math.Min(min,ms);max=Math.Max(max,ms);
+                        if(missing)append(now.ToString("G")+" • odpowiedź po "+(now-gapStart).ToString());
+                        missing=false;
+                    }else if(!missing){missing=true;gapStart=now;gaps++;append(now.ToString("G")+" • początek serii bez odpowiedzi • "+state);}
+                    points.Add(ms);if(points.Count>120)points.RemoveAt(0);graph.Invalidate();
+                    stat.Text=target+"   •   od "+began+"   •   odpowiedzi "+received+"/"+sent+"   •   bez odpowiedzi lub błąd "+((sent-received)*100.0/sent).ToString("F1")+"%"+
+                        Environment.NewLine+"Serie bez odpowiedzi "+gaps+"   •   błędy wykonania "+errors+"   •   ostatnia próba "+(ms<0?state:ms+" ms")+
+                        Environment.NewLine+"Min / średnia / maks.   "+(received==0?"brak":min+" / "+(sum/(double)received).ToString("F1")+" / "+max+" ms");
+                    try{File.AppendAllText(file,now.ToString("o")+";"+target+";"+state+";"+(ms<0?"":ms.ToString())+Environment.NewLine,Encoding.UTF8);}
+                    catch(Exception ex){running=false;MessageBox.Show(w,"Zatrzymano pomiar. Błąd zapisu CSV: "+ex.Message);}
+                    buttons();if(running)timer.Start();
+                };
+                job.RunWorkerAsync();
+            };
+            timer.Tick+=tick;
+            start.Click+=delegate{
+                string name=host.Text.Trim();
+                if(Uri.CheckHostName(name)==UriHostNameType.Unknown||!Char.IsLetterOrDigit(name[0])&&name[0]!=':'){MessageBox.Show(w,"Podaj nazwę hosta lub adres IP bez ścieżki.");return;}
+                try{
+                    Directory.CreateDirectory(folder);
+                    string next=Path.Combine(folder,"Ping_"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".csv");
+                    File.WriteAllText(next,"Czas;Cel;Stan;Milisekundy"+Environment.NewLine,Encoding.UTF8);file=next;
+                }catch(Exception ex){MessageBox.Show(w,ex.Message);return;}
+                target=name;began=DateTime.Now.ToString("G");sent=received=gaps=errors=0;sum=max=0;min=long.MaxValue;missing=false;
+                log.Items.Clear();points.Clear();graph.Invalidate();append("CSV • "+file);
+                stat.Text="Pierwszy pomiar • "+target;timer.Interval=(int)period.Value*1000;running=true;tick(null,EventArgs.Empty);
+            };
+            stop.Click+=delegate{running=false;timer.Stop();append(DateTime.Now.ToString("G")+" • zatrzymano po bieżącej próbie");buttons();};
+            resume.Click+=delegate{
+                try{File.AppendAllText(file,DateTime.Now.ToString("o")+";"+target+";Wznowienie;"+Environment.NewLine,Encoding.UTF8);}
+                catch(Exception ex){MessageBox.Show(w,ex.Message);return;}
+                missing=false;points.Clear();graph.Invalidate();running=true;append(DateTime.Now.ToString("G")+" • wznowiono");tick(null,EventArgs.Empty);
+            };
+            csv.Click+=delegate{try{Directory.CreateDirectory(folder);Process.Start(new ProcessStartInfo(folder){UseShellExecute=true});}catch(Exception ex){MessageBox.Show(w,ex.Message);}};
+            pdf.Click+=delegate{
+                var text=new StringBuilder(stat.Text);text.AppendLine().AppendLine("Ostatnie zdarzenia, od najnowszych. Brak odpowiedzi ICMP nie potwierdza awarii internetu.");
+                foreach(object item in log.Items)text.AppendLine(item.ToString());
+                SaveComparison191(text.ToString(),"Stabilność połączenia");
+            };
+            w.Disposed+=delegate{running=false;timer.Dispose();};w.Show(this);
+        }
+        private void Tools207(bool disk){
+            string title=disk?"Historia stanu dysków":"Sieć, router i NAS";
+            string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Dyski");
+            var w=new Form{Text=title,Width=930,Height=620,MinimumSize=new Size(560,420),Padding=new Padding(14),Font=new Font("Segoe UI",10)};
+            var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true};
+            var host=new TextBox{Width=215};
+            var smb=new CheckBox{Text="Sprawdź TCP 445 celu",AutoSize=true};
+            var run=new Button{Text=disk?"Odczytaj i zapisz":"Rozpocznij pomiar",AutoSize=true};
+            var history=new Button{Text="Otwórz pomiar",AutoSize=true};
+            var pdf=new Button{Text="Zapisz PDF",AutoSize=true,Enabled=false};
+            var output=new TextBox{Dock=DockStyle.Fill,ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical};
+            output.Text=disk?"Każdy odczyt zapisuje raport TXT w "+folder+". Zmiany prognozy SMART są porównywane według identyfikatora sterownika.":"Program sprawdzi aktywne karty i wykona po pięć prób ping do bram. Opcjonalnie podaj nazwę lub adres IP routera, NAS albo hosta internetowego. Raport zawiera adresy sieciowe.";
+            if(!disk)bar.Controls.AddRange(new Control[]{new Label{Text="Nazwa lub IP",AutoSize=true},host,smb});
+            bar.Controls.Add(run);if(disk)bar.Controls.Add(history);bar.Controls.Add(pdf);
+            Button extra208=new Button{AutoSize=true,Text=disk?"Porównaj dwa pomiary":"Monitor stabilności"};
+            extra208.Click+=delegate{if(disk)CompareDisk208();else NetworkWatch208();};
+            bar.Controls.Add(extra208);
+            w.Controls.Add(output);w.Controls.Add(bar);
+            pdf.Click+=delegate{SaveComparison191(output.Text,title);};
+            history.Click+=delegate{
+                using(var dlg=new OpenFileDialog{InitialDirectory=folder,Filter="Pomiary dysków|Dyski_*.txt"}){
+                    if(dlg.ShowDialog(w)==DialogResult.OK)try{output.Text=File.ReadAllText(dlg.FileName);pdf.Enabled=true;}catch(Exception ex){MessageBox.Show(w,ex.Message);}
+                }
+            };
+            run.Click+=delegate{
+                string target=host.Text.Trim();bool test=smb.Checked;
+                if(!disk&&test&&target.Length==0){MessageBox.Show(w,"Podaj nazwę lub IP celu testu NAS.");return;}
+                run.Enabled=history.Enabled=pdf.Enabled=host.Enabled=smb.Enabled=false;output.Text="Trwa pomiar…";
+                var job=new BackgroundWorker();
+                job.DoWork+=delegate(object sender,DoWorkEventArgs e){
+                    if(!disk){e.Result=NetworkRead207(target,test);return;}
+                    Directory.CreateDirectory(folder);
+                    string report=DiskRead207(folder);
+                    string path=Path.Combine(folder,"Dyski_"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+".txt");
+                    try{File.WriteAllText(path,report,Encoding.UTF8);e.Result=report+Environment.NewLine+"Zapisano • "+path;}
+                    catch(Exception ex){e.Result=report+Environment.NewLine+"Nie zapisano historii • "+ex.Message;}
+                };
+                job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                    job.Dispose();if(w.IsDisposed)return;
+                    run.Enabled=history.Enabled=host.Enabled=smb.Enabled=true;pdf.Enabled=e.Error==null;
+                    output.Text=e.Error==null?(string)e.Result:e.Error.GetBaseException().Message;
+                };
+                job.RunWorkerAsync();
+            };
+            w.Show(this);
         }
         private void Duplicates206(){
             Form w=new Form{Text="Duplikaty plików • SHA-256",Size=new Size(1060,650),MinimumSize=new Size(560,420),Padding=new Padding(14),Font=new Font("Segoe UI",10)};
@@ -5933,7 +6243,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX206" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX208" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

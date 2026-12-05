@@ -1,4 +1,6 @@
-﻿FIX206 / 1.0.0.113 - Duplikaty SHA-256 i raport TXT.
+﻿FIX208 / 1.0.0.115 - Stabilność połączenia i porównanie dysków.
+FIX207 / 1.0.0.114 - Dyski, sieć i NAS.
+FIX206 / 1.0.0.113 - Duplikaty SHA-256 i raport TXT.
 FIX205 / 1.0.0.112 - Porównanie skanów, największe pliki i wykres folderów.
 FIX204 / 1.0.0.111 - Skan kondycji i analiza folderów.
 FIX203 / 1.0.0.110 - Historia baterii i wykres trzech czujników

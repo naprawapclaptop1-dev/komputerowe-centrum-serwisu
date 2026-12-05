@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title KOMPUTEROWE CENTRUM SERWISU FIX206 - BUDOWANIE WSZYSTKICH ELEMENTOW
+title KOMPUTEROWE CENTRUM SERWISU FIX208 - BUDOWANIE WSZYSTKICH ELEMENTOW
 pushd "%~dp0"
 set "LOGDIR=%~dp0dist\build-logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%"
@@ -11,11 +11,11 @@ set "P_RC=1"
 set "M_RC=1"
 set "X_RC=0"
 set "V_RC=1"
->"%LOGDIR%\BUILD_SUMMARY.txt" echo KOMPUTEROWE CENTRUM SERWISU FIX206 - PODSUMOWANIE BUDOWANIA
+>"%LOGDIR%\BUILD_SUMMARY.txt" echo KOMPUTEROWE CENTRUM SERWISU FIX208 - PODSUMOWANIE BUDOWANIA
 >>"%LOGDIR%\BUILD_SUMMARY.txt" echo Date: %DATE% %TIME%
 echo ============================================================
 echo KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW
-echo FIX206 - MENEDZER BUDOWANIA / PLYNNE ETAPY BEZ BLOKOW IF
+echo FIX208 - MENEDZER BUDOWANIA / PLYNNE ETAPY BEZ BLOKOW IF
 echo ============================================================
 echo.
 
