@@ -1,13 +1,13 @@
 @echo off
 setlocal EnableExtensions
-title KOMPUTEROWE CENTRUM SERWISU FIX220 - BUILD MANAGER
+title KOMPUTEROWE CENTRUM SERWISU FIX221 - BUILD MANAGER
 pushd "%~dp0"
 set "LOGDIR=%~dp0dist\build-logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%"
 :menu
 cls
 echo ============================================================
-echo KOMPUTEROWE CENTRUM SERWISU - BUILD MANAGER PRO  ^|  FIX220
+echo KOMPUTEROWE CENTRUM SERWISU - BUILD MANAGER PRO  ^|  FIX221
 echo ============================================================
 echo 1. Build PORTABLE EXE only
 echo 2. Build modern INSTALLER EXE only (Windows 7 SP1 - 11)

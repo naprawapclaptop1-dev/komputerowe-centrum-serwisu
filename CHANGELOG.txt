@@ -1,4 +1,17 @@
-﻿# FIX220 • 1.0.0.127
+﻿# FIX221 • 1.0.0.128
+
+- [x] Pulpit → Naprawa DISM + SFC. Po potwierdzeniu wykonywane są ScanHealth, RestoreHealth, SFC scannow, ponowne ScanHealth i SFC verifyonly.
+- [x] Osobna kontrola bez naprawy wykonuje ScanHealth i SFC verifyonly.
+- [x] Pasek wskazuje ukończone etapy. Zatrzymanie po etapie pozwala bieżącemu narzędziu dokończyć pracę.
+- [x] Historia kontroli i napraw zawiera oddzielny katalog sesji, podsumowanie oraz pliki TXT z wyjściem narzędzi. Raport można zapisać jako PDF.
+- [x] Kody dziesiętne i szesnastkowe, wskazówki po błędzie lub wymaganym restarcie. Kod różny od zera zatrzymuje kolejne kroki. Sprawdź komunikaty narzędzi.
+- [x] Dodano do kompilacji testy kolejności poleceń i wskazówki po kodzie 3010.
+- [ ] Kompilacja i test działania na Windows, w tym zatrzymania i kodowania komunikatów.
+- [ ] Naprawa z lokalnego źródła, aktualizator, diagnostyka laptopów, asystent, WinPE i pełny test VRAM.
+
+Przed naprawą wykonaj kopię danych. Nie zamykaj programu podczas pracy. Przejrzyj raport przed udostępnieniem.
+
+# FIX220 • 1.0.0.127
 
 - [x] Pulpit → Grafika 3D i FPS. Strona jest zapisana w programie i działa lokalnie w przeglądarce obsługującej WebGL 2.
 - [x] Animowana scena 3D, trzy rozdzielczości, czasy 10/30/60/120 s. Średnia całej próby oraz minimum i maksimum z okien co najmniej półsekundowych.

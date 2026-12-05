@@ -107,6 +107,15 @@ try {
     [KcsRestoreReflection168]::Call($blockCopy,$null,@($big,$part,$null))
     if((Get-FileHash $big).Hash -ne (Get-FileHash $part).Hash){throw 'Block resume failed'}
     $static217=[Reflection.BindingFlags]'Static,NonPublic'
+    $plan221=$form.GetMethod('Plan221',$static217)
+    $check221=[KcsRestoreReflection168]::Call($plan221,$null,@($false))
+    $repair221=[KcsRestoreReflection168]::Call($plan221,$null,@($true))
+    if($check221.Count -ne 2 -or $check221[0] -notmatch '/ScanHealth' -or $check221[1] -ne '/verifyonly'){throw 'Unexpected check sequence'}
+    if($repair221.Count -ne 5 -or $repair221[0] -ne $check221[0] -or $repair221[1] -notmatch '/RestoreHealth' -or $repair221[2] -ne '/scannow' -or $repair221[3] -ne $check221[0] -or $repair221[4] -ne '/verifyonly'){throw 'Unexpected repair sequence'}
+    $hint221=$form.GetMethod('Hint221',$static217)
+    $restart221=[KcsRestoreReflection168]::Call($hint221,$null,@(3010))
+    if($restart221 -notmatch 'restart'){throw 'Missing restart advice'}
+    Write-Host '[PASS] Windows check, repair sequence and restart advice'
     $pattern219=$form.GetMethod('Pattern219',$static217)
     $expected219=@(0,255,85,170,3,252,8,247)
     for($pass219=0;$pass219 -lt 8;$pass219++){
@@ -156,7 +165,7 @@ try {
     $rejected=$false
     try{$null=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))}catch{if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw};$rejected=$true}
     if(!$rejected){throw 'Invalid snapshot accepted'}
-    Write-Host '[PASS] FIX220 block resume and restore panel coordinates at five scales.'
-    Write-Host '[PASS] FIX220 keep both, resume, verified commit'
-    Write-Host '[PASS] FIX220 restore preview and verification'
+    Write-Host '[PASS] FIX221 block resume and restore panel coordinates at five scales.'
+    Write-Host '[PASS] FIX221 keep both, resume, verified commit'
+    Write-Host '[PASS] FIX221 restore preview and verification'
 } finally { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir,$true) } }

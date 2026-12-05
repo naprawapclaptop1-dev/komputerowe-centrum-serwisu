@@ -1,8 +1,8 @@
 @echo off
-rem FIX220 worker: runs inside the persistent cmd.exe /K host; build manager is isolated in a child cmd.exe.
+rem FIX221 worker: runs inside the persistent cmd.exe /K host; build manager is isolated in a child cmd.exe.
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
-title KOMPUTEROWE CENTRUM SERWISU - AUTOMATYCZNY START FIX220
+title KOMPUTEROWE CENTRUM SERWISU - AUTOMATYCZNY START FIX221
 set "ROOT=%~dp0"
 pushd "%ROOT%" >nul 2>&1
 if errorlevel 1 goto :path_fail
@@ -13,8 +13,8 @@ set "LOGDIR=%ROOT%dist\build-logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%" >nul 2>&1
 set "LOG=%LOGDIR%\00-AUTOMATYCZNY-START.log"
 set "STATUS=%LOGDIR%\FULL_RELEASE.status"
-set "PENDING=%LOGDIR%\FIX220-install.pending"
-set "LOCAL_SETUP=%ROOT%dist\installers\KomputeroweCentrumSerwisu_FIX220_INSTALATOR.exe"
+set "PENDING=%LOGDIR%\FIX221-install.pending"
+set "LOCAL_SETUP=%ROOT%dist\installers\KomputeroweCentrumSerwisu_FIX221_INSTALATOR.exe"
 if not exist "%PENDING%" goto :full215
 if not exist "%LOCAL_SETUP%" goto :full215
 echo Poprzednia publikacja zakonczona. Instalacja lokalna nie zostala potwierdzona.
@@ -31,16 +31,16 @@ goto :retry_install214
 if exist "%PENDING%" del /q "%PENDING%"
 set "RC=0"
 set "CHECKSTEP=initialization"
->"%LOG%" echo KOMPUTEROWE CENTRUM SERWISU FIX220
+>"%LOG%" echo KOMPUTEROWE CENTRUM SERWISU FIX221
 >>"%LOG%" echo Folder: %ROOT%
 >>"%LOG%" echo Repozytorium: %GHREPO%
 >>"%LOG%" echo Start: %DATE% %TIME%
 if exist "%STATUS%" del /q "%STATUS%" >nul 2>&1
 if exist "%ROOT%PUBLICATION_VERIFICATION.status" del /q "%ROOT%PUBLICATION_VERIFICATION.status" >nul 2>&1
 echo ============================================================
-echo KOMPUTEROWE CENTRUM SERWISU - FIX220
-echo Pakiet narzedzi FIX220 - produkt FIX220
->>"%LOG%" echo Pakiet narzedzi FIX220
+echo KOMPUTEROWE CENTRUM SERWISU - FIX221
+echo Pakiet narzedzi FIX221 - produkt FIX221
+>>"%LOG%" echo Pakiet narzedzi FIX221
 echo AUTOMATYCZNA BUDOWA + PUBLIKACJA + INSTALACJA
 echo ============================================================
 echo Repozytorium: %GHREPO%
@@ -64,7 +64,7 @@ echo [ETAP 2/6] Testy zrodel CHECK_SOURCE - uruchamiam testy regresji; to moze p
 >>"%LOG%" echo [%DATE% %TIME%] [ETAP 2/6] CHECK_SOURCE start
 call "%ROOT%CHECK_SOURCE.cmd" /nopause
 set "RC=%ERRORLEVEL%"
-if exist "%LOGDIR%\CHECK_SOURCE_FIX220.log" type "%LOGDIR%\CHECK_SOURCE_FIX220.log" >>"%LOG%"
+if exist "%LOGDIR%\CHECK_SOURCE_FIX221.log" type "%LOGDIR%\CHECK_SOURCE_FIX221.log" >>"%LOG%"
 >>"%LOG%" echo [%DATE% %TIME%] [ETAP 2/6] CHECK_SOURCE - kod %RC%
 if not "%RC%"=="0" goto :validation_fail
 
@@ -98,7 +98,7 @@ if not "%RC%"=="0" goto :source_fail
 
 echo.
 echo [2/5] Kompilacja aplikacji, wersji portable i instalatora...
-rem FIX220: isolate legacy batch build manager in a child CMD process.
+rem FIX221: isolate legacy batch build manager in a child CMD process.
 rem This prevents an EXIT issued by any nested build script from terminating this worker.
 set "BUILD_LOG=%LOGDIR%\02-build-all.log"
 if exist "%BUILD_LOG%" del /q "%BUILD_LOG%" >nul 2>&1
@@ -128,8 +128,8 @@ echo Otwieram zweryfikowana strone: %PAGEURL%
 start "" "%PAGEURL%"
 if errorlevel 1 echo [UWAGA] Otworz adres recznie: %PAGEURL%
 
-set "LOCAL_SETUP=%ROOT%dist\installers\KomputeroweCentrumSerwisu_FIX220_INSTALATOR.exe"
->"%PENDING%" echo FIX220
+set "LOCAL_SETUP=%ROOT%dist\installers\KomputeroweCentrumSerwisu_FIX221_INSTALATOR.exe"
+>"%PENDING%" echo FIX221
 echo [PASS] Publikacja i kontrola online zakonczone.
 :retry_install214
 echo Windows poprosi o zgode administratora. Sprawdz okno na pasku zadan.
@@ -146,7 +146,7 @@ echo.
 echo [PASS] Instalacja lokalna potwierdzona. Wynik publikacji znajdziesz w logu.
 echo Repozytorium: %GHURL%
 echo Strona globalna: %PAGEURL%
-echo Wersja produktu: 1.0.0.127
+echo Wersja produktu: 1.0.0.128
 echo Log: %LOG%
 echo.
 popd
@@ -159,16 +159,16 @@ powershell.exe -NoLogo -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Ta
 if /I "%CHECKSTEP%"=="bramka testow CHECK_SOURCE" (
   echo.
   echo ============================================================
-  echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX220
+  echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX221
   echo ============================================================
-  if exist "%LOGDIR%\CHECK_SOURCE_FIX220.log" (
+  if exist "%LOGDIR%\CHECK_SOURCE_FIX221.log" (
     >>"%LOG%" echo ============================================================
-    >>"%LOG%" echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX220
-    type "%LOGDIR%\CHECK_SOURCE_FIX220.log"
-    type "%LOGDIR%\CHECK_SOURCE_FIX220.log" >>"%LOG%"
+    >>"%LOG%" echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX221
+    type "%LOGDIR%\CHECK_SOURCE_FIX221.log"
+    type "%LOGDIR%\CHECK_SOURCE_FIX221.log" >>"%LOG%"
   ) else (
-    echo [WARN] Brak pliku CHECK_SOURCE_FIX220.log. Nie mozna ustalic testu, ktory zakonczyl sie bledem.
-    >>"%LOG%" echo [WARN] Brak pliku CHECK_SOURCE_FIX220.log.
+    echo [WARN] Brak pliku CHECK_SOURCE_FIX221.log. Nie mozna ustalic testu, ktory zakonczyl sie bledem.
+    >>"%LOG%" echo [WARN] Brak pliku CHECK_SOURCE_FIX221.log.
   )
 )
 goto :end_fail
