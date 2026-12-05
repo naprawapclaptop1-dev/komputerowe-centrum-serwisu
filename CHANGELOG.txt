@@ -1,4 +1,29 @@
-﻿# FIX216 • 1.0.0.123
+﻿# FIX217 • 1.0.0.124
+
+Uruchom URUCHOM_TYLKO_TEN_PLIK.cmd. Normalny pełny proces obejmuje budowę, publikację i instalację. Ten ZIP zawiera projekt źródłowy.
+
+## Wprowadzone w kodzie
+
+- [x] Pulpit ma osobną sekcję diagnostyki, osiem skrótów i układ dwóch lub czterech kolumn sprzętowych dobierany przy budowie strony.
+- [x] Sześć progów zapisuje się po zmianie w oknie Wykresy i alarmy. Pliki progi.txt i skala.txt znajdują się w %LOCALAPPDATA%\KCS. Niepoprawny zestaw progów powoduje użycie wartości domyślnych.
+- [x] CPU wykonuje serię SHA-256. RAM sprawdza wzorzec w buforze 32–512 MiB. GPU korzysta z systemowej próby WinSAT Direct3D na karcie domyślnej. Próby uruchamiaj pojedynczo. Zatrzymaj je w razie problemów. Brak czujnika nie blokuje startu. Kontrola dostępnych temperatur CPU, GPU i Hot Spot korzysta z LibreHardwareMonitor lub OpenHardwareMonitor i progów z chwili startu. Próba zatrzymuje się po jednym wykrytym osiągnięciu progu, a wykres sygnalizuje alarm po trzech kolejnych próbkach.
+- [x] Test CPU zaznacza próbki poniżej 85% wcześniejszego maksimum przy obciążeniu od 70%. Pomiar wymaga licznika MHz Windows. Nie rozstrzyga o przyczynie spadku.
+- [x] Diagnostyka sieci pokazuje interfejsy, DNS, bramy, odpowiedzi ping, zmienność czasu, TCP 443 i opcjonalny NAS na portach 445 i 443. Sprawdzenie internetu łączy się z www.microsoft.com. Przejrzyj adresy przed wysłaniem raportu.
+- [x] Oceń kondycję zestawia obciążenie, temperatury, wolne miejsce, stan nośników i kody urządzeń. Osobno zlicza ostrzeżenia i braki danych.
+- [x] Kontrola Windows uruchamia DISM ScanHealth i SFC verifyonly. Naprawa po potwierdzeniu uruchamia RestoreHealth i scannow. Błąd DISM zatrzymuje sekwencję. Sprawdź raport oraz dzienniki CBS i DISM. Przed naprawą wykonaj kopię.
+- [x] Skala głównych stron 100/125/150/175/200% jest zapamiętywana i stosowana po ponownym uruchomieniu. Zmiana dostępna z pulpitu i menu Warsztat. Oddzielne okna mają własne układy.
+- [x] Dodano testy obliczeń skali, alarmu i spadku taktowania do etapu budowania EXE.
+
+## Do sprawdzenia na Windows
+
+- [ ] Kompilacja i instalacja. Sprawdzenie aktualizacji z wcześniejszej wersji.
+- [ ] Otworzyć każdą stronę przy pięciu ustawieniach skali. Sprawdzić przewijanie, przełączanie stron, osobne okna i zmianę rozdzielczości.
+- [ ] Zmienić próg, zamknąć program i sprawdzić odczyt. Przetestować brak czujników.
+- [ ] Sprawdzić zatrzymanie CPU, RAM i Direct3D na sprzęcie testowym. WinSAT może nie obsługiwać próby na danej konfiguracji. Próba RAM nie obejmuje całej pamięci. Brak pełnego testu VRAM.
+- [ ] Porównać sieć z dostępnym i odłączonym NAS. Kontrola portów nie sprawdza uprawnień do plików.
+- [ ] Na komputerze testowym sprawdzić kontrolę, anulowanie naprawy przed startem i raport po naprawie.
+
+# FIX216 • 1.0.0.123
 - [x] Pulpit → Wykresy i alarmy. Wybierz serię i ustaw próg na czas sesji. Pomarańczowa linia pokazuje próg.
 - [x] Alarm po 3 kolejnych pomiarach na poziomie progu lub wyżej. Brak odczytu, pauza i zmiana progu przerywają serię.
 - [x] Historia zdarzeń, liczba dostępnych serii i raport PDF. Zapisz przed zamknięciem.

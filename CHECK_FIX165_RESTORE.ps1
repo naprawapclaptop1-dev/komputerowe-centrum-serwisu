@@ -106,9 +106,23 @@ try {
     try{$stream.Write($inputBytes,0,4MB);$stream.WriteByte(0)}finally{$stream.Dispose()}
     [KcsRestoreReflection168]::Call($blockCopy,$null,@($big,$part,$null))
     if((Get-FileHash $big).Hash -ne (Get-FileHash $part).Hash){throw 'Block resume failed'}
+    $static217=[Reflection.BindingFlags]'Static,NonPublic'
+    $drop217=$form.GetMethod('Drop217',$static217)
+    $streak217=$form.GetMethod('Streak217',$static217)
+    $extent217=$form.GetMethod('Extent217',$static217)
+    if(-not [KcsRestoreReflection168]::Call($drop217,$null,@([double]3300,[double]90,[double]4000))){throw 'Missing clock drop'}
+    if([KcsRestoreReflection168]::Call($drop217,$null,@([double]3300,[double]30,[double]4000))){throw 'False idle clock drop'}
+    if([KcsRestoreReflection168]::Call($drop217,$null,@([double]3400,[double]80,[double]4000))){throw 'Clock boundary'}
+    if([KcsRestoreReflection168]::Call($streak217,$null,@([double]90,90,2)) -ne 3){throw 'Alarm boundary'}
+    if([KcsRestoreReflection168]::Call($streak217,$null,@([double]::NaN,90,2)) -ne 0){throw 'Missing sensor reset'}
+    foreach($pct217 in 100,125,150,175,200){
+        $got217=[KcsRestoreReflection168]::Call($extent217,$null,@(800,[single]($pct217/100.0)))
+        if($got217 -ne (8*$pct217)){throw "Scale extent $pct217"}
+    }
+    Write-Host '[PASS] Clock thresholds, missing sensor and five page extent calculations.'
     $flags=[Reflection.BindingFlags]'Instance,NonPublic'
     $shell=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($form)
-    foreach($scale in 1.0,1.25,1.5,2.0){
+    foreach($scale in 1.0,1.25,1.5,1.75,2.0){
         $form.GetField('layoutScaleY',$flags).SetValue($shell,[single]$scale)
         $uy=$form.GetMethod('UY',$flags)
         $cardEnd=[KcsRestoreReflection168]::Call($uy,$shell,@(140))+[KcsRestoreReflection168]::Call($uy,$shell,@(218))
@@ -128,7 +142,7 @@ try {
     $rejected=$false
     try{$null=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))}catch{if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw};$rejected=$true}
     if(!$rejected){throw 'Invalid snapshot accepted'}
-    Write-Host '[PASS] FIX216 block resume and restore panel coordinates at four scales.'
-    Write-Host '[PASS] FIX216 keep both, resume, verified commit'
-    Write-Host '[PASS] FIX216 restore preview and verification'
+    Write-Host '[PASS] FIX217 block resume and restore panel coordinates at five scales.'
+    Write-Host '[PASS] FIX217 keep both, resume, verified commit'
+    Write-Host '[PASS] FIX217 restore preview and verification'
 } finally { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir,$true) } }
