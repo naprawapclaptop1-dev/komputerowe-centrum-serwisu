@@ -1,4 +1,22 @@
-﻿# FIX218 • 1.0.0.125
+﻿# FIX219 • 1.0.0.126
+
+## Wprowadzone
+- [x] Ctrl+B pokazuje lub ukrywa menu. Ctrl+K otwiera wyszukiwarkę również po ukryciu menu.
+- [x] Przycisk trybu przełącza listę podstawową i pełną. Wyszukiwanie zawsze obejmuje wszystkie moduły. Ustawienia są zapisane w %LOCALAPPDATA%\KCS\menu.txt.
+- [x] Testy CPU i RAM od 10 do 3600 sekund. Skróty 15, 30 i 60 min. Dla WinSAT pozostaje limit 120 s.
+- [x] RAM stosuje osiem rotujących wzorców w blokach 64 KiB. Pełny cykl to osiem przebiegów. Ostatni przebieg może się zakończyć po zadanym czasie. Test obejmuje tylko bufor programu.
+- [x] Licznik przebiegów i cykli, czas rzeczywisty w raporcie, pozycja błędu oraz oczekiwany i odczytany bajt.
+- [x] Dodano test ośmiu wzorców przy budowie na Windows.
+
+## Pozostaje
+- [ ] Kompilacja, kontrola skrótów, skalowania i długich prób na Windows.
+- [ ] Rozbudowa pozostałych widoków oraz diagnostyki jednym kliknięciem.
+- [ ] Test VRAM, scena 3D z FPS, rozszerzenie napraw Windows i aktualizatora.
+- [ ] Diagnostyka laptopów, asystent objawów i WinPE.
+
+Przed długim testem sprawdź temperatury i działanie czujników. Brak odczytu może uniemożliwić automatyczne zatrzymanie.
+
+# FIX218 • 1.0.0.125
 
 ## Zmiany w kodzie
 - [x] Pulpit pokazuje ostatnie 60 próbek obciążenia CPU, zajętości RAM, maksymalnego obciążenia silnika GPU i zajętości dysku systemowego. Braki przerywają linię. Kliknięcie otwiera monitor.

@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.125";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.126";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.125";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.126";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2235,7 +2235,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX218 • Wykresy na pulpicie, diagnoza w 12 etapach i zalecenia według pilności.","Historia zmian");
+                MessageBox.Show(this,"FIX219 • Zwijane menu, tryb podstawowy i dłuższe testy CPU oraz RAM.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2993,7 +2993,7 @@ namespace NaprawaPC.WindowsSwitcher
             b.AppendLine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Logs"));
             File.WriteAllText(path,b.ToString(),Encoding.UTF8);return b.ToString();
         }
-        private sealed class Stop217{public volatile bool Requested;public volatile string Reason;}
+        private sealed class Stop217{public volatile bool Requested;public volatile string Reason;public volatile int Passes;}
         private void Watch217(Stop217 stop,int[] limits){
             try{
                 while(!stop.Requested){
@@ -3007,6 +3007,22 @@ namespace NaprawaPC.WindowsSwitcher
                     System.Threading.Thread.Sleep(1200);
                 }
             }catch(Exception ex){stop.Reason="Przerwano odczyt temperatur • "+ex.Message;stop.Requested=true;}
+        }
+        private static byte Pattern219(int offset,int pass){
+            unchecked{
+                int pattern=((offset>>16)+pass)&7;
+                byte address=(byte)(offset^(offset>>8)^(offset>>16)^(offset>>24)^(pass>>3));
+                switch(pattern){
+                    case 0:return 0;
+                    case 1:return 255;
+                    case 2:return 85;
+                    case 3:return 170;
+                    case 4:return address;
+                    case 5:return (byte)~address;
+                    case 6:return (byte)(1<<(offset&7));
+                    default:return (byte)~(1<<(offset&7));
+                }
+            }
         }
         private string Load217(int mode,int seconds,int mb,Stop217 stop){
             var b=new StringBuilder();var sw=Stopwatch.StartNew();int passes=0;double peak=0;int drops=0,readings=0;
@@ -3025,15 +3041,17 @@ namespace NaprawaPC.WindowsSwitcher
                 while(sw.Elapsed.TotalSeconds<seconds&&!stop.Requested){
                     for(int j=0;j<block.Length;j+=65536){
                         if(stop.Requested)return "Przerwano test RAM. Pełne przebiegi "+passes;
-                        for(int k=j;k<j+65536;k++)block[k]=unchecked((byte)(k^(k>>8)^(k>>16)^passes));
+                        for(int k=j;k<j+65536;k++)block[k]=Pattern219(k,passes);
                     }
                     for(int j=0;j<block.Length;j++){
-                        if((j&65535)==0&&stop.Requested)return "Przerwano test RAM.";
-                        if(block[j]!=unchecked((byte)(j^(j>>8)^(j>>16)^passes)))return "Niezgodność danych w buforze RAM • pozycja "+j;
+                        if((j&65535)==0&&stop.Requested)return "Przerwano test RAM. Pełne przebiegi "+passes;
+                        byte expected219=Pattern219(j,passes);
+                        if(block[j]!=expected219)return "Błąd bufora RAM • przebieg "+(passes+1)+" • offset "+j+" • oczekiwano 0x"+expected219.ToString("X2")+" • odczytano 0x"+block[j].ToString("X2");
                     }
-                    passes++;
+                    passes++;stop.Passes=passes;
                 }
-                return "RAM • "+mb+" MiB • pełne przebiegi "+passes+" • bez wykrytej niezgodności w badanym buforze. Test obejmuje pamięć przydzieloną procesowi.";
+                if(passes==0)return "Nie ukończono żadnego przebiegu RAM.";
+                return "RAM • "+mb+" MiB • pełne cykle 8 wzorców na każdy blok "+(passes/8)+" • pełne przebiegi "+passes+" • bez wykrytej niezgodności w badanym buforze. Test obejmuje pamięć przydzieloną procesowi.";
             }
             int count=Math.Max(1,Math.Min(32,Environment.ProcessorCount-1));
             Exception cpuError217=null;var threads=new List<System.Threading.Thread>();
@@ -3070,7 +3088,14 @@ namespace NaprawaPC.WindowsSwitcher
             var f=new Form{Text="Diagnostyka komputera",Font=new Font("Segoe UI",10),Size=new Size(980,680),MinimumSize=new Size(520,460),StartPosition=FormStartPosition.CenterParent,AutoScroll=true};
             var top=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(10),WrapContents=true};
             var pick=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=280};pick.Items.AddRange(names);
-            var duration=new NumericUpDown{Minimum=10,Maximum=120,Value=30,Width=65};
+            var duration=new NumericUpDown{Minimum=10,Maximum=3600,Value=30,Width=75};
+            var presets219=new FlowLayoutPanel{AutoSize=true,Margin=Padding.Empty};
+            foreach(int minutes219 in new int[]{15,30,60}){
+                int selected219=minutes219;
+                var preset219=new Button{AutoSize=true,Text=selected219+" min"};
+                preset219.Click+=delegate{duration.Value=selected219*60;};
+                presets219.Controls.Add(preset219);
+            }
             var memory=new NumericUpDown{Minimum=32,Maximum=512,Increment=32,Value=128,Width=72};
             var nas=new TextBox{Width=210};
             var start=new Button{Text="Uruchom",AutoSize=true};var stop=new Button{Text="Zatrzymaj",AutoSize=true,Enabled=false};
@@ -3078,19 +3103,19 @@ namespace NaprawaPC.WindowsSwitcher
             var monitor=new Button{Text="Wykresy i alarmy",AutoSize=true};
             var secondsLabel=new Label{Text="Sekundy",AutoSize=true};var memoryLabel=new Label{Text="RAM MiB",AutoSize=true};
             var nasLabel=new Label{Text="Nazwa lub IP NAS",AutoSize=true};
-            top.Controls.AddRange(new Control[]{pick,secondsLabel,duration,memoryLabel,memory,nasLabel,nas,start,stop,monitor,pdf});
+            top.Controls.AddRange(new Control[]{pick,secondsLabel,duration,presets219,memoryLabel,memory,nasLabel,nas,start,stop,monitor,pdf});
             var output=new TextBox{Dock=DockStyle.Fill,Multiline=true,ScrollBars=ScrollBars.Vertical,ReadOnly=true,Font=new Font("Segoe UI",11),BackColor=Color.FromArgb(22,34,49),ForeColor=Color.White};
             var status=new Label{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(10)};
             f.Controls.Add(output);f.Controls.Add(top);f.Controls.Add(status);
             Stop217 token=null;var timer=new System.Windows.Forms.Timer{Interval=500};var watch=new Stopwatch();
-            timer.Tick+=delegate{status.Text="Czas • "+watch.Elapsed.ToString().Split('.')[0]+(token!=null&&token.Requested?" • kończenie pracy":"");};
+            timer.Tick+=delegate{status.Text="Czas • "+watch.Elapsed.ToString().Split('.')[0]+(pick.SelectedIndex<=2?" / "+TimeSpan.FromSeconds((double)duration.Value).ToString():"")+(token!=null&&pick.SelectedIndex==1?" • przebiegi RAM "+token.Passes+" • cykle "+(token.Passes/8):"")+(token!=null&&token.Requested?" • kończenie pracy":"");};
             pick.SelectedIndexChanged+=delegate{
                 int m=pick.SelectedIndex;
-                secondsLabel.Visible=duration.Visible=m<=2;memoryLabel.Visible=memory.Visible=m==1;nasLabel.Visible=nas.Visible=m==3;
+                presets219.Visible=m<2;duration.Maximum=m==2?120:3600;secondsLabel.Visible=duration.Visible=m<=2;memoryLabel.Visible=memory.Visible=m==1;nasLabel.Visible=nas.Visible=m==3;
                 stop.Visible=m<=2;pdf.Enabled=false;status.Text="Gotowe do uruchomienia. Zapisz raport przed zmianą narzędzia.";
                 output.Text=new string[]{
                     "CPU • obliczenia SHA-256 na maksymalnie 32 wątkach. Pomiar MHz zależy od liczników Windows. Otwórz wykresy i obserwuj temperatury. Zatrzymaj próbę przy nadmiernym nagrzewaniu.",
-                    "RAM • zapis i weryfikacja wzorca w wybranym buforze. Ostatni przebieg może potrwać dłużej niż zadany czas.",
+                    "RAM • osiem wzorców zmienia się pomiędzy blokami 64 KiB. Po ośmiu pełnych przebiegach każdy blok przechodzi wszystkie wzorce. Ostatni przebieg może potrwać dłużej niż zadany czas.",
                     "GPU • pojedyncza próba WinSAT Direct3D na domyślnej karcie. Obsługa zależy od wersji Windows. Obserwuj temperaturę. Test nie obejmuje całej pamięci VRAM.",
                     "Sprawdzę aktywne karty, bramy, DNS i TCP 443 do www.microsoft.com. Opcjonalnie podaj host NAS do prób ping, SMB i HTTPS. Nie zapisuję plików na NAS.",
                     "Sprawdzę dostępne temperatury, obciążenie, wolne miejsce i kody urządzeń. Raport wskaże również brakujące dane.",
@@ -3111,7 +3136,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if(m==3&&host.Length>0&&Uri.CheckHostName(host)==UriHostNameType.Unknown){MessageBox.Show(f,"Podaj samą nazwę lub adres IP bez ścieżki i portu.");return;}
                 if((m<=2||m==6)&&MessageBox.Show(f,description217+Environment.NewLine+(m<=2?"Próba może działać bez czujników. Obserwuj temperatury. Dostępny odczyt CPU, GPU lub Hot Spot na poziomie zapisanego progu zatrzymuje próbę.\r\n":"")+"Uruchomić "+names[m]+"?",names[m],MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                 labBusy217=true;token=new Stop217();var current=token;
-                start.Enabled=pick.Enabled=duration.Enabled=memory.Enabled=nas.Enabled=pdf.Enabled=false;stop.Enabled=m<=2;
+                presets219.Enabled=start.Enabled=pick.Enabled=duration.Enabled=memory.Enabled=nas.Enabled=pdf.Enabled=false;stop.Enabled=m<=2;
                 output.Text=names[m]+" • trwa praca…";watch.Reset();watch.Start();timer.Start();
                 var job=new BackgroundWorker();
                 job.DoWork+=delegate(object sender,DoWorkEventArgs e){
@@ -3131,8 +3156,8 @@ namespace NaprawaPC.WindowsSwitcher
                 job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
                     labBusy217=false;token=null;job.Dispose();if(f.IsDisposed)return;
                     timer.Stop();watch.Stop();status.Text="Czas pracy • "+watch.Elapsed.ToString().Split('.')[0];
-                    start.Enabled=pick.Enabled=duration.Enabled=memory.Enabled=nas.Enabled=pdf.Enabled=true;stop.Enabled=false;
-                    output.Text=names[m]+Environment.NewLine+(e.Error==null?(string)e.Result:"Operacja nieukończona • "+e.Error.GetBaseException().Message);
+                    presets219.Enabled=start.Enabled=pick.Enabled=duration.Enabled=memory.Enabled=nas.Enabled=pdf.Enabled=true;stop.Enabled=false;
+                    output.Text=names[m]+" • "+DateTime.Now.ToString("G")+" • czas "+watch.Elapsed.ToString().Split('.')[0]+Environment.NewLine+(e.Error==null?(string)e.Result:"Operacja nieukończona • "+e.Error.GetBaseException().Message);
                 };job.RunWorkerAsync();
             };
             f.Show(this);
@@ -3359,7 +3384,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX218.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX219.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -4232,8 +4257,10 @@ namespace NaprawaPC.WindowsSwitcher
                 MessageBox.Show(this,findings.Length==0?"Brak przecięć w widocznych kartach.":findings.ToString(),"Kontrola układu");
                 return true;
             }
+            if(keyData==(Keys.Control|Keys.B)){hidden219=!hidden219;Navigation219(true);return true;}
             if(keyData==(Keys.Control|Keys.K) && navSearchBox!=null && !navSearchBox.IsDisposed)
             {
+                if(hidden219){hidden219=false;Navigation219(true);}
                 navSearchBox.Focus();
                 navSearchBox.SelectAll();
                 return true;
@@ -4366,7 +4393,16 @@ namespace NaprawaPC.WindowsSwitcher
             topStatusLabel.Click+=delegate{ShowPage("Kopia zapasowa");};
             updateTip.SetToolTip(topStatusLabel,"Otwórz kopie zapasowe");
             Button search196=new Button{Text="Szukaj   Ctrl+K",FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Color.FromArgb(29,78,99),Font=globalUpdatesButton.Font};
-            search196.Click+=delegate{navSearchBox.Focus();navSearchBox.SelectAll();};
+            search196.Click+=delegate{if(hidden219){hidden219=false;Navigation219(true);}navSearchBox.Focus();navSearchBox.SelectAll();};
+            toggle219=new Button{FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(29,78,99),ForeColor=Color.White,Font=globalUpdatesButton.Font};
+            mode219=new Button{FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(39,55,76),ForeColor=Color.White,Font=globalUpdatesButton.Font};
+            toggle219.Click+=delegate{hidden219=!hidden219;Navigation219(true);};
+            mode219.Click+=delegate{simple219=!simple219;hidden219=false;Navigation219(true);};
+            updateTip.SetToolTip(toggle219,"Pokaż lub ukryj menu • Ctrl+B");
+            updateTip.SetToolTip(mode219,"Kliknij, aby zmienić tryb listy. Ctrl+K wyszukuje we wszystkich modułach.");
+            header.Controls.Add(toggle219);header.Controls.Add(mode219);
+            try{string pref=File.ReadAllText(Pref217("menu")).Trim();simple219=pref=="10"||pref=="11";hidden219=pref=="01"||pref=="11";}catch(IOException){}catch(UnauthorizedAccessException){}
+            Navigation219(false);
             header.Controls.Add(search196);
             foreach(Control control196 in header.Controls)control196.Anchor=AnchorStyles.Top|AnchorStyles.Left;
             EventHandler arrange196=delegate{
@@ -4378,7 +4414,11 @@ namespace NaprawaPC.WindowsSwitcher
                 int left196=Math.Max(1,x196-44);
                 headerBrand.SetBounds(22,4,left196,29);
                 pageTitle.SetBounds(22,34,left196,42);
-                headerSubtitle.SetBounds(22,78,left196,26);
+                headerSubtitle.Visible=false;
+                int navWidth219=Math.Min(155,Math.Max(70,(left196-8)/2));
+                toggle219.SetBounds(22,y196,navWidth219,35);
+                mode219.SetBounds(30+navWidth219,y196,navWidth219,35);
+                pageTitle.Height=Math.Max(24,y196-36);
                 topStatusLabel.SetBounds(x196,5,span196-150,33);
                 headerClockLabel.SetBounds(w196-159,5,139,33);
                 styleLabel.SetBounds(x196,40,unit196, y196-40);
@@ -4525,6 +4565,24 @@ namespace NaprawaPC.WindowsSwitcher
             return result;
         }
 
+        private bool simple219,hidden219;
+        private Button toggle219,mode219;
+        private void Navigation219(bool persist){
+            sidebar.Visible=!hidden219;
+            toggle219.Text=hidden219?"Pokaż menu":"Ukryj menu";
+            mode219.Text=simple219?"Tryb podstawowy":"Tryb pełny";
+            FilterNavigation();
+            if(persist)try{Write217("menu",(simple219?"1":"0")+(hidden219?"1":"0"));}catch(Exception ex){MessageBox.Show(this,"Nie zapisano ustawień menu. "+ex.Message);}
+        }
+        private static bool Basic219(string id){
+            switch(id){
+                case "Pulpit":case "Migracja":case "Kopia zapasowa":case "Przywracanie":
+                case "Naprawa Windows":case "Zdrowie PC":case "Hardware Intelligence PRO":
+                case "Backup Recovery ULTIMATE":case "Dziennik operacji":case "Aktualizator PRO":
+                case "Centrum zadań":case "Narzędzia":return true;
+                default:return false;
+            }
+        }
         private void FilterNavigation()
         {
             if(navFlow==null)return;string q=navSearchBox==null?"":navSearchBox.Text.Trim();
@@ -4537,13 +4595,13 @@ namespace NaprawaPC.WindowsSwitcher
             {
                 string id=Convert.ToString(b.Tag),group=GetNavigationGroup(id);
                 string caption=NormalizeNavigationSearch(b.Text+" "+id+" "+group);
-                bool visible=true;
+                bool visible=!simple219||q.Length>0||Basic219(id);
                 foreach(string word195 in words195)if(!caption.Contains(word195)){visible=false;break;}
                 if(visible)count195++;
                 b.Visible=visible && (q.Length>0 || !foldedGroups.Contains(group));if(visible)visibleByGroup[group]=true;
             }
             foreach(KeyValuePair<string,Label> item in navSectionLabels){
-                item.Value.Visible=q.Length==0 || visibleByGroup.ContainsKey(item.Key);
+                item.Value.Visible=(!simple219&&q.Length==0)||visibleByGroup.ContainsKey(item.Key);
                 item.Value.Text=(q.Length>0?"":foldedGroups.Contains(item.Key)?"＋ ":"− ")+item.Key;
             }
             if(matches195!=null)matches195.Text=q.Length==0?"Ctrl+K   Szukaj     •     Esc   Wyczyść":count195==0?"Brak wyników. Skróć zapytanie.":"Wyniki: "+count195+"   •   Enter otwiera pierwszy";
@@ -7107,7 +7165,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX218" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX219" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

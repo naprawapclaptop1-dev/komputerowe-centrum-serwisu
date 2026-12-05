@@ -107,6 +107,13 @@ try {
     [KcsRestoreReflection168]::Call($blockCopy,$null,@($big,$part,$null))
     if((Get-FileHash $big).Hash -ne (Get-FileHash $part).Hash){throw 'Block resume failed'}
     $static217=[Reflection.BindingFlags]'Static,NonPublic'
+    $pattern219=$form.GetMethod('Pattern219',$static217)
+    $expected219=@(0,255,85,170,3,252,8,247)
+    for($pass219=0;$pass219 -lt 8;$pass219++){
+        $got219=[KcsRestoreReflection168]::Call($pattern219,$null,@(3,[int]$pass219))
+        if($got219 -ne $expected219[$pass219]){throw "RAM pattern mismatch $pass219"}
+    }
+    Write-Host '[PASS] Eight RAM patterns'
     $advice218=$form.GetMethod('Advice218',$static217)
     foreach($row218 in @('6,1','7,1','9,1','11,2','5,2','10,3')){
         $pair218=$row218.Split(',')
@@ -149,7 +156,7 @@ try {
     $rejected=$false
     try{$null=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))}catch{if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw};$rejected=$true}
     if(!$rejected){throw 'Invalid snapshot accepted'}
-    Write-Host '[PASS] FIX218 block resume and restore panel coordinates at five scales.'
-    Write-Host '[PASS] FIX218 keep both, resume, verified commit'
-    Write-Host '[PASS] FIX218 restore preview and verification'
+    Write-Host '[PASS] FIX219 block resume and restore panel coordinates at five scales.'
+    Write-Host '[PASS] FIX219 keep both, resume, verified commit'
+    Write-Host '[PASS] FIX219 restore preview and verification'
 } finally { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir,$true) } }
