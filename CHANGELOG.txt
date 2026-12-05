@@ -1,4 +1,18 @@
-﻿# FIX221 • 1.0.0.128
+﻿# FIX222 • 1.0.0.129
+
+Pulpit → Naprawa DISM + SFC → zaznacz „Napraw z ISO / WIM / ESD bez Windows Update” → Uruchom. Wybierz zaufany obraz i właściwą edycję. Sprawdź język, wersję i poziom aktualizacji. Wykonaj kopię przed potwierdzeniem naprawy.
+
+- [x] Montowanie ISO i wykrywanie sources\install.wim lub install.esd. Można też wskazać pojedynczy WIM albo ESD.
+- [x] Odczyt indeksów i szczegółów przez DISM. Blokada wykrytej niezgodności edycji lub architektury. Brak metadanych wymaga ręcznego sprawdzenia.
+- [x] Powtórna kontrola wybranych metadanych przed RestoreHealth. Zapis szczegółów w Edycja.txt.
+- [x] /Source i /LimitAccess dla lokalnego RestoreHealth. Bez zaznaczenia opcji działa dotychczasowy tryb.
+- [x] Dodano do budowania testy listy edycji i argumentów dla ścieżek ze spacjami.
+- [ ] Kompilacja i rzeczywista naprawa na Windows z WIM i ESD.
+- [ ] Aktualizacja bez ponownego przechodzenia instalatora, diagnostyka laptopów, asystent, WinPE i pełny test VRAM.
+
+Naprawiany jest uruchomiony Windows. ISO pozostaje zamontowane, również po anulowaniu wyboru. Wysuń je w Eksploratorze po zakończeniu. SWM nie jest obsługiwany. Dostępność pakietów naprawczych zależy od obrazu i wersji DISM.
+
+# FIX221 • 1.0.0.128
 
 - [x] Pulpit → Naprawa DISM + SFC. Po potwierdzeniu wykonywane są ScanHealth, RestoreHealth, SFC scannow, ponowne ScanHealth i SFC verifyonly.
 - [x] Osobna kontrola bez naprawy wykonuje ScanHealth i SFC verifyonly.

@@ -107,6 +107,16 @@ try {
     [KcsRestoreReflection168]::Call($blockCopy,$null,@($big,$part,$null))
     if((Get-FileHash $big).Hash -ne (Get-FileHash $part).Hash){throw 'Block resume failed'}
     $static217=[Reflection.BindingFlags]'Static,NonPublic'
+    $source222=$form.GetMethod('Source222',$static217)
+    $parse222=$form.GetMethod('Parse222',$static217)
+    $images222=[KcsRestoreReflection168]::Call($parse222,$null,@('C:\Media test\install.wim',"Index : 1`r`nName : Home`r`nIndex : 6`r`nName : Pro"))
+    if($images222.Count -ne 2 -or $images222[1].Index -ne 6){throw 'Image list mismatch'}
+    foreach($ext222 in 'wim','esd'){
+        $file222='C:\Media test\install.'+$ext222
+        $arg222=[KcsRestoreReflection168]::Call($source222,$null,@($file222,6))
+        if($arg222 -ne (' /Source:"'+$ext222+':'+$file222+':6" /LimitAccess')){throw 'Local source argument mismatch'}
+    }
+    Write-Host '[PASS] Offline source arguments and image indexes'
     $plan221=$form.GetMethod('Plan221',$static217)
     $check221=[KcsRestoreReflection168]::Call($plan221,$null,@($false))
     $repair221=[KcsRestoreReflection168]::Call($plan221,$null,@($true))
@@ -165,7 +175,7 @@ try {
     $rejected=$false
     try{$null=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))}catch{if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw};$rejected=$true}
     if(!$rejected){throw 'Invalid snapshot accepted'}
-    Write-Host '[PASS] FIX221 block resume and restore panel coordinates at five scales.'
-    Write-Host '[PASS] FIX221 keep both, resume, verified commit'
-    Write-Host '[PASS] FIX221 restore preview and verification'
+    Write-Host '[PASS] FIX222 block resume and restore panel coordinates at five scales.'
+    Write-Host '[PASS] FIX222 keep both, resume, verified commit'
+    Write-Host '[PASS] FIX222 restore preview and verification'
 } finally { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir,$true) } }

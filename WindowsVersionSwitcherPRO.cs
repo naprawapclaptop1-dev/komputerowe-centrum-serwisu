@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.128";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.129";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.128";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.129";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2236,7 +2236,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX221 • Pięć etapów naprawy Windows, postęp i historia wyników.","Historia zmian");
+                MessageBox.Show(this,"FIX222 • Naprawa Windows z lokalnego obrazu ISO, WIM lub ESD.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2986,7 +2986,94 @@ namespace NaprawaPC.WindowsSwitcher
                 default:return "Sprawdź końcowy komunikat narzędzia i dzienniki CBS oraz DISM.";
             }
         }
-        private string Repair217(bool repair,Stop217 stop,BackgroundWorker job){
+        private sealed class Image222{
+            public string PathName,Name,Details;
+            public int Index;
+            public override string ToString(){return Index+" • "+Name;}
+        }
+        private static string Source222(string file,int index){
+            string ext=Path.GetExtension(file).ToLowerInvariant();
+            if((ext!=".wim"&&ext!=".esd")||index<1||file.IndexOf('"')>=0||!Path.IsPathRooted(file))throw new ArgumentException("Nieprawidłowy plik obrazu lub indeks.");
+            return " /Source:\""+ext.Substring(1).ToUpperInvariant()+":"+file+":"+index.ToString(CultureInfo.InvariantCulture)+"\" /LimitAccess";
+        }
+        private static List<Image222> Parse222(string file,string text){
+            var list=new List<Image222>();var seen=new HashSet<int>();
+            foreach(Match match in Regex.Matches(text,@"(?im)^[ \t]*Index[ \t]*:[ \t]*(\d+)[ \t]*\r?\n[ \t]*Name[ \t]*:[ \t]*([^\r\n]+)")){
+                int number;
+                if(!Int32.TryParse(match.Groups[1].Value,out number)||number<1||!seen.Add(number))throw new InvalidDataException("Niejednoznaczny indeks obrazu.");
+                list.Add(new Image222{PathName=file,Index=number,Name=match.Groups[2].Value.Trim()});
+            }
+            if(list.Count==0)throw new InvalidDataException("DISM nie zwrócił listy edycji. Sprawdź plik WIM lub ESD.");
+            return list;
+        }
+        private string Native222(){
+            return Environment.Is64BitOperatingSystem&&!Environment.Is64BitProcess?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Sysnative"):Environment.SystemDirectory;
+        }
+        private string Mount222(string file){
+            if(!String.Equals(Path.GetExtension(file),".iso",StringComparison.OrdinalIgnoreCase))return file;
+            string script="$ErrorActionPreference='Stop';$p="+QuotePowerShell(file)+";$img=Get-DiskImage -ImagePath $p;if(!$img.Attached){$img=Mount-DiskImage -ImagePath $p -Access ReadOnly -PassThru};for($i=0;$i -lt 12;$i++){ $v=$img | Get-Volume | Where-Object {$_.DriveLetter} | Select-Object -First 1;if($v){Write-Output ('KCS_DRIVE='+$v.DriveLetter);exit 0};Start-Sleep -Milliseconds 500};exit 3";
+            int code;string result=CaptureExternal(Path.Combine(Native222(),@"WindowsPowerShell\v1.0\powershell.exe"),"-NoProfile -NonInteractive -EncodedCommand "+Convert.ToBase64String(Encoding.Unicode.GetBytes(script)),out code);
+            Match m=Regex.Match(result,@"(?im)^KCS_DRIVE=([A-Z])\s*$");
+            if(code!=0||!m.Success)throw new IOException("Nie odczytano napędu ISO. Zamontuj obraz w Eksploratorze i wybierz plik z folderu sources. "+result);
+            string root=m.Groups[1].Value+@":\sources";
+            foreach(string name in new string[]{"install.wim","install.esd"}){
+                string candidate=Path.Combine(root,name);if(File.Exists(candidate))return candidate;
+            }
+            throw new FileNotFoundException("Brak install.wim lub install.esd w "+root+". Podzielone pliki SWM nie są obsługiwane.");
+        }
+        private string Inspect222(string file,int index){
+            if(!File.Exists(file))throw new FileNotFoundException("Źródło jest niedostępne.",file);
+            int code;string result=CaptureExternal(Path.Combine(Native222(),"dism.exe"),"/English /Get-WimInfo /WimFile:"+QuoteCmd(file)+(index>0?" /Index:"+index:""),out code);
+            if(code!=0)throw new IOException("DISM • kod "+code+Environment.NewLine+result);
+            return result;
+        }
+        private static string Field222(string text,string key){
+            Match m=Regex.Match(text,@"(?im)^[ \t]*"+Regex.Escape(key)+@"[ \t]*:[ \t]*([^\r\n]+)");
+            return m.Success?m.Groups[1].Value.Trim():"";
+        }
+        private Image222 Choose222(Form owner){
+            string file;
+            using(var pick=new OpenFileDialog{Title="Wybierz zaufany obraz Windows",Filter="Obrazy Windows|*.iso;*.wim;*.esd"}){
+                if(pick.ShowDialog(owner)!=DialogResult.OK)return null;file=pick.FileName;
+            }
+            using(var window=new Form{Text="Źródło naprawy Windows",Size=new Size(820,610),MinimumSize=new Size(510,410),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),Padding=new Padding(12)}){
+                var select=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList,Enabled=false};
+                var info=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text="Odczyt edycji obrazu…"};
+                var accept=new Button{Dock=DockStyle.Bottom,Height=44,Text="Użyj wybranej edycji",Enabled=false,DialogResult=DialogResult.OK};
+                var cancel=new Button{Dock=DockStyle.Bottom,Height=36,Text="Anuluj",DialogResult=DialogResult.Cancel};
+                string edition=GetEditionId(),arch=GetArchitecture().ToLowerInvariant().Replace("amd64","x64");
+                var current=new Label{Dock=DockStyle.Top,Height=72,Text="System • "+edition+" • "+GetBuild()+" • "+arch+Environment.NewLine+"Wybierz zgodną edycję. Sprawdź język, kompilację i poziom aktualizacji. Po zakończeniu wysuń ISO w Eksploratorze."};
+                window.Controls.Add(info);window.Controls.Add(select);window.Controls.Add(current);window.Controls.Add(accept);window.Controls.Add(cancel);window.CancelButton=cancel;
+                select.SelectedIndexChanged+=delegate{
+                    var image=select.SelectedItem as Image222;accept.Enabled=false;if(image==null)return;
+                    select.Enabled=false;info.Text="Sprawdzanie metadanych edycji…";
+                    var read=new BackgroundWorker();
+                    read.DoWork+=delegate(object sender,DoWorkEventArgs e){e.Result=Inspect222(image.PathName,image.Index);};
+                    read.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                        read.Dispose();if(window.IsDisposed||!window.Visible)return;select.Enabled=true;
+                        if(e.Error!=null){info.Text=e.Error.Message;return;}
+                        image.Details=(string)e.Result;
+                        string a=Field222(image.Details,"Architecture").ToLowerInvariant().Replace("amd64","x64"),v=Field222(image.Details,"Edition");
+                        bool unknown222=a==""||v==""||arch=="nieznana"||String.IsNullOrEmpty(edition)||edition=="Unknown";
+                        bool wrong=(a!=""&&arch!="nieznana"&&a!=arch)||(v!=""&&edition!=""&&edition!="Unknown"&&!String.Equals(v,edition,StringComparison.OrdinalIgnoreCase));
+                        info.Text=(wrong?"Niezgodna architektura lub edycja. Wybierz inny obraz.":unknown222?"Nie udało się automatycznie potwierdzić edycji lub architektury. Sprawdź ręcznie przed użyciem.":"Potwierdź zgodność danych poniżej. DISM użyje /LimitAccess bez Windows Update.")+Environment.NewLine+image.PathName+Environment.NewLine+image.Details;
+                        accept.Enabled=!wrong;
+                    };read.RunWorkerAsync();
+                };
+                window.Shown+=delegate{
+                    var load=new BackgroundWorker();
+                    load.DoWork+=delegate(object sender,DoWorkEventArgs e){string path=Mount222(file);e.Result=Parse222(path,Inspect222(path,0));};
+                    load.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
+                        load.Dispose();if(window.IsDisposed||!window.Visible)return;
+                        if(e.Error!=null){info.Text=e.Error.Message;return;}
+                        foreach(var image in (List<Image222>)e.Result)select.Items.Add(image);
+                        select.Enabled=true;info.Text="Wybierz edycję z listy powyżej.";
+                    };load.RunWorkerAsync();
+                };
+                return window.ShowDialog(owner)==DialogResult.OK&&accept.Enabled?select.SelectedItem as Image222:null;
+            }
+        }
+        private string Repair217(bool repair,Stop217 stop,BackgroundWorker job,Image222 source){
             string windows=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             string system=Environment.Is64BitOperatingSystem&&!Environment.Is64BitProcess?Path.Combine(windows,"Sysnative"):Environment.SystemDirectory;
             string dir=Path.Combine(dataRoot,"KontrolaWindows",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff"));
@@ -2999,11 +3086,22 @@ namespace NaprawaPC.WindowsSwitcher
             b.AppendLine(Path.Combine(windows,@"Logs\DISM\dism.log"));
             b.AppendLine(Path.Combine(windows,@"Logs\CBS\CBS.log"));
             string[] args=Plan221(repair);
+            if(repair&&source!=null){
+                args[1]+=Source222(source.PathName,source.Index);
+                b.AppendLine("Źródło lokalne • "+source.PathName+" • "+source.ToString());
+                File.WriteAllText(Path.Combine(dir,"Edycja.txt"),source.Details,Encoding.UTF8);
+            }
             string[] names=repair?new string[]{"Kontrola obrazu przed naprawą","Naprawa obrazu","Naprawa plików systemowych","Kontrola obrazu po naprawie","Weryfikacja plików po naprawie"}:new string[]{"Kontrola obrazu","Weryfikacja plików systemowych"};
             int done=0;
             try{
                 for(int i=0;i<args.Length;i++){
                     if(stop.Requested){b.AppendLine("Zatrzymano na życzenie przed następnym etapem.");break;}
+                    if(i==1&&source!=null){
+                        string latest222=Inspect222(source.PathName,source.Index);
+                        foreach(string key222 in new string[]{"Name","Architecture","Edition","Version","ServicePack Build"})
+                            if(!String.Equals(Field222(latest222,key222),Field222(source.Details,key222),StringComparison.OrdinalIgnoreCase))
+                                throw new IOException("Zmieniły się dane źródła. Wybierz obraz ponownie.");
+                    }
                     bool dism=args[i].StartsWith("/Online",StringComparison.Ordinal);
                     string exe=Path.Combine(system,dism?"dism.exe":"sfc.exe");
                     string title=(i+1)+" / "+args.Length+" • "+names[i];
@@ -3139,7 +3237,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX221.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX222.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3264,7 +3362,8 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 catch(Exception ex){MessageBox.Show(f,ex.Message);}
             };
             var progress221=new ProgressBar{Dock=DockStyle.Top,Height=12};
-            top.Controls.Add(logs221);
+            var local222=new CheckBox{Text="Napraw z ISO / WIM / ESD bez Windows Update",AutoSize=true};
+            top.Controls.Add(logs221);top.Controls.Add(local222);
             top.Controls.AddRange(new Control[]{pick,secondsLabel,duration,presets219,memoryLabel,memory,nasLabel,nas,start,stop,monitor,pdf,graphics220});
             var output=new TextBox{Dock=DockStyle.Fill,Multiline=true,ScrollBars=ScrollBars.Vertical,ReadOnly=true,Font=new Font("Segoe UI",11),BackColor=Color.FromArgb(22,34,49),ForeColor=Color.White};
             var status=new Label{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(10)};
@@ -3274,7 +3373,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
             pick.SelectedIndexChanged+=delegate{
                 int m=pick.SelectedIndex;
                 presets219.Visible=m<2;duration.Maximum=m==2?120:3600;secondsLabel.Visible=duration.Visible=m<=2;memoryLabel.Visible=memory.Visible=m==1;nasLabel.Visible=nas.Visible=m==3;
-                logs221.Visible=progress221.Visible=m>=5;progress221.Value=0;stop.Visible=m<=2||m>=5;stop.Text=m>=5?"Zatrzymaj po etapie":"Zatrzymaj";pdf.Enabled=false;status.Text="Gotowe do uruchomienia. Zapisz raport przed zmianą narzędzia.";
+                local222.Visible=m==6;logs221.Visible=progress221.Visible=m>=5;progress221.Value=0;stop.Visible=m<=2||m>=5;stop.Text=m>=5?"Zatrzymaj po etapie":"Zatrzymaj";pdf.Enabled=false;status.Text="Gotowe do uruchomienia. Zapisz raport przed zmianą narzędzia.";
                 output.Text=new string[]{
                     "CPU • obliczenia SHA-256 na maksymalnie 32 wątkach. Pomiar MHz zależy od liczników Windows. Otwórz wykresy i obserwuj temperatury. Zatrzymaj próbę przy nadmiernym nagrzewaniu.",
                     "RAM • osiem wzorców zmienia się pomiędzy blokami 64 KiB. Po ośmiu pełnych przebiegach każdy blok przechodzi wszystkie wzorce. Ostatni przebieg może potrwać dłużej niż zadany czas.",
@@ -3296,8 +3395,11 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(labBusy217){MessageBox.Show(f,"Poczekaj na zakończenie zadania diagnostycznego w drugim oknie.");return;}
                 int m=pick.SelectedIndex,seconds=(int)duration.Value,mb=(int)memory.Value;string host=nas.Text.Trim();
                 if(m==3&&host.Length>0&&Uri.CheckHostName(host)==UriHostNameType.Unknown){MessageBox.Show(f,"Podaj samą nazwę lub adres IP bez ścieżki i portu.");return;}
-                if((m<=2||m==6)&&MessageBox.Show(f,description217+Environment.NewLine+(m<=2?"Próba może działać bez czujników. Obserwuj temperatury. Dostępny odczyt CPU, GPU lub Hot Spot na poziomie zapisanego progu zatrzymuje próbę.\r\n":"")+"Uruchomić "+names[m]+"?",names[m],MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-                labBusy217=true;token=new Stop217();var current=token;
+                Image222 source222=null;
+                if(m==6&&local222.Checked){source222=Choose222(f);if(source222==null)return;}
+                string prompt222=source222==null?description217:description217.Replace("DISM może użyć Windows Update.","DISM użyje źródła lokalnego. Nie odłączaj nośnika.")+Environment.NewLine+source222.PathName+" • "+source222.ToString();
+                if((m<=2||m==6)&&MessageBox.Show(f,prompt222+Environment.NewLine+(m<=2?"Próba może działać bez czujników. Obserwuj temperatury. Dostępny odczyt CPU, GPU lub Hot Spot na poziomie zapisanego progu zatrzymuje próbę.\r\n":"")+"Uruchomić "+names[m]+"?",names[m],MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                local222.Enabled=false;labBusy217=true;token=new Stop217();var current=token;
                 presets219.Enabled=start.Enabled=pick.Enabled=duration.Enabled=memory.Enabled=nas.Enabled=pdf.Enabled=false;stop.Enabled=m<=2||m>=5;progress221.Value=0;
                 output.Text=names[m]+" • trwa praca…";watch.Reset();watch.Start();timer.Start();
                 var job=new BackgroundWorker{WorkerReportsProgress=true};
@@ -3318,10 +3420,10 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                     }
                     else if(m==3)e.Result=Network217(host);
                     else if(m==4)e.Result=Health217();
-                    else e.Result=Repair217(m==6,current,job);
+                    else e.Result=Repair217(m==6,current,job,source222);
                 };
                 job.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
-                    labBusy217=false;token=null;job.Dispose();if(f.IsDisposed)return;
+                    labBusy217=false;token=null;job.Dispose();if(f.IsDisposed)return;local222.Enabled=true;
                     timer.Stop();watch.Stop();status.Text="Czas pracy • "+watch.Elapsed.ToString().Split('.')[0];
                     presets219.Enabled=start.Enabled=pick.Enabled=duration.Enabled=memory.Enabled=nas.Enabled=pdf.Enabled=true;stop.Enabled=false;
                     output.Text=names[m]+" • "+DateTime.Now.ToString("G")+" • czas "+watch.Elapsed.ToString().Split('.')[0]+Environment.NewLine+(e.Error==null?(string)e.Result:"Operacja nieukończona • "+e.Error.GetBaseException().Message);
@@ -3551,7 +3653,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX221.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX222.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -7332,7 +7434,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX221" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX222" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
