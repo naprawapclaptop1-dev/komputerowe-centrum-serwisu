@@ -18,10 +18,10 @@ $changed = [regex]::Match($policy,'\$currentTagChanges\s*=\s*@\((.*?)\)',[Text.R
 $validator = Read-Text 'VALIDATE_FIX100_PACKAGE.ps1'
 $allow = @(Get-Content -LiteralPath (Join-Path $root 'FIX099_SOURCE_ALLOWLIST.txt') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $required = @('CHECK_FIX138_HISTORICAL_RELEASE_REGRESSIONS.ps1','FIX138_RELEASE_NOTES.txt','FIX138_MODULE_MAP.txt')
-Add-Check ($activeTitle.Success -and $activeTitle.Groups[1].Value -eq 'FIX213' -and $activeLog.Success -and $activeLog.Groups[1].Value -eq 'FIX213') 'Active package and detailed report both use the active FIX213 identity'
-Add-Check ($cmd.Contains('echo CHECK_SOURCE FIX213 - %DATE% %TIME%') -and $cmd.Contains('CHECK_SOURCE_FIX213-current.txt')) 'Visible source-gate report header and temporary log use FIX213'
-Add-Check ($launcher.Contains('FIX213') -and $worker.Contains('FIX213') -and $worker.Contains('CHECK_SOURCE_FIX213.log')) 'Single launcher and persistent worker match active FIX213 package'
-Add-Check ($productVersion -eq '1.0.0.120' -and $productFix -eq 'FIX213') 'Active package and product release identity are 1.0.0.120 / FIX213'
+Add-Check ($activeTitle.Success -and $activeTitle.Groups[1].Value -eq 'FIX214' -and $activeLog.Success -and $activeLog.Groups[1].Value -eq 'FIX214') 'Active package and detailed report both use the active FIX214 identity'
+Add-Check ($cmd.Contains('echo CHECK_SOURCE FIX214 - %DATE% %TIME%') -and $cmd.Contains('CHECK_SOURCE_FIX214-current.txt')) 'Visible source-gate report header and temporary log use FIX214'
+Add-Check ($launcher.Contains('FIX214') -and $worker.Contains('FIX214') -and $worker.Contains('CHECK_SOURCE_FIX214.log')) 'Single launcher and persistent worker match active FIX214 package'
+Add-Check ($productVersion -eq '1.0.0.121' -and $productFix -eq 'FIX214') 'Active package and product release identity are 1.0.0.121 / FIX214'
 $historicalNotes = Read-Text 'FIX139_RELEASE_NOTES.txt'
 Add-Check ($historicalNotes.Contains('1.0.0.74') -and $historicalNotes.Contains('FIX139')) 'Historical FIX139 release notes retain their original immutable identity'
 $installerRunner = Read-Text 'INSTALL_PUBLISHED_BUILD.ps1'
@@ -55,7 +55,7 @@ Add-Check ($mainSource.Contains('return ButtonAt(p,text,x,y,w,40,click);')) 'Ori
 Add-Check (-not $moduleSource.Contains('ConsumeServiceProPartForCase')) 'No inventory actions'
 $setup = Read-Text 'SETUP_MODERN.iss'
 $assembly = Read-Text 'AssemblyInfo.cs'
-Add-Check ($setup.Contains('#define MyAppVersion "1.0.0.120"') -and $assembly.Contains('AssemblyFileVersion("1.0.0.120")') -and $assembly.Contains('AssemblyInformationalVersion("FIX213")')) 'Current product setup and assembly metadata remain aligned to FIX213'
+Add-Check ($setup.Contains('#define MyAppVersion "1.0.0.121"') -and $assembly.Contains('AssemblyFileVersion("1.0.0.121")') -and $assembly.Contains('AssemblyInformationalVersion("FIX214")')) 'Current product setup and assembly metadata remain aligned to FIX214'
 $failed = @($checks | Where-Object { -not $_.Passed })
 foreach ($check in $checks) { if ($check.Passed) { Write-Host ('[PASS] ' + $check.Name) } else { Write-Host ('[FAIL] ' + $check.Name) } }
 if ($failed.Count) { Write-Host ('[FAIL] FIX139 historical release regression checks: ' + (($failed | ForEach-Object { $_.Name }) -join '; ')); exit 1 }

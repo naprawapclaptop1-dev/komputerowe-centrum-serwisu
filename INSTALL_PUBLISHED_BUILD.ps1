@@ -32,18 +32,36 @@ function ConvertTo-KcsProductVersion {
 
 $LogDir=Join-Path $PSScriptRoot "dist\build-logs"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$InstallLog=Join-Path $LogDir "installation-FIX213-inno.log"
-if(Test-Path -LiteralPath $InstallLog){Remove-Item -LiteralPath $InstallLog -Force}
-$Installer=Join-Path $PSScriptRoot "dist\installers\KomputeroweCentrumSerwisu_FIX213_INSTALATOR.exe"
+$InstallLog=Join-Path $LogDir "installation-FIX214-inno.log"
+if(Test-Path -LiteralPath $InstallLog){
+  Move-Item -LiteralPath $InstallLog -Destination ($InstallLog+'.'+[DateTime]::Now.ToString('yyyyMMddHHmmssfff'))
+}
+$Installer=Join-Path $PSScriptRoot "dist\installers\KomputeroweCentrumSerwisu_FIX214_INSTALATOR.exe"
 if(!(Test-Path -LiteralPath $Installer)){throw "Nie znaleziono świeżego instalatora do instalacji."}
 $versionRaw=[Diagnostics.FileVersionInfo]::GetVersionInfo($Installer).FileVersion
-$version=ConvertTo-KcsProductVersion -RawVersion $versionRaw -ExpectedVersion '1.0.0.120' -Label 'Instalator'
+$version=ConvertTo-KcsProductVersion -RawVersion $versionRaw -ExpectedVersion '1.0.0.121' -Label 'Instalator'
 Write-Host "[AUTO] Instaluję opublikowaną wersję $version..."
 $logArgument='/LOG="' + $InstallLog + '"'
 Write-Host '[INFO] Instalator uruchomi się w trybie interaktywnym.'
 Write-Host '[INFO] Przeczytaj ostrzeżenie i samodzielnie zaznacz pole akceptacji ryzyka, aby kontynuować.'
 Write-Host '[INFO] Automat poczeka na zakończenie kreatora, a następnie sprawdzi kod wyjścia i wersję EXE.'
-$p=Start-Process -FilePath $Installer -ArgumentList @('/NORESTART','/SP-',$logArgument) -Verb RunAs -Wait -PassThru
+try {
+  $p=Start-Process -FilePath $Installer -ArgumentList @('/NORESTART','/SP-',$logArgument) -Verb RunAs -Wait -PassThru
+} catch {
+  $reason=$_.Exception
+  while($null -ne $reason){
+    if(($reason -is [System.ComponentModel.Win32Exception] -and $reason.NativeErrorCode -eq 1223) -or $reason.HResult -eq -2147023673){
+      Write-Host '[ANULOWANO] Windows anulowal uruchomienie instalatora (1223).'
+      exit 1223
+    }
+    $reason=$reason.InnerException
+  }
+  throw
+}
+if($p.ExitCode -eq 2 -or $p.ExitCode -eq 5){
+  Write-Host ("[ANULOWANO] Kreator przerwany. Kod {0}. Log {1}" -f $p.ExitCode,$InstallLog)
+  exit 1223
+}
 if($p.ExitCode -ne 0){
   $meaning=switch([int]$p.ExitCode){
     1 {'Setup failed to initialize (Inno Setup exit code 1).'}
@@ -69,7 +87,7 @@ if(!$exe){
 }
 if(!$exe){throw "Instalator zakończył pracę, ale nie można odnaleźć zainstalowanego pliku EXE do weryfikacji."}
 $installedRaw=[Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion
-$installed=ConvertTo-KcsProductVersion -RawVersion $installedRaw -ExpectedVersion '1.0.0.120' -Label 'Zainstalowany program'
+$installed=ConvertTo-KcsProductVersion -RawVersion $installedRaw -ExpectedVersion '1.0.0.121' -Label 'Zainstalowany program'
 Write-Host "[PASS] Zainstalowana wersja: $installed"
 Write-Host "[PASS] Repozytorium aktualizacji jest zapisane w instalatorze: naprawapclaptop1-dev/komputerowe-centrum-serwisu"
 Write-Host ("[PASS] Log instalatora: {0}" -f $InstallLog)

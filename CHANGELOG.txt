@@ -1,4 +1,10 @@
-﻿# FIX213 • 1.0.0.120
+﻿# FIX214 • 1.0.0.121
+- [x] Osobny status anulowania uruchomienia przez Windows (1223) i przerwania kreatora (2, 5).
+- [x] P ponawia tylko instalację w tym samym oknie. N kończy i wyświetlona ścieżka pozwala wrócić do instalatora później.
+- [x] Zachowanie poprzedniego logu instalacji. Nadal wymagane uprawnienia i akceptacja w kreatorze.
+- [ ] Próba na Windows, przebudowa pulpitu, skalowanie, testy obciążenia i sieci.
+
+# FIX213 • 1.0.0.120
 - [x] Poprawiono wersję strony i nazwy EXE. Kontrola FIX140 porównuje VERSION.txt z AssemblyInfo i stroną. Testy FIX118 i FIX131 pozostają aktywne.
 - [x] Warsztat i testy → Wykresy CPU, RAM i temperatur. Sześć serii, pauza, statystyki ostatnich 120 próbek, eksport do 10 000 próbek CSV.
 - [ ] Test Windows, skalowanie, pełna przebudowa pulpitu, testy obciążenia, sieć i NAS, kreator napraw.
