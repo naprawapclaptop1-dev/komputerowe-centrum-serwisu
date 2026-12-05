@@ -49,7 +49,7 @@ exit /b 0
 
 chcp 65001 >nul
 
-title KOMPUTEROWE CENTRUM SERWISU FIX214 - KONTROLA AKTYWNEGO PAKIETU
+title KOMPUTEROWE CENTRUM SERWISU FIX215 - KONTROLA AKTYWNEGO PAKIETU
 
 pushd "%~dp0" >nul 2>&1
 
@@ -57,19 +57,19 @@ if errorlevel 1 exit /b 2
 
 set "KCS_CHECK_FAILED=0"
 
-set "KCS_CHECK_LOG=%~dp0dist\build-logs\CHECK_SOURCE_FIX214.log"
+set "KCS_CHECK_LOG=%~dp0dist\build-logs\CHECK_SOURCE_FIX215.log"
 
-set "KCS_TEST_OUTPUT=%~dp0dist\build-logs\CHECK_SOURCE_FIX214-current.txt"
+set "KCS_TEST_OUTPUT=%~dp0dist\build-logs\CHECK_SOURCE_FIX215-current.txt"
 
 if not exist "%~dp0dist\build-logs" mkdir "%~dp0dist\build-logs" >nul 2>&1
 
->"%KCS_CHECK_LOG%" echo CHECK_SOURCE FIX214 - %DATE% %TIME%
+>"%KCS_CHECK_LOG%" echo CHECK_SOURCE FIX215 - %DATE% %TIME%
 
 echo ============================================================
 
-echo CHECK SOURCE - AKTYWNE TESTY FIX214
+echo CHECK SOURCE - AKTYWNE TESTY FIX215
 
-echo Raport diagnostyczny: dist\build-logs\CHECK_SOURCE_FIX214.log
+echo Raport diagnostyczny: dist\build-logs\CHECK_SOURCE_FIX215.log
 
 echo ============================================================
 
@@ -181,14 +181,14 @@ call :run_ps_check "CHECK_FIX072_REPOSITORY_INPUT.ps1" "FIX072 repository and pa
 
 call :run_ps_check "CHECK_FIX135_SOURCE_GATE_EXIT_CAPTURE.ps1" "Immediate PowerShell exit-code capture FIX135"
 
-call :run_ps_check "CHECK_FIX136_SOURCE_BUILD_IDENTITY.ps1" "FIX214 source/build identity and fail-fast pipeline FIX136"
+call :run_ps_check "CHECK_FIX136_SOURCE_BUILD_IDENTITY.ps1" "FIX215 source/build identity and fail-fast pipeline FIX136"
 
-call :run_ps_check "CHECK_FIX137_SERVICE_PRO.ps1" "Technical edition module checks FIX214"
+call :run_ps_check "CHECK_FIX137_SERVICE_PRO.ps1" "Technical edition module checks FIX215"
 
-call :run_ps_check "CHECK_FIX138_HISTORICAL_RELEASE_REGRESSIONS.ps1" "Historical release identity and manifest CRLF compatibility FIX214"
+call :run_ps_check "CHECK_FIX138_HISTORICAL_RELEASE_REGRESSIONS.ps1" "Historical release identity and manifest CRLF compatibility FIX215"
 call :run_ps_check "CHECK_FIX139_APPOINTMENTS.ps1" "Check removal of booking modules"
 
-call :run_ps_check "CHECK_FIX140_CALENDAR_COMPILE_GUARD.ps1" "Technical edition and restore layout FIX214"
+call :run_ps_check "CHECK_FIX140_CALENDAR_COMPILE_GUARD.ps1" "Technical edition and restore layout FIX215"
 
 call :run_ps_check "CHECK_FIX100_CLEANUP_PATH.ps1" "Package-local cleanup FIX100"
 
@@ -206,7 +206,7 @@ if "%KCS_CHECK_FAILED%"=="0" (
 
 ) else (
 
-  echo [FAIL] Current source/build/release gate failed. See dist\build-logs\CHECK_SOURCE_FIX214.log for the exact failing child process and exit code.
+  echo [FAIL] Current source/build/release gate failed. See dist\build-logs\CHECK_SOURCE_FIX215.log for the exact failing child process and exit code.
 
   >>"%KCS_CHECK_LOG%" echo [FAIL] Current source/build/release gate failed.
 

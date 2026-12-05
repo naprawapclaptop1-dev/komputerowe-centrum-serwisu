@@ -1,8 +1,8 @@
 @echo off
-rem FIX214 worker: runs inside the persistent cmd.exe /K host; build manager is isolated in a child cmd.exe.
+rem FIX215 worker: runs inside the persistent cmd.exe /K host; build manager is isolated in a child cmd.exe.
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
-title KOMPUTEROWE CENTRUM SERWISU - AUTOMATYCZNY START FIX214
+title KOMPUTEROWE CENTRUM SERWISU - AUTOMATYCZNY START FIX215
 set "ROOT=%~dp0"
 pushd "%ROOT%" >nul 2>&1
 if errorlevel 1 goto :path_fail
@@ -13,18 +13,34 @@ set "LOGDIR=%ROOT%dist\build-logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%" >nul 2>&1
 set "LOG=%LOGDIR%\00-AUTOMATYCZNY-START.log"
 set "STATUS=%LOGDIR%\FULL_RELEASE.status"
+set "PENDING=%LOGDIR%\FIX215-install.pending"
+set "LOCAL_SETUP=%ROOT%dist\installers\KomputeroweCentrumSerwisu_FIX215_INSTALATOR.exe"
+if not exist "%PENDING%" goto :full215
+if not exist "%LOCAL_SETUP%" goto :full215
+echo Poprzednia publikacja zakonczona. Instalacja lokalna nie zostala potwierdzona.
+choice /C WPK /N /M "W - wznow instalacje, P - pelny proces, K - zakoncz: "
+if errorlevel 3 goto :later214
+if errorlevel 2 goto :full215
+if errorlevel 1 goto :resume215
+goto :later214
+:resume215
+>>"%LOG%" echo [WZNOWIENIE] %DATE% %TIME%
+echo Pomijam budowanie i publikacje. Sprawdzam instalator z wydaniem GitHub.
+goto :retry_install214
+:full215
+if exist "%PENDING%" del /q "%PENDING%"
 set "RC=0"
 set "CHECKSTEP=initialization"
->"%LOG%" echo KOMPUTEROWE CENTRUM SERWISU FIX214
+>"%LOG%" echo KOMPUTEROWE CENTRUM SERWISU FIX215
 >>"%LOG%" echo Folder: %ROOT%
 >>"%LOG%" echo Repozytorium: %GHREPO%
 >>"%LOG%" echo Start: %DATE% %TIME%
 if exist "%STATUS%" del /q "%STATUS%" >nul 2>&1
 if exist "%ROOT%PUBLICATION_VERIFICATION.status" del /q "%ROOT%PUBLICATION_VERIFICATION.status" >nul 2>&1
 echo ============================================================
-echo KOMPUTEROWE CENTRUM SERWISU - FIX214
-echo Pakiet narzedzi FIX214 - produkt FIX214
->>"%LOG%" echo Pakiet narzedzi FIX214
+echo KOMPUTEROWE CENTRUM SERWISU - FIX215
+echo Pakiet narzedzi FIX215 - produkt FIX215
+>>"%LOG%" echo Pakiet narzedzi FIX215
 echo AUTOMATYCZNA BUDOWA + PUBLIKACJA + INSTALACJA
 echo ============================================================
 echo Repozytorium: %GHREPO%
@@ -48,7 +64,7 @@ echo [ETAP 2/6] Testy zrodel CHECK_SOURCE - uruchamiam testy regresji; to moze p
 >>"%LOG%" echo [%DATE% %TIME%] [ETAP 2/6] CHECK_SOURCE start
 call "%ROOT%CHECK_SOURCE.cmd" /nopause
 set "RC=%ERRORLEVEL%"
-if exist "%LOGDIR%\CHECK_SOURCE_FIX214.log" type "%LOGDIR%\CHECK_SOURCE_FIX214.log" >>"%LOG%"
+if exist "%LOGDIR%\CHECK_SOURCE_FIX215.log" type "%LOGDIR%\CHECK_SOURCE_FIX215.log" >>"%LOG%"
 >>"%LOG%" echo [%DATE% %TIME%] [ETAP 2/6] CHECK_SOURCE - kod %RC%
 if not "%RC%"=="0" goto :validation_fail
 
@@ -82,7 +98,7 @@ if not "%RC%"=="0" goto :source_fail
 
 echo.
 echo [2/5] Kompilacja aplikacji, wersji portable i instalatora...
-rem FIX214: isolate legacy batch build manager in a child CMD process.
+rem FIX215: isolate legacy batch build manager in a child CMD process.
 rem This prevents an EXIT issued by any nested build script from terminating this worker.
 set "BUILD_LOG=%LOGDIR%\02-build-all.log"
 if exist "%BUILD_LOG%" del /q "%BUILD_LOG%" >nul 2>&1
@@ -112,7 +128,8 @@ echo Otwieram zweryfikowana strone: %PAGEURL%
 start "" "%PAGEURL%"
 if errorlevel 1 echo [UWAGA] Otworz adres recznie: %PAGEURL%
 
-set "LOCAL_SETUP=%ROOT%dist\installers\KomputeroweCentrumSerwisu_FIX214_INSTALATOR.exe"
+set "LOCAL_SETUP=%ROOT%dist\installers\KomputeroweCentrumSerwisu_FIX215_INSTALATOR.exe"
+>"%PENDING%" echo FIX215
 echo [PASS] Publikacja i kontrola online zakonczone.
 :retry_install214
 echo Windows poprosi o zgode administratora. Sprawdz okno na pasku zadan.
@@ -122,13 +139,14 @@ set "RC=%ERRORLEVEL%"
 if "%RC%"=="1223" goto :cancel214
 if not "%RC%"=="0" goto :install_fail
 
+if exist "%PENDING%" del /q "%PENDING%"
 >"%STATUS%" echo PASS
 >>"%LOG%" echo [PASS] Build, release, manifesty, HTTP i instalacja zakonczone.
 echo.
-echo [PASS] GOTOWE: aplikacja, instalator i strona zostaly zweryfikowane.
+echo [PASS] Instalacja lokalna potwierdzona. Wynik publikacji znajdziesz w logu.
 echo Repozytorium: %GHURL%
 echo Strona globalna: %PAGEURL%
-echo Wersja produktu: 1.0.0.121
+echo Wersja produktu: 1.0.0.122
 echo Log: %LOG%
 echo.
 popd
@@ -141,16 +159,16 @@ powershell.exe -NoLogo -NoProfile -Command "Get-Content -LiteralPath '%LOG%' -Ta
 if /I "%CHECKSTEP%"=="bramka testow CHECK_SOURCE" (
   echo.
   echo ============================================================
-  echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX214
+  echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX215
   echo ============================================================
-  if exist "%LOGDIR%\CHECK_SOURCE_FIX214.log" (
+  if exist "%LOGDIR%\CHECK_SOURCE_FIX215.log" (
     >>"%LOG%" echo ============================================================
-    >>"%LOG%" echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX214
-    type "%LOGDIR%\CHECK_SOURCE_FIX214.log"
-    type "%LOGDIR%\CHECK_SOURCE_FIX214.log" >>"%LOG%"
+    >>"%LOG%" echo SZCZEGOLOWA DIAGNOSTYKA CHECK_SOURCE FIX215
+    type "%LOGDIR%\CHECK_SOURCE_FIX215.log"
+    type "%LOGDIR%\CHECK_SOURCE_FIX215.log" >>"%LOG%"
   ) else (
-    echo [WARN] Brak pliku CHECK_SOURCE_FIX214.log. Nie mozna ustalic testu, ktory zakonczyl sie bledem.
-    >>"%LOG%" echo [WARN] Brak pliku CHECK_SOURCE_FIX214.log.
+    echo [WARN] Brak pliku CHECK_SOURCE_FIX215.log. Nie mozna ustalic testu, ktory zakonczyl sie bledem.
+    >>"%LOG%" echo [WARN] Brak pliku CHECK_SOURCE_FIX215.log.
   )
 )
 goto :end_fail
@@ -189,7 +207,8 @@ goto :end_fail
 >>"%LOG%" echo [ANULOWANO] Publikacja OK. Instalacja lokalna niepotwierdzona.
 echo.
 echo Publikacja zakonczona. Windows lub kreator anulowal instalacje.
-echo Instalator do pozniejszego uruchomienia:
+echo Aby wznowic pozniej, uruchom ten sam CMD w tym folderze i wybierz W.
+echo Plik instalatora:
 echo "%LOCAL_SETUP%"
 choice /C PN /N /M "P - ponow tylko instalacje, N - zakoncz bez instalacji: "
 if errorlevel 2 goto :later214

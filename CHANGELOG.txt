@@ -1,4 +1,10 @@
-﻿# FIX214 • 1.0.0.121
+﻿# FIX215 • 1.0.0.122
+- [x] Po publikacji można zamknąć CMD i wznowić instalację w tym samym folderze klawiszem W. P uruchamia pełny proces, K kończy.
+- [x] Przed instalacją wymagany jest internet. SHA-256 lokalnego EXE musi odpowiadać wpisowi z wydania GitHub.
+- [x] Zachowanie logu przy wznowieniu.
+- [ ] Test Windows, skalowanie pulpitu, diagnostyka sieci i testy obciążenia.
+
+# FIX214 • 1.0.0.121
 - [x] Osobny status anulowania uruchomienia przez Windows (1223) i przerwania kreatora (2, 5).
 - [x] P ponawia tylko instalację w tym samym oknie. N kończy i wyświetlona ścieżka pozwala wrócić do instalatora później.
 - [x] Zachowanie poprzedniego logu instalacji. Nadal wymagane uprawnienia i akceptacja w kreatorze.

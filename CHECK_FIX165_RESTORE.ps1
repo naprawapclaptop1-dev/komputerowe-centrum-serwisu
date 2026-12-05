@@ -128,7 +128,7 @@ try {
     $rejected=$false
     try{$null=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))}catch{if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw};$rejected=$true}
     if(!$rejected){throw 'Invalid snapshot accepted'}
-    Write-Host '[PASS] FIX214 block resume and restore panel coordinates at four scales.'
-    Write-Host '[PASS] FIX214 keep both, resume, verified commit'
-    Write-Host '[PASS] FIX214 restore preview and verification'
+    Write-Host '[PASS] FIX215 block resume and restore panel coordinates at four scales.'
+    Write-Host '[PASS] FIX215 keep both, resume, verified commit'
+    Write-Host '[PASS] FIX215 restore preview and verification'
 } finally { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir,$true) } }
