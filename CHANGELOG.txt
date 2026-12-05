@@ -1,4 +1,20 @@
-﻿# FIX217 • 1.0.0.124
+﻿# FIX218 • 1.0.0.125
+
+## Zmiany w kodzie
+- [x] Pulpit pokazuje ostatnie 60 próbek obciążenia CPU, zajętości RAM, maksymalnego obciążenia silnika GPU i zajętości dysku systemowego. Braki przerywają linię. Kliknięcie otwiera monitor.
+- [x] Diagnoza jednym kliknięciem obejmuje 12 etapów. Dodano stan fizycznych nośników, obciążenie i temperaturę dysków oraz wybrane zdarzenia Windows z siedmiu dni.
+- [x] Zalecenia uporządkowano według pilności. Wynik ostatniej diagnozy w sesji jest widoczny na pulpicie. Raport TXT zapisuje się w %LOCALAPPDATA%\KCS\Skany. PDF zapisuje użytkownik.
+- [x] Porównanie raportów pomija treść zaleceń. Nowe obszary mogą być widoczne jako dodatkowe odczyty względem starszych wersji.
+- [x] Dodano sześć przypadków testowych priorytetów do budowania na Windows.
+
+## Pozostaje
+- [ ] Test kompilacji i wyglądu przy 100–200%, także ze starszym raportem i bez czujników.
+- [ ] Pozostałe widoki, zwijane menu i tryb podstawowy.
+- [ ] Długie testy stabilności, VRAM i pomiar FPS.
+- [ ] Dalsza automatyzacja napraw Windows i aktualizacji.
+- [ ] Diagnostyka laptopów, asystent objawów i nośnik WinPE.
+
+# FIX217 • 1.0.0.124
 
 Uruchom URUCHOM_TYLKO_TEN_PLIK.cmd. Normalny pełny proces obejmuje budowę, publikację i instalację. Ten ZIP zawiera projekt źródłowy.
 

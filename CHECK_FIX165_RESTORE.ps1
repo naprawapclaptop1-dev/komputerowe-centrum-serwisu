@@ -107,6 +107,13 @@ try {
     [KcsRestoreReflection168]::Call($blockCopy,$null,@($big,$part,$null))
     if((Get-FileHash $big).Hash -ne (Get-FileHash $part).Hash){throw 'Block resume failed'}
     $static217=[Reflection.BindingFlags]'Static,NonPublic'
+    $advice218=$form.GetMethod('Advice218',$static217)
+    foreach($row218 in @('6,1','7,1','9,1','11,2','5,2','10,3')){
+        $pair218=$row218.Split(',')
+        $answer218=[KcsRestoreReflection168]::Call($advice218,$null,@([int]$pair218[0],'CPU'))
+        if(!$answer218.StartsWith($pair218[1])){throw "Priority mismatch $row218"}
+    }
+    Write-Host '[PASS] Six diagnostic priority cases'
     $drop217=$form.GetMethod('Drop217',$static217)
     $streak217=$form.GetMethod('Streak217',$static217)
     $extent217=$form.GetMethod('Extent217',$static217)
@@ -142,7 +149,7 @@ try {
     $rejected=$false
     try{$null=[KcsRestoreReflection168]::Call($readSnapshot,$null,@($snapshot))}catch{if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw};$rejected=$true}
     if(!$rejected){throw 'Invalid snapshot accepted'}
-    Write-Host '[PASS] FIX217 block resume and restore panel coordinates at five scales.'
-    Write-Host '[PASS] FIX217 keep both, resume, verified commit'
-    Write-Host '[PASS] FIX217 restore preview and verification'
+    Write-Host '[PASS] FIX218 block resume and restore panel coordinates at five scales.'
+    Write-Host '[PASS] FIX218 keep both, resume, verified commit'
+    Write-Host '[PASS] FIX218 restore preview and verification'
 } finally { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir,$true) } }
