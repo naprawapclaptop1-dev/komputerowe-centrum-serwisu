@@ -1,4 +1,10 @@
-﻿# FIX215 • 1.0.0.122
+﻿# FIX216 • 1.0.0.123
+- [x] Pulpit → Wykresy i alarmy. Wybierz serię i ustaw próg na czas sesji. Pomarańczowa linia pokazuje próg.
+- [x] Alarm po 3 kolejnych pomiarach na poziomie progu lub wyżej. Brak odczytu, pauza i zmiana progu przerywają serię.
+- [x] Historia zdarzeń, liczba dostępnych serii i raport PDF. Zapisz przed zamknięciem.
+- [ ] Test Windows, skalowanie, przebudowa pulpitu, testy obciążenia, sieć i NAS.
+
+# FIX215 • 1.0.0.122
 - [x] Po publikacji można zamknąć CMD i wznowić instalację w tym samym folderze klawiszem W. P uruchamia pełny proces, K kończy.
 - [x] Przed instalacją wymagany jest internet. SHA-256 lokalnego EXE musi odpowiadać wpisowi z wydania GitHub.
 - [x] Zachowanie logu przy wznowieniu.

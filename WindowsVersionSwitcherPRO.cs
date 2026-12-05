@@ -1168,7 +1168,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.122";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.123";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1516,7 +1516,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.122";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.123";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2230,7 +2230,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX215 • Wznawianie instalacji i weryfikacja SHA-256 wydania.","Historia zmian");
+                MessageBox.Show(this,"FIX216 • Wykresy, progi sesji i historia alarmów na pulpicie.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -2754,7 +2754,46 @@ namespace NaprawaPC.WindowsSwitcher
             bar.Controls.AddRange(new Control[]{select,pause,save,clear});
             var graph=new PictureBox{Dock=DockStyle.Fill,BackColor=Color.FromArgb(18,29,45)};
             var info=new Label{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(10),Text="Oczekiwanie na pierwszy pomiar…"};
-            f.Controls.Add(graph);f.Controls.Add(info);f.Controls.Add(bar);
+            f.Controls.Add(graph);f.Controls.Add(info);
+            int[] limits={95,90,90,85,100,65};
+            int[] streak=new int[6];bool[] active=new bool[6];
+            var history=new List<string>();
+            var threshold=new NumericUpDown{Minimum=1,Maximum=100,Value=limits[0],Width=62};
+            var report=new Button{Text="Historia i raport PDF",AutoSize=true};
+            var warning=new Label{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(8),BackColor=Color.FromArgb(35,53,71),ForeColor=Color.White,Text="Alarm po 3 kolejnych pomiarach. Dopasuj progi do sprzętu."};
+            bar.Controls.AddRange(new Control[]{new Label{Text="Próg serii",AutoSize=true,Padding=new Padding(0,5,0,0)},threshold,report});
+            f.Controls.Add(warning);
+            bool changing=false;
+            select.SelectedIndexChanged+=delegate{
+                int idx=select.SelectedIndex;if(idx<0)return;
+                changing=true;threshold.Maximum=idx<2?100:150;threshold.Value=limits[idx];changing=false;
+            };
+            threshold.ValueChanged+=delegate{
+                int idx=select.SelectedIndex;if(changing||idx<0)return;
+                limits[idx]=(int)threshold.Value;streak[idx]=0;active[idx]=false;
+                history.Add(DateTime.Now.ToString("G")+" • "+names[idx]+" • nowy próg "+limits[idx]+", licznik wyzerowany");
+                graph.Invalidate();
+            };
+            report.Click+=delegate{
+                var summary=new StringBuilder();
+                summary.AppendLine("Próbki w pamięci • "+data.Count);
+                if(data.Count>0)summary.AppendLine(times[0].ToString("G")+" — "+times[times.Count-1].ToString("G"));
+                summary.AppendLine("Progi sesji są orientacyjne. Alarm oznacza trzy kolejne odczyty na poziomie progu lub wyżej.");
+                for(int k=0;k<6;k++){
+                    int n=0;double min=Double.MaxValue,max=Double.MinValue,sum=0;
+                    foreach(double[] row in data){double x=row[k];if(Double.IsNaN(x))continue;n++;sum+=x;min=Math.Min(min,x);max=Math.Max(max,x);}
+                    summary.AppendLine(names[k]+" • próg "+limits[k]+" • "+(n==0?"brak odczytu":String.Format("min {0:F1}, średnia {1:F1}, maks {2:F1}, brak {3}/{4}",min,sum/n,max,data.Count-n,data.Count)));
+                }
+                summary.AppendLine().AppendLine("Historia sesji do chwili otwarcia raportu");
+                if(history.Count==0)summary.AppendLine("Brak zarejestrowanych zdarzeń.");
+                foreach(string entry in history)summary.AppendLine(entry);
+                var win=new Form{Text="Raport pomiarów",Size=new Size(780,540),StartPosition=FormStartPosition.CenterParent};
+                var export=new Button{Text="Zapisz PDF",Dock=DockStyle.Bottom,Height=42};
+                export.Click+=delegate{SaveComparison191(summary.ToString(),"Wydajność i temperatury");};
+                win.Controls.Add(new TextBox{Dock=DockStyle.Fill,ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Text=summary.ToString(),Font=new Font("Segoe UI",11)});
+                win.Controls.Add(export);win.Show(f);
+            };
+            f.Controls.Add(bar);
             graph.Paint+=delegate(object sender,PaintEventArgs e){
                 int k=select.SelectedIndex;if(k<0)return;
                 int w=graph.Width-80,h=graph.Height-95;if(w<40||h<40)return;
@@ -2765,6 +2804,7 @@ namespace NaprawaPC.WindowsSwitcher
                     float y=40+h*j/5f;g.DrawLine(Pens.DarkSlateGray,54,y,54+w,y);
                     g.DrawString((hi-(hi-lo)*j/5).ToString("0"),f.Font,Brushes.Silver,7,y-7);
                 }
+                float limitY=40+(float)((hi-limits[k])*h/(hi-lo));g.DrawLine(Pens.Orange,54,limitY,54+w,limitY);
                 int start=Math.Max(0,data.Count-120),n=0;double sum=0,min=Double.MaxValue,max=Double.MinValue;
                 PointF? last=null;
                 using(var pen=new Pen(Color.Turquoise,2)){
@@ -2789,6 +2829,17 @@ namespace NaprawaPC.WindowsSwitcher
                     double[] values=(double[])e.Result;
                     if(data.Count>=10000){data.RemoveAt(0);times.RemoveAt(0);}
                     data.Add(values);times.Add(DateTime.Now);
+                    var alerts=new List<string>();int available=0;
+                    for(int k=0;k<6;k++){
+                        double x=values[k];bool missing=Double.IsNaN(x);if(!missing)available++;
+                        streak[k]=!missing&&x>=limits[k]?streak[k]+1:0;
+                        bool high=streak[k]>=3;
+                        if(active[k]!=high)history.Add(times[times.Count-1].ToString("G")+" • "+names[k]+" • "+(missing?"utrata odczytu":(high?"przekroczenie ":"poniżej progu ")+x.ToString("F1")+" (próg "+limits[k]+")"));
+                        active[k]=high;if(high)alerts.Add(names[k]);
+                    }
+                    warning.BackColor=alerts.Count>0?Color.DarkRed:Color.FromArgb(35,53,71);
+                    warning.Text=(alerts.Count>0?"Alarm • "+String.Join(", ",alerts.ToArray()):"Bez aktywnych alarmów")+" • dostępne serie "+available+"/6 • próg przez 3 pomiary";
+
                     var s=new StringBuilder(DateTime.Now.ToString("T")+"   •   "+data.Count+" / 10 000");
                     for(int j=0;j<6;j++){if(j%3==0)s.AppendLine();s.Append(names[j]+"   "+(Double.IsNaN(values[j])?"—":values[j].ToString("F1"))+"      ");}
                     info.Text=s.ToString()+Environment.NewLine+"Temperatury pokazują najwyższy dostępny odczyt w grupie."+Environment.NewLine+"CPU i GPU wymagają czujników WMI LibreHardwareMonitor lub OpenHardwareMonitor."+Environment.NewLine+"Kreska oznacza brak danych. Zapisz CSV przed zamknięciem.";
@@ -2796,8 +2847,8 @@ namespace NaprawaPC.WindowsSwitcher
                 };job.RunWorkerAsync();
             };
             timer.Tick+=delegate{sample();};
-            pause.Click+=delegate{running=!running;pause.Text=running?"Pauza":"Wznów";if(running)sample();};
-            clear.Click+=delegate{if(MessageBox.Show(f,"Usunąć całą historię tej sesji z pamięci?","Historia",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;data.Clear();times.Clear();save.Enabled=false;info.Text="Historia wyczyszczona";graph.Invalidate();};
+            pause.Click+=delegate{running=!running;pause.Text=running?"Pauza":"Wznów";Array.Clear(streak,0,6);Array.Clear(active,0,6);history.Add(DateTime.Now.ToString("G")+(running?" • wznowienie":" • pauza, liczniki wyzerowane"));warning.Text=running?"Oczekiwanie na pomiar":"Pauza";warning.BackColor=Color.FromArgb(35,53,71);if(running)sample();};
+            clear.Click+=delegate{if(MessageBox.Show(f,"Usunąć całą historię tej sesji z pamięci?","Historia",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;data.Clear();times.Clear();history.Clear();Array.Clear(active,0,6);Array.Clear(streak,0,6);warning.Text="Historia wyczyszczona";warning.BackColor=Color.FromArgb(35,53,71);save.Enabled=false;info.Text="Historia wyczyszczona";graph.Invalidate();};
             save.Click+=delegate{
                 using(var d=new SaveFileDialog{Filter="CSV|*.csv",FileName="Monitor_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".csv"}){
                     if(d.ShowDialog(f)!=DialogResult.OK)return;
@@ -2887,7 +2938,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX215.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX216.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -4452,7 +4503,9 @@ namespace NaprawaPC.WindowsSwitcher
             Panel hero=Card(p,"CENTRUM ZARZĄDZANIA KOMPUTEREM",12,8,width,78);
             ButtonAt(hero,"Skanuj komputer",18,39,200,34,delegate{Scan204();});
             ButtonAt(hero,"Warsztat i testy",228,39,207,34,delegate(object sender,EventArgs e){ShowBenchMenu((Control)sender);});
-            Label machine=LabelAt(hero,GetOsCaption()+"  •  kompilacja "+GetBuild()+"  •  "+GetArchitecture(),445,42,Math.Max(1,width-750),28);
+            ButtonAt(hero,"Wykresy i alarmy",445,39,168,34,delegate{Live213();});
+            Label machine=LabelAt(hero,GetOsCaption()+"  •  kompilacja "+GetBuild()+"  •  "+GetArchitecture(),623,42,Math.Max(1,width-930),28);
+            machine.Visible=width>=1080;machine.AutoEllipsis=true;
             machine.Font=new Font("Segoe UI",8.2F*layoutScaleY,FontStyle.Regular);machine.ForeColor=Color.FromArgb(137,165,184);
             Panel statusChip=new Panel();statusChip.Location=new Point(UX(width-292),UY(24));statusChip.Size=new Size(UX(260),UY(38));statusChip.BackColor=Color.FromArgb(22,39,53);statusChip.BorderStyle=BorderStyle.FixedSingle;hero.Controls.Add(statusChip);
             Label statusTitle=new Label();statusTitle.Text=HasVerifiedBackup()?"KOPIA ZAPASOWA POTWIERDZONA":"WYMAGANA KOPIA ZAPASOWA";
@@ -6618,7 +6671,7 @@ namespace NaprawaPC.WindowsSwitcher
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX215" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX216" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
