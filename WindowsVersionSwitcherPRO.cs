@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.129";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.130";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.129";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.130";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2178,6 +2178,69 @@ namespace NaprawaPC.WindowsSwitcher
             }
         }
 
+        private void LaptopInspection(){
+            var window=new Form{Text="Przegląd laptopa",Size=new Size(940,620),MinimumSize=new Size(540,420),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10)};
+            {
+                var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,WrapContents=true,Padding=new Padding(8)};
+                var launch=new Button{Text="Otwórz wybrany test",AutoSize=true};
+                var refresh=new Button{Text="Odczytaj zasilanie",AutoSize=true};
+                var save=new Button{Text="Zapisz TXT",AutoSize=true};
+                var pdf=new Button{Text="Zapisz PDF",AutoSize=true};
+                bar.Controls.AddRange(new Control[]{launch,refresh,save,pdf});
+                var grid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,MultiSelect=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
+                grid.Columns.Add("component","Podzespół");grid.Columns[0].ReadOnly=true;
+                var outcome=new DataGridViewComboBoxColumn{HeaderText="Wynik oględzin",Name="outcome"};
+                string[] states={"Do sprawdzenia","Sprawny","Wykryto problem","Brak wyposażenia"};
+                outcome.Items.AddRange(states);grid.Columns.Add(outcome);
+                grid.Columns.Add("remarks","Uwagi");grid.Columns[2].FillWeight=170;
+                foreach(DataGridViewColumn column in grid.Columns)column.SortMode=DataGridViewColumnSortMode.NotSortable;
+                string[] names={"Bateria","Matryca","Klawiatura","Touchpad","Kamera, mikrofon i głośniki","Porty USB"};
+                System.Action[] tests={BatteryHistory203,TestPanelColors,TestLocalKeys,Pointer202,TestMediaDevices,TestUsbConnection};
+                foreach(string name in names)grid.Rows.Add(name,states[0],"");
+                var power=new Label{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(10)};
+                var footer=new Label{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(10),Text="Wybierz wiersz, wykonaj test, a następnie ustaw wynik. Raport obejmuje bieżącą sesję."};
+                window.Controls.Add(grid);window.Controls.Add(power);window.Controls.Add(bar);window.Controls.Add(footer);
+                System.Action poll=delegate{
+                    try{
+                        PowerStatus p=SystemInformation.PowerStatus;
+                        string line=p.PowerLineStatus==PowerLineStatus.Online?"sieciowe":p.PowerLineStatus==PowerLineStatus.Offline?"bateryjne":"brak odczytu";
+                        string charge="brak odczytu";
+                        if(p.BatteryChargeStatus==BatteryChargeStatus.NoSystemBattery)charge="brak baterii";
+                        else if(p.BatteryLifePercent>=0&&p.BatteryLifePercent<=1)charge=(p.BatteryLifePercent*100).ToString("F0")+"%";
+                        power.Text=DateTime.Now.ToString("T")+" • Zasilanie "+line+" • Bateria "+charge;
+                    }catch(Exception ex){power.Text="Odczyt zasilania niedostępny • "+ex.Message;}
+                };
+                poll();refresh.Click+=delegate{poll();};
+                launch.Click+=delegate{
+                    if(grid.CurrentRow==null)return;
+                    grid.EndEdit();int index=grid.CurrentRow.Index;
+                    try{tests[index]();}catch(Exception ex){MessageBox.Show(window,ex.Message);}
+                };
+                Func<string> report=delegate{
+                    grid.EndEdit();
+                    var body=new StringBuilder();int checkedCount=0,problems=0;
+                    body.AppendLine("Przegląd laptopa • "+DateTime.Now.ToString("G")).AppendLine(power.Text);
+                    foreach(DataGridViewRow row in grid.Rows){
+                        string state=Convert.ToString(row.Cells[1].Value);
+                        if(state==states[1]||state==states[2])checkedCount++;
+                        if(state==states[2])problems++;
+                        body.AppendLine().AppendLine(row.Cells[0].Value+" • "+state);
+                        string note=Convert.ToString(row.Cells[2].Value).Trim();if(note.Length>0)body.AppendLine(note);
+                    }
+                    body.AppendLine().AppendLine("Sprawdzone podzespoły • "+checkedCount+" z "+names.Length+"   Problemy • "+problems);
+                    return body.ToString();
+                };
+                pdf.Click+=delegate{SaveComparison191(report(),"Przegląd laptopa");};
+                save.Click+=delegate{
+                    using(var d=new SaveFileDialog{Filter="Raport TXT|*.txt",FileName="Laptop_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
+                        if(d.ShowDialog(window)!=DialogResult.OK)return;
+                        try{File.WriteAllText(d.FileName,report(),Encoding.UTF8);footer.Text="Zapisano • "+d.FileName;}
+                        catch(Exception ex){MessageBox.Show(window,ex.Message);}
+                    }
+                };
+                window.Show(this);
+            }
+        }
         private void ShowBenchMenu(Control anchor)
         {
             ContextMenuStrip menu=new ContextMenuStrip();
@@ -2211,6 +2274,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Insert(0,new ToolStripMenuItem("Internet, router i NAS",null,delegate{Lab217(3);}));
             menu.Items.Insert(0,new ToolStripMenuItem("Kontrola i naprawa Windows",null,delegate{Lab217(5);}));
             menu.Items.Add("Monitor stabilności połączenia",null,delegate{NetworkWatch208();});
+            menu.Items.Insert(0,new ToolStripMenuItem("Przegląd laptopa",null,delegate{LaptopInspection();}));
             menu.Items.Add("Bateria • pojemność i historia",null,delegate{Power209("batteryreport");});
             menu.Items.Add("Uśpienie • diagnostyka systemu",null,delegate{Power209("systemsleepdiagnostics");});
             menu.Items.Add("Modern Standby • zużycie energii",null,delegate{Power209("sleepstudy");});
@@ -2236,7 +2300,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX222 • Naprawa Windows z lokalnego obrazu ISO, WIM lub ESD.","Historia zmian");
+                MessageBox.Show(this,"FIX223 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3237,7 +3301,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX222.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX223.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3653,7 +3717,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX222.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX223.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -7434,7 +7498,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX222" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX223" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

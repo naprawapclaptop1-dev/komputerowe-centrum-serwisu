@@ -1,4 +1,12 @@
-﻿# FIX222 • 1.0.0.129
+﻿# FIX223 • 1.0.0.130
+
+- [x] Warsztat i testy → Przegląd laptopa. Sześć istniejących narzędzi w jednym oknie.
+- [x] Ręczne odświeżanie zasilania i poziomu baterii z Windows.
+- [x] Wynik oględzin i uwagi dla każdego podzespołu. Zapis TXT lub PDF przed zamknięciem okna.
+- [ ] Kompilacja Windows i próba na laptopie z baterią oraz bez baterii.
+- [ ] Aktualizator bez ponownej instalacji, asystent diagnostyczny, WinPE i pełny test VRAM.
+
+# FIX222 • 1.0.0.129
 
 Pulpit → Naprawa DISM + SFC → zaznacz „Napraw z ISO / WIM / ESD bez Windows Update” → Uruchom. Wybierz zaufany obraz i właściwą edycję. Sprawdź język, wersję i poziom aktualizacji. Wykonaj kopię przed potwierdzeniem naprawy.
 
