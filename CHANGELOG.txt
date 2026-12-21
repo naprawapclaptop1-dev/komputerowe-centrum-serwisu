@@ -1,4 +1,6 @@
-﻿FIX226 • 1.0.0.133 — Porównanie przeglądów laptopa i układ dolnych kart pulpitu.
+﻿FIX228 • 1.0.0.135 — Odzyskiwanie pojedynczych progów alarmów z uszkodzonych ustawień.
+FIX227 • 1.0.0.134 — Eksport porównania przeglądów laptopa do TXT i PDF.
+FIX226 • 1.0.0.133 — Porównanie przeglądów laptopa i układ dolnych kart pulpitu.
 FIX225 • 1.0.0.132 — Ochrona niezapisanych zmian w przeglądzie laptopa.
 FIX224 • 1.0.0.131 — Zapis i wznowienie przeglądu laptopa z lokalnego pliku .kcs.
 

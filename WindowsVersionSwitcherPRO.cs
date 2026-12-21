@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.133";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.135";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.133";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.135";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2305,8 +2305,23 @@ namespace NaprawaPC.WindowsSwitcher
                                 }
                             }
                             if(changes==0)result.AppendLine("Wyniki i uwagi są identyczne.");
+                            result.AppendLine().AppendLine("Podzespoły ze zmianami: "+changes+" z "+names.Length);
+                            string comparison=result.ToString();
                             using(var view=new Form{Text="Porównanie przeglądów",Size=new Size(700,470),StartPosition=FormStartPosition.CenterParent}){
-                                view.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,Text=result.ToString()});
+                                view.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,Text=comparison});
+                                var actions=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(6)};
+                                var exportText=new Button{Text="Zapisz TXT",AutoSize=true};
+                                var exportPdf=new Button{Text="Zapisz PDF",AutoSize=true};
+                                actions.Controls.AddRange(new Control[]{exportText,exportPdf});
+                                view.Controls.Add(actions);
+                                exportText.Click+=delegate{
+                                    using(var picker=new SaveFileDialog{Filter="Raport TXT|*.txt",FileName="Porownanie_laptopa_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
+                                        if(picker.ShowDialog(view)!=DialogResult.OK)return;
+                                        try{File.WriteAllText(picker.FileName,comparison,Encoding.UTF8);}
+                                        catch(Exception ex){MessageBox.Show(view,ex.Message);}
+                                    }
+                                };
+                                exportPdf.Click+=delegate{SaveComparison191(comparison,"Porównanie przeglądów laptopa");};
                                 view.ShowDialog(window);
                             }
                         }catch(Exception ex){MessageBox.Show(window,ex.Message);}
@@ -2398,7 +2413,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX226 • Przegląd laptopa i raport z testów.","Historia zmian");
+                MessageBox.Show(this,"FIX228 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3031,10 +3046,12 @@ namespace NaprawaPC.WindowsSwitcher
             int[] defaults={95,90,90,85,100,65};
             try{
                 string[] parts=File.ReadAllText(Pref217("progi")).Split(',');
-                if(parts.Length!=6)return defaults;
-                int[] values=new int[6];
-                for(int i=0;i<6;i++)if(!Int32.TryParse(parts[i],out values[i])||values[i]<1||values[i]>(i<2?100:150))return defaults;
-                return values;
+                for(int i=0;i<Math.Min(parts.Length,defaults.Length);i++){
+                    int value;
+                    if(Int32.TryParse(parts[i],out value)&&value>=1&&value<=(i<2?100:150))
+                        defaults[i]=value;
+                }
+                return defaults;
             }catch(Exception){return defaults;}
         }
         private void Zoom217(){
@@ -3399,7 +3416,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX226.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX228.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3815,7 +3832,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX226.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX228.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -7597,7 +7614,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX226" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX228" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
