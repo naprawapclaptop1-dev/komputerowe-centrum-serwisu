@@ -1,4 +1,6 @@
-﻿# FIX223 • 1.0.0.130
+﻿FIX224 • 1.0.0.131 — Zapis i wznowienie przeglądu laptopa z lokalnego pliku .kcs.
+
+# FIX223 • 1.0.0.130
 
 - [x] Warsztat i testy → Przegląd laptopa. Sześć istniejących narzędzi w jednym oknie.
 - [x] Ręczne odświeżanie zasilania i poziomu baterii z Windows.
