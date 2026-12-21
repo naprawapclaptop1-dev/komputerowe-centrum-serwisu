@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.131";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.132";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.131";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.132";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2234,27 +2234,42 @@ namespace NaprawaPC.WindowsSwitcher
                 };
                 const string draftHeader="KCS-LAPTOP-1";
                 const string draftFilter="Przegląd laptopa (*.kcs)|*.kcs";
-                draft.Click+=delegate{
-                    if(!grid.EndEdit())return;
+                Func<string[]> snapshot=delegate{
+                    var lines=new List<string>();
+                    lines.Add(draftHeader);
+                    foreach(DataGridViewRow row in grid.Rows){
+                        lines.Add(Convert.ToString(row.Cells[1].Value));
+                        lines.Add(Convert.ToBase64String(Encoding.UTF8.GetBytes(Convert.ToString(row.Cells[2].Value))));
+                    }
+                    return lines.ToArray();
+                };
+                string[] baseline=snapshot();
+                Func<bool> saveDraft=delegate{
+                    if(!grid.EndEdit())return false;
                     using(var d=new SaveFileDialog{Filter=draftFilter,DefaultExt="kcs",FileName="Laptop_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".kcs"}){
-                        if(d.ShowDialog(window)!=DialogResult.OK)return;
+                        if(d.ShowDialog(window)!=DialogResult.OK)return false;
                         string temporary=null;
                         try{
-                            var lines=new List<string>();
-                            lines.Add(draftHeader);
-                            foreach(DataGridViewRow row in grid.Rows){
-                                lines.Add(Convert.ToString(row.Cells[1].Value));
-                                lines.Add(Convert.ToBase64String(Encoding.UTF8.GetBytes(Convert.ToString(row.Cells[2].Value))));
-                            }
                             temporary=d.FileName+"."+Guid.NewGuid().ToString("N")+".tmp";
-                            File.WriteAllLines(temporary,lines.ToArray(),Encoding.UTF8);
+                            string[] lines=snapshot();
+                            File.WriteAllLines(temporary,lines,Encoding.UTF8);
                             if(File.Exists(d.FileName))File.Replace(temporary,d.FileName,null);
                             else File.Move(temporary,d.FileName);
+                            baseline=lines;
                             footer.Text="Zapisano przegląd • "+Path.GetFileName(d.FileName);
-                        }catch(Exception ex){MessageBox.Show(window,ex.Message);}
+                            return true;
+                        }catch(Exception ex){MessageBox.Show(window,ex.Message);return false;}
                         finally{try{if(temporary!=null)File.Delete(temporary);}catch(IOException){}}
                     }
                 };
+                draft.Click+=delegate{saveDraft();};
+                Func<bool> allowLeaving=delegate{
+                    if(!grid.EndEdit())return false;
+                    if(System.Linq.Enumerable.SequenceEqual(baseline,snapshot()))return true;
+                    DialogResult choice=MessageBox.Show(window,"Zapisać zmiany w przeglądzie laptopa?","Niezapisane zmiany",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button1);
+                    return choice==DialogResult.No||(choice==DialogResult.Yes&&saveDraft());
+                };
+                window.FormClosing+=delegate(object sender,FormClosingEventArgs e){if(!e.Cancel&&!allowLeaving())e.Cancel=true;};
                 resume.Click+=delegate{
                     using(var d=new OpenFileDialog{Filter=draftFilter}){
                         if(d.ShowDialog(window)!=DialogResult.OK)return;
@@ -2267,15 +2282,12 @@ namespace NaprawaPC.WindowsSwitcher
                                 if(Array.IndexOf(states,lines[1+2*i])<0)throw new FormatException("Nieznany wynik dla podzespołu "+names[i]+".");
                                 notes[i]=strictUtf8.GetString(Convert.FromBase64String(lines[2+2*i]));
                             }
-                            if(!grid.EndEdit())return;
-                            bool populated=false;
-                            foreach(DataGridViewRow row in grid.Rows)
-                                if(Convert.ToString(row.Cells[1].Value)!=states[0]||Convert.ToString(row.Cells[2].Value).Length>0)populated=true;
-                            if(populated&&MessageBox.Show(window,"Zastąpić bieżące wyniki i uwagi danymi z pliku?","Wznów przegląd",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                            if(!allowLeaving())return;
                             for(int i=0;i<names.Length;i++){
                                 grid.Rows[i].Cells[1].Value=lines[1+2*i];
                                 grid.Rows[i].Cells[2].Value=notes[i];
                             }
+                            baseline=snapshot();
                             poll();
                             footer.Text="Wznowiono przegląd • "+Path.GetFileName(d.FileName);
                         }catch(Exception ex){MessageBox.Show(window,ex.Message);}
@@ -2351,7 +2363,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX224 • Przegląd laptopa i raport z testów.","Historia zmian");
+                MessageBox.Show(this,"FIX225 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3352,7 +3364,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX224.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX225.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3768,7 +3780,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX224.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX225.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -7549,7 +7561,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX224" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX225" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

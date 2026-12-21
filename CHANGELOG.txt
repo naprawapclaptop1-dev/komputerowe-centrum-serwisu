@@ -1,4 +1,5 @@
-﻿FIX224 • 1.0.0.131 — Zapis i wznowienie przeglądu laptopa z lokalnego pliku .kcs.
+﻿FIX225 • 1.0.0.132 — Ochrona niezapisanych zmian w przeglądzie laptopa.
+FIX224 • 1.0.0.131 — Zapis i wznowienie przeglądu laptopa z lokalnego pliku .kcs.
 
 # FIX223 • 1.0.0.130
 
