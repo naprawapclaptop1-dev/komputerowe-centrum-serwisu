@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.132";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.133";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.132";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.133";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2270,22 +2270,57 @@ namespace NaprawaPC.WindowsSwitcher
                     return choice==DialogResult.No||(choice==DialogResult.Yes&&saveDraft());
                 };
                 window.FormClosing+=delegate(object sender,FormClosingEventArgs e){if(!e.Cancel&&!allowLeaving())e.Cancel=true;};
+                Func<string,string[]> readInspection=delegate(string path){
+                    var strictUtf8=new UTF8Encoding(false,true);
+                    string[] lines=File.ReadAllLines(path,strictUtf8);
+                    if(lines.Length!=1+2*names.Length||lines[0]!=draftHeader)throw new FormatException("Nieprawidłowy format przeglądu.");
+                    for(int i=0;i<names.Length;i++){
+                        if(Array.IndexOf(states,lines[1+2*i])<0)throw new FormatException("Nieznany wynik dla podzespołu "+names[i]+".");
+                        lines[2+2*i]=strictUtf8.GetString(Convert.FromBase64String(lines[2+2*i]));
+                    }
+                    return lines;
+                };
+                var compare=new Button{Text="Porównaj przeglądy",AutoSize=true};
+                bar.Controls.Add(compare);
+                compare.Click+=delegate{
+                    using(var d=new OpenFileDialog{Filter=draftFilter,Title="Wybierz wcześniejszy przegląd"}){
+                        try{
+                            if(d.ShowDialog(window)!=DialogResult.OK)return;
+                            string first=d.FileName;
+                            string[] before=readInspection(first);
+                            d.FileName="";d.Title="Wybierz późniejszy przegląd";
+                            if(d.ShowDialog(window)!=DialogResult.OK)return;
+                            string[] after=readInspection(d.FileName);
+                            var result=new StringBuilder();
+                            result.AppendLine(Path.GetFileName(first)+" → "+Path.GetFileName(d.FileName));
+                            int changes=0;
+                            for(int i=0;i<names.Length;i++){
+                                int k=1+2*i;
+                                if(before[k]==after[k]&&before[k+1]==after[k+1])continue;
+                                changes++;
+                                result.AppendLine().AppendLine(names[i]).AppendLine(before[k]+" → "+after[k]);
+                                if(before[k+1]!=after[k+1]){
+                                    result.AppendLine("Uwagi przed: "+before[k+1]);
+                                    result.AppendLine("Uwagi po: "+after[k+1]);
+                                }
+                            }
+                            if(changes==0)result.AppendLine("Wyniki i uwagi są identyczne.");
+                            using(var view=new Form{Text="Porównanie przeglądów",Size=new Size(700,470),StartPosition=FormStartPosition.CenterParent}){
+                                view.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,Text=result.ToString()});
+                                view.ShowDialog(window);
+                            }
+                        }catch(Exception ex){MessageBox.Show(window,ex.Message);}
+                    }
+                };
                 resume.Click+=delegate{
                     using(var d=new OpenFileDialog{Filter=draftFilter}){
                         if(d.ShowDialog(window)!=DialogResult.OK)return;
                         try{
-                            var strictUtf8=new UTF8Encoding(false,true);
-                            string[] lines=File.ReadAllLines(d.FileName,strictUtf8);
-                            if(lines.Length!=1+2*names.Length||lines[0]!=draftHeader)throw new FormatException("Nieprawidłowy format przeglądu.");
-                            string[] notes=new string[names.Length];
-                            for(int i=0;i<names.Length;i++){
-                                if(Array.IndexOf(states,lines[1+2*i])<0)throw new FormatException("Nieznany wynik dla podzespołu "+names[i]+".");
-                                notes[i]=strictUtf8.GetString(Convert.FromBase64String(lines[2+2*i]));
-                            }
+                            string[] lines=readInspection(d.FileName);
                             if(!allowLeaving())return;
                             for(int i=0;i<names.Length;i++){
                                 grid.Rows[i].Cells[1].Value=lines[1+2*i];
-                                grid.Rows[i].Cells[2].Value=notes[i];
+                                grid.Rows[i].Cells[2].Value=lines[2+2*i];
                             }
                             baseline=snapshot();
                             poll();
@@ -2363,7 +2398,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX225 • Przegląd laptopa i raport z testów.","Historia zmian");
+                MessageBox.Show(this,"FIX226 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3364,7 +3399,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX225.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX226.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3780,7 +3815,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX225.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX226.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -5483,12 +5518,12 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
             }
 
             // Lower row is moved down to leave breathing room under the third quick-action row.
-            int bottomY=quickY+quickH+12,bottomH=176,bottomGap=gap,bottomW=(width-24-2*bottomGap)/3;
+            int bottomY=quickY+quickH+12,bottomH=176,bottomGap=gap,bottomCols=width<1100?1:3,bottomW=(width-24-(bottomCols-1)*bottomGap)/bottomCols;
             Panel activity=Card(p,"OSTATNIE CZYNNOŚCI",12,bottomY,bottomW,bottomH);
             string last=logHistory.Count>0?logHistory[logHistory.Count-1]:"Brak zapisanych operacji w tej sesji.";
             LabelAt(activity,last,16,43,bottomW-32,76);
             ButtonAt(activity,"OTWÓRZ DZIENNIK",16,128,bottomW-32,delegate{ShowPage("Dziennik operacji");});
-            Panel system=Card(p,"PŁYTA GŁÓWNA I ROZRUCH",12+bottomW+bottomGap,bottomY,bottomW,bottomH);
+            Panel system=Card(p,"PŁYTA GŁÓWNA I ROZRUCH",12+(1%bottomCols)*(bottomW+bottomGap),bottomY+(1/bottomCols)*(bottomH+bottomGap),bottomW,bottomH);
             dashSensorLabel=LabelAt(system,"Czujniki: odczyt w toku...",16,43,bottomW-32,39);
             dashFirmwareLabel=LabelAt(system,"BIOS / płyta / UEFI: odczyt w toku...",16,84,bottomW-32,39);
             ButtonAt(system,"DIAGNOSTYKA SPRZĘTU",16,128,bottomW-32,delegate{ShowPage("Hardware Intelligence PRO");});
@@ -5500,10 +5535,11 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 label193.TextChanged+=delegate{details193.SetToolTip(label193,label193.Text);};
             }
             system.Disposed+=delegate{details193.Dispose();};
-            Panel tasks=Card(p,"ZADANIA I KONTROLA JAKOŚCI",12+2*(bottomW+bottomGap),bottomY,bottomW,bottomH);
+            Panel tasks=Card(p,"ZADANIA I KONTROLA JAKOŚCI",12+(2%bottomCols)*(bottomW+bottomGap),bottomY+(2/bottomCols)*(bottomH+bottomGap),bottomW,bottomH);
             LabelAt(tasks,isBusy?"Trwa wykonywanie operacji. Szczegóły znajdziesz w centrum zadań.":"Brak aktywnych zadań. Sprawdź gotowość przed migracją.",16,43,bottomW-32,76);
             ButtonAt(tasks,"OTWÓRZ CENTRUM ZADAŃ",16,128,bottomW-32,delegate{ShowPage("Centrum zadań");});
 
+            bottomY+=(2/bottomCols)*(bottomH+bottomGap);
             dashUpdatedLabel=LabelAt(p,"ODCZYT SPRZĘTU: uruchamianie...",12,bottomY+bottomH+10,width,26);
             dashUpdatedLabel.ForeColor=Color.FromArgb(133,158,176);
             Panel shortcuts=Card(p,"Skróty serwisowe",12,bottomY+bottomH+46,width,145);
@@ -7561,7 +7597,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX225" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX226" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
