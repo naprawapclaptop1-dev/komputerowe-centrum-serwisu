@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.135";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.137";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.135";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.137";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2413,7 +2413,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX228 • Przegląd laptopa i raport z testów.","Historia zmian");
+                MessageBox.Show(this,"FIX230 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3416,7 +3416,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX228.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX230.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3832,7 +3832,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX228.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX230.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -6614,46 +6614,53 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
         {
             if(FindPage("Przywracanie")!=null)return;
             Panel p=NewPage("Przywracanie","Przywracanie");
-            Panel src=Card(p,"Wybierz kopię",10,8,950,115);
-            restorePathBox=TextAt(src,18,46,690,27,"");
-            ButtonAt(src,"Wybierz folder kopii",720,42,195,delegate{
+            int available=(int)(content.ClientSize.Width/layoutScale)-50;
+            bool compact=available<950;
+            int w=compact?Math.Max(460,available):950;
+            int modeY=compact?250:140;
+            int imageY=modeY+(compact?412:235);
+            int toolsY=imageY+(compact?260:188);
+            int buttonW=(w-50)/2,rightX=w-18-buttonW;
+            Panel src=Card(p,"Wybierz kopię",10,8,w,compact?226:115);
+            restorePathBox=TextAt(src,18,46,compact?w-36:690,27,"");
+            ButtonAt(src,"Wybierz folder kopii",compact?18:720,compact?80:42,compact?w-36:195,delegate{
                 FolderBrowserDialog d=new FolderBrowserDialog();d.Description="Wskaż folder NaprawaPC_Backup zawierający Backup.xml.";
                 if(d.ShowDialog()==DialogResult.OK) { restorePathBox.Text=d.SelectedPath; InspectRestore(false); }
             });
-            LabelAt(src,"Ostatnie kopie",18,81,120,23);
-            restoreHistory=ComboAt(src,new string[0],142,78,566);
-            ButtonAt(src,"Szukaj kopii USB / NAS",720,84,195,27,delegate{if(!isBusy)FindBackupFolders();});
+            LabelAt(src,"Ostatnie kopie",18,compact?134:81,120,23);
+            restoreHistory=ComboAt(src,new string[0],142,compact?130:78,compact?w-162:566);
+            ButtonAt(src,"Szukaj kopii USB / NAS",compact?18:720,compact?170:84,compact?w-36:195,compact?42:27,delegate{if(!isBusy)FindBackupFolders();});
             restoreHistory.Items.AddRange(restoreFolders.ToArray());
             restoreHistory.SelectionChangeCommitted+=delegate{
                 restorePathBox.Text=Convert.ToString(restoreHistory.SelectedItem);
             };
-            Panel mode=Card(p,"Opcje przywracania plików",10,140,950,218);
+            Panel mode=Card(p,"Opcje przywracania plików",10,modeY,w,compact?395:218);
             LabelAt(mode,"Tryb",18,47,80,24);
-            restoreModeBox=ComboAt(mode,new string[]{"Oryginalne lokalizacje (scalanie)","Wybrany folder (bezpieczny podgląd)"},100,43,330);
-            LabelAt(mode,"Folder do podglądu",450,47,240,24);
-            restoreTargetBox=TextAt(mode,450,75,330,26,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-            restoreBrowseTarget=ButtonAt(mode,"Wybierz",790,71,125,delegate{
+            restoreModeBox=ComboAt(mode,new string[]{"Oryginalne lokalizacje (scalanie)","Wybrany folder (bezpieczny podgląd)"},100,43,compact?w-122:330);
+            LabelAt(mode,"Folder do podglądu",compact?18:450,compact?126:47,240,24);
+            restoreTargetBox=TextAt(mode,compact?18:450,compact?155:75,compact?w-170:330,26,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            restoreBrowseTarget=ButtonAt(mode,"Wybierz",compact?w-143:790,compact?150:71,125,delegate{
                 FolderBrowserDialog td=new FolderBrowserDialog();td.Description="Wybierz osobny folder docelowy do przywrócenia.";
                 if(td.ShowDialog()==DialogResult.OK)restoreTargetBox.Text=td.SelectedPath;
             });
-            overwriteCheck=CheckAt(mode,"Nadpisuj istniejące pliki (domyślnie wyłączone)",18,88,400,false);
-            restorePreview=ButtonAt(mode,"Podgląd przywracania",18,120,202,delegate{InspectRestore(false);});
-            restoreVerify=ButtonAt(mode,"Sprawdź kopię",231,120,190,delegate{InspectRestore(true);});
-            restoreButton=ButtonAt(mode,"PRZYWRÓĆ PLIKI",450,120,240,delegate{InspectRestore(false,true);});
+            overwriteCheck=CheckAt(mode,"Nadpisuj istniejące pliki (domyślnie wyłączone)",18,88,compact?w-36:400,false);
+            restorePreview=ButtonAt(mode,"Podgląd przywracania",18,compact?213:120,compact?buttonW:202,delegate{InspectRestore(false);});
+            restoreVerify=ButtonAt(mode,"Sprawdź kopię",compact?rightX:231,compact?213:120,compact?buttonW:190,delegate{InspectRestore(true);});
+            restoreButton=ButtonAt(mode,"PRZYWRÓĆ PLIKI",compact?18:450,compact?270:120,compact?buttonW:240,delegate{InspectRestore(false,true);});
             restoreButton.Name="RestorePrimary";
-            ButtonAt(mode,"Wznów…",705,120,205,delegate{ResumeRestoreSession();});
-            restoreHint=LabelAt(mode,"",18,173,900,32);
+            ButtonAt(mode,"Wznów…",compact?rightX:705,compact?270:120,compact?buttonW:205,delegate{ResumeRestoreSession();});
+            restoreHint=LabelAt(mode,"",18,compact?324:173,w-50,compact?62:32);
             restorePathBox.TextChanged+=delegate{UpdateRestoreControls();};
             restoreTargetBox.TextChanged+=delegate{UpdateRestoreControls();};
             restoreModeBox.SelectedIndexChanged+=delegate{UpdateRestoreControls();};
             overwriteCheck.CheckedChanged+=delegate{UpdateRestoreControls();};
             UpdateRestoreControls();
-            ButtonAt(p,"Szukaj plików i porównaj wersje",380,563,355,delegate{if(!isBusy)BrowseBackupFiles();});
-            ButtonAt(p,"Historia, wersje kopii i raporty",10,563,355,delegate{if(!isBusy)RestoreTools167();});
-            Panel image=Card(p,"Przywracanie pełnego obrazu systemu",10,375,950,170);
-            LabelAt(image,"Pełnego obrazu systemu nie można bezpiecznie odtworzyć z działającego Windows. Uruchom komputer z nośnika odzyskiwania Windows, wybierz Napraw komputer → Rozwiąż problemy → Odzyskiwanie obrazu systemu (nazwa zależy od wersji).",18,48,900,62);
-            ButtonAt(image,"Instrukcja odzyskiwania obrazu",18,118,260,delegate{ShowImageRestoreGuide();});
-            ButtonAt(image,"Otwórz folder backupów",292,118,220,delegate{OpenDataFolder();});
+            ButtonAt(p,"Szukaj plików i porównaj wersje",compact?10:380,compact?toolsY+54:toolsY,compact?w:355,delegate{if(!isBusy)BrowseBackupFiles();});
+            ButtonAt(p,"Historia, wersje kopii i raporty",10,toolsY,compact?w:355,delegate{if(!isBusy)RestoreTools167();});
+            Panel image=Card(p,"Przywracanie pełnego obrazu systemu",10,imageY,w,compact?242:170);
+            LabelAt(image,"Pełnego obrazu systemu nie można bezpiecznie odtworzyć z działającego Windows. Uruchom komputer z nośnika odzyskiwania Windows, wybierz Napraw komputer → Rozwiąż problemy → Odzyskiwanie obrazu systemu (nazwa zależy od wersji).",18,48,w-50,compact?120:62);
+            ButtonAt(image,"Instrukcja odzyskiwania obrazu",18,compact?184:118,compact?buttonW:260,delegate{ShowImageRestoreGuide();});
+            ButtonAt(image,"Otwórz folder backupów",compact?rightX:292,compact?184:118,compact?buttonW:220,delegate{OpenDataFolder();});
         }
 
         private void LoadToolList(XmlDocument doc,string key,List<string> tools)
@@ -7614,7 +7621,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX228" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX230" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
