@@ -1,4 +1,5 @@
-﻿FIX230 • 1.0.0.137 — Kontrola odstępów układu przywracania w obu trybach.
+﻿FIX231 • 1.0.0.138 — Diagnostyka odczytu folderu sieciowego NAS.
+FIX230 • 1.0.0.137 — Kontrola odstępów układu przywracania w obu trybach.
 FIX229 • 1.0.0.136 — Układ przywracania na wąskim ekranie.
 FIX228 • 1.0.0.135 — Odzyskiwanie pojedynczych progów alarmów z uszkodzonych ustawień.
 FIX227 • 1.0.0.134 — Eksport porównania przeglądów laptopa do TXT i PDF.

@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.137";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.138";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.137";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.138";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2413,7 +2413,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX230 • Przegląd laptopa i raport z testów.","Historia zmian");
+                MessageBox.Show(this,"FIX231 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3086,7 +3086,7 @@ namespace NaprawaPC.WindowsSwitcher
             }
             return host+" • ICMP "+ok+"/4 • brak odpowiedzi "+(4-ok)*25+"% "+(ok>0?" • min/średnia/maks "+low+" / "+(total/(double)ok).ToString("F1")+" / "+high+" ms ":"")+(ok>1?" • średnia zmiana "+(variation/(double)(ok-1)).ToString("F1")+" ms ":"")+last;
         }
-        private string Network217(string nas){
+        private string Network217(string nas,string share){
             var b=new StringBuilder("Sieć • "+DateTime.Now.ToString("g")+Environment.NewLine);
             var gates=new HashSet<string>();
             foreach(var adapter in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()){
@@ -3109,6 +3109,15 @@ namespace NaprawaPC.WindowsSwitcher
                 b.AppendLine("SMB TCP 445 • "+Tcp217(nas,445));
                 b.AppendLine("Panel HTTPS TCP 443 • "+Tcp217(nas,443));
             }else b.AppendLine("Pominięto NAS. Podaj adres IP lub nazwę hosta.");
+            if(share!=null){
+                try{
+                    using(var entries=Directory.EnumerateFileSystemEntries(share).GetEnumerator()){
+                        b.AppendLine(entries.MoveNext()?"Folder NAS • można odczytać listę wpisów.":"Folder NAS • odczyt udany, folder pusty.");
+                    }
+                }catch(UnauthorizedAccessException){b.AppendLine("Folder NAS • odmowa dostępu na bieżącym koncie Windows.");}
+                catch(IOException ex){b.AppendLine("Folder NAS • odczyt nie powiódł się: "+ex.Message);}
+                catch(System.Security.SecurityException){b.AppendLine("Folder NAS • odczyt zablokowany przez zasady zabezpieczeń.");}
+            }
             b.AppendLine("Router może blokować ping. Otwarty port nie potwierdza dostępu do udziału ani szybkości internetu. Raport zawiera adresy sieciowe.");
             return b.ToString();
         }
@@ -3416,7 +3425,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX230.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX231.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3532,7 +3541,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
             var pdf=new Button{Text="Raport PDF",AutoSize=true,Enabled=false};
             var monitor=new Button{Text="Wykresy i alarmy",AutoSize=true};
             var secondsLabel=new Label{Text="Sekundy",AutoSize=true};var memoryLabel=new Label{Text="RAM MiB",AutoSize=true};
-            var nasLabel=new Label{Text="Nazwa lub IP NAS",AutoSize=true};
+            var nasLabel=new Label{Text="NAS: host, IP lub folder UNC",AutoSize=true};
             var graphics220=new Button{Text="3D, FPS i tekstury",AutoSize=true};
             graphics220.Click+=delegate{Graphics220();};
             var logs221=new Button{Text="Historia kontroli i napraw",AutoSize=true};
@@ -3573,7 +3582,17 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(isBusy){MessageBox.Show(f,"Poczekaj na zakończenie operacji głównej.");return;}
                 if(labBusy217){MessageBox.Show(f,"Poczekaj na zakończenie zadania diagnostycznego w drugim oknie.");return;}
                 int m=pick.SelectedIndex,seconds=(int)duration.Value,mb=(int)memory.Value;string host=nas.Text.Trim();
-                if(m==3&&host.Length>0&&Uri.CheckHostName(host)==UriHostNameType.Unknown){MessageBox.Show(f,"Podaj samą nazwę lub adres IP bez ścieżki i portu.");return;}
+                string share=null;
+                if(m==3 && host.StartsWith(@"\\",StringComparison.Ordinal)){
+                    share=host.TrimEnd('\\');
+                    string[] parts=share.Substring(Math.Min(2,share.Length)).Split('\\');
+                    if(parts.Length<2 || Uri.CheckHostName(parts[0])==UriHostNameType.Unknown || parts[0]=="." || parts[0]=="?" ||
+                        Array.Exists(parts,delegate(string part){return part.Length==0 || part=="." || part==".." || part.IndexOfAny(Path.GetInvalidFileNameChars())>=0;})){
+                        MessageBox.Show(f,@"Podaj folder sieciowy w formacie \\serwer\udział lub \\serwer\udział\folder.");return;
+                    }
+                    host=parts[0];
+                }
+                if(m==3&&host.Length>0&&Uri.CheckHostName(host)==UriHostNameType.Unknown){MessageBox.Show(f,"Podaj nazwę hosta, adres IP lub ścieżkę UNC do folderu.");return;}
                 Image222 source222=null;
                 if(m==6&&local222.Checked){source222=Choose222(f);if(source222==null)return;}
                 string prompt222=source222==null?description217:description217.Replace("DISM może użyć Windows Update.","DISM użyje źródła lokalnego. Nie odłączaj nośnika.")+Environment.NewLine+source222.PathName+" • "+source222.ToString();
@@ -3597,7 +3616,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                         if(current.Reason!=null)e.Result=current.Reason+Environment.NewLine+e.Result;
                         e.Result=e.Result+Environment.NewLine+"Kontrola temperatur obejmuje wyłącznie dostępne czujniki CPU, GPU i Hot Spot. Progi przy starcie • "+saved[2]+" / "+saved[3]+" / "+saved[4]+" °C.";
                     }
-                    else if(m==3)e.Result=Network217(host);
+                    else if(m==3)e.Result=Network217(host,share);
                     else if(m==4)e.Result=Health217();
                     else e.Result=Repair217(m==6,current,job,source222);
                 };
@@ -3832,7 +3851,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX230.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX231.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -7621,7 +7640,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX230" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX231" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

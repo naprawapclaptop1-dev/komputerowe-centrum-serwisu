@@ -8,8 +8,8 @@ function Add-Check { param([bool]$Passed,[string]$Name); $script:checks += [pscu
 $identity = [IO.File]::ReadAllLines((Join-Path $root 'VERSION.txt'))
 $product = $identity[0].Trim()
 $fix = $identity[1].Trim()
-Add-Check (($product -match '^\d+\.\d+\.\d+\.\d+$') -and ($fix -eq 'FIX230')) 'VERSION.txt identifies immutable FIX230 release'
-Add-Check ($assembly.Contains(('AssemblyVersion("{0}")' -f $product)) -and $assembly.Contains(('AssemblyFileVersion("{0}")' -f $product)) -and $assembly.Contains(('AssemblyInformationalVersion("{0}")' -f $fix))) 'Assembly metadata matches FIX230 release'
+Add-Check (($product -match '^\d+\.\d+\.\d+\.\d+$') -and ($fix -eq 'FIX231')) 'VERSION.txt identifies immutable FIX231 release'
+Add-Check ($assembly.Contains(('AssemblyVersion("{0}")' -f $product)) -and $assembly.Contains(('AssemblyFileVersion("{0}")' -f $product)) -and $assembly.Contains(('AssemblyInformationalVersion("{0}")' -f $fix))) 'Assembly metadata matches FIX231 release'
 $client = [IO.File]::ReadAllText((Join-Path $root 'website/app.js'))
 Add-Check ($client.Contains(("const productVersion = '{0}'" -f $product)) -and $client.Contains(("KomputeroweCentrumSerwisu_{0}_INSTALATOR.exe" -f $fix)) -and $client.Contains(("KomputeroweCentrumSerwisu_{0}_PORTABLE.exe" -f $fix))) 'Website assets match the application release' 
 Add-Check (-not $mod.Contains('LoadServiceProAppointments')) 'Calendar removed'
@@ -32,6 +32,6 @@ foreach ($index in 1,2) {
 }
 $failed = @($checks | Where-Object { -not $_.Passed })
 foreach ($check in $checks) { if ($check.Passed) { Write-Host ('[PASS] ' + $check.Name) } else { Write-Host ('[FAIL] ' + $check.Name) } }
-if ($failed.Count) { Write-Host ('[FAIL] FIX230 calendar compile guard: ' + (($failed | ForEach-Object { $_.Name }) -join '; ')); exit 1 }
-Write-Host ('[PASS] FIX230 calendar compile guard: {0}/{0}' -f $checks.Count)
+if ($failed.Count) { Write-Host ('[FAIL] FIX231 calendar compile guard: ' + (($failed | ForEach-Object { $_.Name }) -join '; ')); exit 1 }
+Write-Host ('[PASS] FIX231 calendar compile guard: {0}/{0}' -f $checks.Count)
 exit 0
