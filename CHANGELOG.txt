@@ -1,4 +1,5 @@
-﻿FIX231 • 1.0.0.138 — Diagnostyka odczytu folderu sieciowego NAS.
+﻿FIX232 • 1.0.0.139 — Raport TXT z diagnostyki komputera i sieci.
+FIX231 • 1.0.0.138 — Diagnostyka odczytu folderu sieciowego NAS.
 FIX230 • 1.0.0.137 — Kontrola odstępów układu przywracania w obu trybach.
 FIX229 • 1.0.0.136 — Układ przywracania na wąskim ekranie.
 FIX228 • 1.0.0.135 — Odzyskiwanie pojedynczych progów alarmów z uszkodzonych ustawień.
