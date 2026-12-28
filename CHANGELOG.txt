@@ -1,4 +1,7 @@
-﻿FIX232 • 1.0.0.139 — Raport TXT z diagnostyki komputera i sieci.
+﻿FIX235 • 1.0.0.142 — Bezpieczny zapis raportów TXT oraz rozróżnienie przerwania i limitu czasu testów.
+FIX234 • 1.0.0.141 — Zbiorczy raport sesji diagnostycznej TXT.
+FIX233 • 1.0.0.140 — Ostatni wynik każdego narzędzia w otwartym oknie diagnostyki.
+FIX232 • 1.0.0.139 — Raport TXT z diagnostyki komputera i sieci.
 FIX231 • 1.0.0.138 — Diagnostyka odczytu folderu sieciowego NAS.
 FIX230 • 1.0.0.137 — Kontrola odstępów układu przywracania w obu trybach.
 FIX229 • 1.0.0.136 — Układ przywracania na wąskim ekranie.

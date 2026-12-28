@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.139";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.142";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.139";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.142";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2413,7 +2413,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX232 • Przegląd laptopa i raport z testów.","Historia zmian");
+                MessageBox.Show(this,"FIX235 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3368,7 +3368,11 @@ namespace NaprawaPC.WindowsSwitcher
                 if(!File.Exists(tool))return "Brak WinSAT w tym systemie. Test GPU pominięty.";
                 using(var proc=Process.Start(new ProcessStartInfo(tool,"d3d -time "+seconds){UseShellExecute=false})){
                     while(!proc.WaitForExit(250)){
-                        if(stop.Requested||sw.Elapsed.TotalSeconds>seconds+15){if(!proc.HasExited)proc.Kill();return "Przerwano próbę WinSAT.";}
+                        bool timedOut=sw.Elapsed.TotalSeconds>seconds+15;
+                        if(stop.Requested||timedOut){
+                            try{if(!proc.HasExited)proc.Kill();}catch(InvalidOperationException){if(!proc.HasExited)throw;}
+                            return stop.Requested?"Przerwano próbę WinSAT.":"Przekroczono limit czasu próby WinSAT.";
+                        }
                     }
                     return "WinSAT Direct3D • kod "+proc.ExitCode+" • "+sw.Elapsed.TotalSeconds.ToString("F1")+" s. Kod różny od zera oznacza nieudaną próbę. Sprawdź dostępność D3D i sterownik. Wynik nie potwierdza stabilności GPU.";
                 }
@@ -3387,6 +3391,7 @@ namespace NaprawaPC.WindowsSwitcher
                     }
                     passes++;stop.Passes=passes;
                 }
+                if(stop.Requested)return "Przerwano test RAM. Pełne przebiegi "+passes;
                 if(passes==0)return "Nie ukończono żadnego przebiegu RAM.";
                 return "RAM • "+mb+" MiB • pełne cykle 8 wzorców na każdy blok "+(passes/8)+" • pełne przebiegi "+passes+" • bez wykrytej niezgodności w badanym buforze. Test obejmuje pamięć przydzieloną procesowi.";
             }
@@ -3425,7 +3430,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX232.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX235.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3522,6 +3527,16 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 Process.Start(new ProcessStartInfo(page){UseShellExecute=true});
             }catch(Exception ex){MessageBox.Show(this,"Nie udało się otworzyć lokalnego testu grafiki. "+ex.Message);}
         }
+        private static void SaveDiagnosticText(string destination,string report){
+            string temporary=Path.Combine(Path.GetDirectoryName(destination),Guid.NewGuid().ToString("N")+".tmp");
+            try{
+                File.WriteAllText(temporary,report,Encoding.UTF8);
+                if(File.Exists(destination))File.Replace(temporary,destination,null);
+                else File.Move(temporary,destination);
+            }finally{
+                try{File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}
+            }
+        }
         private void Lab217(int mode){
             string[] names={"Obciążenie CPU i taktowanie","Sprawdzenie bufora RAM","Grafika Direct3D • WinSAT","Internet, router i NAS","Ocena kondycji komputera","Kontrola Windows • DISM i SFC","Naprawa Windows • DISM i SFC"};
             var f=new Form{Text="Diagnostyka komputera",Font=new Font("Segoe UI",10),Size=new Size(980,680),MinimumSize=new Size(520,460),StartPosition=FormStartPosition.CenterParent,AutoScroll=true};
@@ -3554,17 +3569,20 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
             var progress221=new ProgressBar{Dock=DockStyle.Top,Height=12};
             var local222=new CheckBox{Text="Napraw z ISO / WIM / ESD bez Windows Update",AutoSize=true};
             top.Controls.Add(logs221);top.Controls.Add(local222);
-            top.Controls.AddRange(new Control[]{pick,secondsLabel,duration,presets219,memoryLabel,memory,nasLabel,nas,start,stop,monitor,txt,pdf,graphics220});
+            var sessionText=new Button{Text="Zapisz sesję TXT",AutoSize=true,Enabled=false};
+            top.Controls.AddRange(new Control[]{pick,secondsLabel,duration,presets219,memoryLabel,memory,nasLabel,nas,start,stop,monitor,txt,pdf,sessionText,graphics220});
             var output=new TextBox{Dock=DockStyle.Fill,Multiline=true,ScrollBars=ScrollBars.Vertical,ReadOnly=true,Font=new Font("Segoe UI",11),BackColor=Color.FromArgb(22,34,49),ForeColor=Color.White};
             var status=new Label{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(10)};
             f.Controls.Add(output);f.Controls.Add(progress221);f.Controls.Add(top);f.Controls.Add(status);
             Stop217 token=null;var timer=new System.Windows.Forms.Timer{Interval=500};var watch=new Stopwatch();
             timer.Tick+=delegate{status.Text="Czas • "+watch.Elapsed.ToString().Split('.')[0]+(pick.SelectedIndex<=2?" / "+TimeSpan.FromSeconds((double)duration.Value).ToString():"")+(token!=null&&pick.SelectedIndex==1?" • przebiegi RAM "+token.Passes+" • cykle "+(token.Passes/8):"")+(token!=null&&token.Requested?" • kończenie pracy":"");};
+            string[] lastReports=new string[names.Length];
+            string description217="";
             pick.SelectedIndexChanged+=delegate{
                 int m=pick.SelectedIndex;
                 presets219.Visible=m<2;duration.Maximum=m==2?120:3600;secondsLabel.Visible=duration.Visible=m<=2;memoryLabel.Visible=memory.Visible=m==1;nasLabel.Visible=nas.Visible=m==3;
-                local222.Visible=m==6;logs221.Visible=progress221.Visible=m>=5;progress221.Value=0;stop.Visible=m<=2||m>=5;stop.Text=m>=5?"Zatrzymaj po etapie":"Zatrzymaj";pdf.Enabled=false;status.Text="Gotowe do uruchomienia. Zapisz raport przed zmianą narzędzia.";
-                output.Text=new string[]{
+                local222.Visible=m==6;logs221.Visible=progress221.Visible=m>=5;progress221.Value=0;stop.Visible=m<=2||m>=5;stop.Text=m>=5?"Zatrzymaj po etapie":"Zatrzymaj";pdf.Enabled=false;status.Text="Gotowe do uruchomienia.";
+                description217=new string[]{
                     "CPU • obliczenia SHA-256 na maksymalnie 32 wątkach. Pomiar MHz zależy od liczników Windows. Otwórz wykresy i obserwuj temperatury. Zatrzymaj próbę przy nadmiernym nagrzewaniu.",
                     "RAM • osiem wzorców zmienia się pomiędzy blokami 64 KiB. Po ośmiu pełnych przebiegach każdy blok przechodzi wszystkie wzorce. Ostatni przebieg może potrwać dłużej niż zadany czas.",
                     "GPU • pojedyncza próba WinSAT Direct3D na domyślnej karcie. Obsługa zależy od wersji Windows. Obserwuj temperaturę. Test nie obejmuje całej pamięci VRAM.",
@@ -3573,13 +3591,28 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                     "Kontrola obrazu Windows i weryfikacja plików systemowych. Po błędzie pierwszego etapu drugi zostanie pominięty.",
                     "Pięć etapów • kontrola obrazu, naprawa DISM, naprawa SFC, ponowna kontrola obrazu i weryfikacja plików. Błąd lub wymagany restart zatrzymuje sekwencję. Zapisz pracę i wykonaj kopię danych. DISM może użyć Windows Update. Nie zamykaj programu podczas pracy. Wynik pojawi się po zakończeniu."
                 }[m];
+                output.Text=lastReports[m]??description217;
+                pdf.Enabled=lastReports[m]!=null;
+                if(pdf.Enabled)status.Text="Ostatni wynik w tej sesji.";
             };
-            pick.SelectedIndex=mode;string description217=output.Text;pick.SelectedIndexChanged+=delegate{description217=output.Text;};
+            pick.SelectedIndex=mode;
             monitor.Click+=delegate{Live213();};
+            sessionText.Click+=delegate{
+                var combined=new StringBuilder();
+                combined.AppendLine("Sesja diagnostyczna • "+DateTime.Now.ToString("G"));
+                foreach(string entry in lastReports){
+                    if(entry!=null)combined.AppendLine().AppendLine(entry);
+                }
+                using(var dialog=new SaveFileDialog{Title="Zapisz wyniki sesji",Filter="Raport tekstowy (*.txt)|*.txt",DefaultExt="txt",FileName="Sesja_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
+                    if(dialog.ShowDialog(f)!=DialogResult.OK)return;
+                    try{SaveDiagnosticText(dialog.FileName,combined.ToString());}
+                    catch(Exception ex){MessageBox.Show(f,"Nie udało się zapisać sesji. "+ex.Message);}
+                }
+            };
             txt.Click+=delegate{
                 using(var dialog=new SaveFileDialog{Title="Zapisz raport diagnostyczny",Filter="Raport tekstowy (*.txt)|*.txt",DefaultExt="txt",FileName="Diagnostyka_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
                     if(dialog.ShowDialog(f)!=DialogResult.OK)return;
-                    try{File.WriteAllText(dialog.FileName,output.Text,Encoding.UTF8);}
+                    try{SaveDiagnosticText(dialog.FileName,output.Text);}
                     catch(Exception ex){MessageBox.Show(f,"Nie udało się zapisać raportu. "+ex.Message);}
                 }
             };
@@ -3634,6 +3667,8 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                     timer.Stop();watch.Stop();status.Text="Czas pracy • "+watch.Elapsed.ToString().Split('.')[0];
                     presets219.Enabled=start.Enabled=pick.Enabled=duration.Enabled=memory.Enabled=nas.Enabled=pdf.Enabled=true;stop.Enabled=false;
                     output.Text=names[m]+" • "+DateTime.Now.ToString("G")+" • czas "+watch.Elapsed.ToString().Split('.')[0]+Environment.NewLine+(e.Error==null?(string)e.Result:"Operacja nieukończona • "+e.Error.GetBaseException().Message);
+                    lastReports[m]=output.Text;
+                    sessionText.Enabled=true;
                 };job.RunWorkerAsync();
             };
             f.Show(this);
@@ -3860,7 +3895,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX232.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX235.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -7649,7 +7684,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX232" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX235" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;
