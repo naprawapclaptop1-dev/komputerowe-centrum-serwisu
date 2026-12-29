@@ -1169,7 +1169,7 @@ namespace NaprawaPC.WindowsSwitcher
                 {
                     string path=route.StartsWith("/")?route:"/"+route;
                     req=(HttpWebRequest)WebRequest.Create(host+path);
-                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.142";
+                    req.Method="GET";req.UserAgent="NaprawaPC-UniversalWindowsMigrationPRO/1.0.0.144";
                     req.Accept="application/json";req.Timeout=10000;req.ReadWriteTimeout=10000;
                     req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
                     using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
@@ -1517,7 +1517,7 @@ namespace NaprawaPC.WindowsSwitcher
                 HttpWebRequest req=(HttpWebRequest)WebRequest.Create(target);
                 req.Method="GET";req.Timeout=9000;req.ReadWriteTimeout=7000;req.KeepAlive=false;
                 req.AllowAutoRedirect=true;req.MaximumAutomaticRedirections=8;
-                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.142";req.Accept="audio/*,*/*;q=0.8";
+                req.UserAgent="NaprawaPC Radio Stream Probe/1.0.0.144";req.Accept="audio/*,*/*;q=0.8";
                 try{req.AddRange(0,2047);}catch{}
                 using(HttpWebResponse response=(HttpWebResponse)req.GetResponse())
                 using(Stream stream=response.GetResponseStream())
@@ -2317,7 +2317,7 @@ namespace NaprawaPC.WindowsSwitcher
                                 exportText.Click+=delegate{
                                     using(var picker=new SaveFileDialog{Filter="Raport TXT|*.txt",FileName="Porownanie_laptopa_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
                                         if(picker.ShowDialog(view)!=DialogResult.OK)return;
-                                        try{File.WriteAllText(picker.FileName,comparison,Encoding.UTF8);}
+                                        try{SaveDiagnosticText(picker.FileName,comparison);}
                                         catch(Exception ex){MessageBox.Show(view,ex.Message);}
                                     }
                                 };
@@ -2347,7 +2347,7 @@ namespace NaprawaPC.WindowsSwitcher
                 save.Click+=delegate{
                     using(var d=new SaveFileDialog{Filter="Raport TXT|*.txt",FileName="Laptop_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"}){
                         if(d.ShowDialog(window)!=DialogResult.OK)return;
-                        try{File.WriteAllText(d.FileName,report(),Encoding.UTF8);footer.Text="Zapisano • "+d.FileName;}
+                        try{SaveDiagnosticText(d.FileName,report());footer.Text="Zapisano • "+d.FileName;}
                         catch(Exception ex){MessageBox.Show(window,ex.Message);}
                     }
                 };
@@ -2413,7 +2413,7 @@ namespace NaprawaPC.WindowsSwitcher
             menu.Items.Add("Pomiar transferu dysku lub NAS",null,delegate{MeasureFolderTransfer();});
             menu.Items.Add("Pełny ekran (F11)",null,delegate{TogglePresentation();});
             menu.Items.Add("Historia zmian",null,delegate{
-                MessageBox.Show(this,"FIX235 • Przegląd laptopa i raport z testów.","Historia zmian");
+                MessageBox.Show(this,"FIX237 • Przegląd laptopa i raport z testów.","Historia zmian");
             });
             menu.Closed+=delegate{BeginInvoke(new Action(menu.Dispose));};
             menu.Show(anchor,0,anchor.Height);
@@ -3430,7 +3430,7 @@ namespace NaprawaPC.WindowsSwitcher
             try{
                 string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KCS","Grafika");
                 Directory.CreateDirectory(folder);
-                string page=Path.Combine(folder,"KCS_GPU_FIX235.html");
+                string page=Path.Combine(folder,"KCS_GPU_FIX237.html");
                 File.WriteAllText(page,@"<!doctype html><html lang=""pl""><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1""><title>KCS • Test grafiki</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:4vw;background:#0d1522;color:#edf6ff;font:16px/1.5 ""Segoe UI"",sans-serif}small{color:#66e5cc;letter-spacing:.14em}h1{font-size:clamp(26px,4vw,42px);margin:6px 0 16px}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:20px}section{background:#192638;border:1px solid #33465d;border-radius:16px;padding:20px}canvas{width:100%;aspect-ratio:16/9;background:#09111c;border-radius:10px}b{color:#71eed2;font-size:30px}p{color:#bed0e4;overflow-wrap:anywhere}button,select{font:inherit;border:1px solid #57718b;border-radius:8px;padding:10px;background:#22364b;color:white;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:first-of-type{background:#65ead0;color:#092426}button:disabled{opacity:.45;cursor:default}label{display:block;margin-top:8px}#log{white-space:pre-wrap}#stop{border-color:#ee947d} @media(max-width:800px){main{grid-template-columns:1fr}}
@@ -3895,7 +3895,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if(start&&line=="KCS211-KONIEC")return set;
                 if(start&&line.StartsWith("• "))set.Add(line);
             }
-            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX235.");
+            throw new InvalidDataException("Wybierz pełny raport TXT z kontroli Windows FIX237.");
         }
         private void CheckWindow211(){
             var f=new Form{Text="Kontrola Windows przed i po naprawie",Size=new Size(970,690),MinimumSize=new Size(440,360),StartPosition=FormStartPosition.CenterParent};
@@ -5830,6 +5830,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
         private void SaveComparison191(string content,string heading198="Raport techniczny"){
             using(var picker=new SaveFileDialog{Filter="Dokument PDF|*.pdf",FileName="Porownanie_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".pdf"}){
                 if(picker.ShowDialog()!=DialogResult.OK)return;
+                string temporary=Path.Combine(Path.GetDirectoryName(picker.FileName),Guid.NewGuid().ToString("N")+".pdf");
                 try{
                     using(var doc=new System.Drawing.Printing.PrintDocument())
                     using(var title=new Font("Segoe UI",16,FontStyle.Bold))
@@ -5838,7 +5839,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                         doc.PrinterSettings.PrinterName="Microsoft Print to PDF";
                         if(!doc.PrinterSettings.IsValid)throw new InvalidOperationException("Włącz Microsoft Print to PDF w funkcjach Windows.");
                         doc.PrinterSettings.PrintToFile=true;
-                        doc.PrinterSettings.PrintFileName=picker.FileName;
+                        doc.PrinterSettings.PrintFileName=temporary;
                         doc.PrintController=new System.Drawing.Printing.StandardPrintController();
                         int page=0;
                         doc.PrintPage+=delegate(object sender,System.Drawing.Printing.PrintPageEventArgs ev){
@@ -5857,7 +5858,21 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                         };
                         doc.Print();
                     }
+                    using(var file=File.OpenRead(temporary)){
+                        byte[] header=new byte[5];
+                        if(file.Read(header,0,5)!=5||Encoding.ASCII.GetString(header)!="%PDF-")
+                            throw new IOException("Drukarka nie utworzyła raportu PDF.");
+                        int length=(int)Math.Min(file.Length,1024L);
+                        file.Seek(-length,SeekOrigin.End);
+                        byte[] tail=new byte[length];
+                        int read=file.Read(tail,0,length);
+                        if(!Encoding.ASCII.GetString(tail,0,read).TrimEnd().EndsWith("%%EOF",StringComparison.Ordinal))
+                            throw new IOException("Zapis PDF jest niekompletny.");
+                    }
+                    if(File.Exists(picker.FileName))File.Replace(temporary,picker.FileName,null);
+                    else File.Move(temporary,picker.FileName);
                 }catch(Exception ex){MessageBox.Show(ex.Message);}
+                finally{try{File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
             }
         }
         private Dictionary<string,double> ReadPeaks191(string file){
@@ -7684,7 +7699,7 @@ try{if(!gl)throw Error('Brak WebGL 2. Sprawdź przeglądarkę i sterownik.');let
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllText(consentFile,
                     "Accepted=" + DateTime.Now.ToString("o") + Environment.NewLine +
-                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX235" + Environment.NewLine,
+                    "Application=KOMPUTEROWE CENTRUM SERWISU - CENTRUM MIGRACJI I NAPRAW - FIX237" + Environment.NewLine,
                     Encoding.UTF8);
                 AppendLog("Zaakceptowano ostrzeżenie o używaniu programu na własną odpowiedzialność.");
                 return true;

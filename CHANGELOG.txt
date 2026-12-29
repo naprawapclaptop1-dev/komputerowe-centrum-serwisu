@@ -1,4 +1,6 @@
-﻿FIX235 • 1.0.0.142 — Bezpieczny zapis raportów TXT oraz rozróżnienie przerwania i limitu czasu testów.
+﻿FIX237 • 1.0.0.144 — Ochrona poprzedniego PDF podczas eksportu raportu diagnostycznego.
+FIX236 • 1.0.0.143 — Ochrona istniejących raportów TXT przeglądu i porównania laptopa podczas zapisu.
+FIX235 • 1.0.0.142 — Bezpieczny zapis raportów TXT oraz rozróżnienie przerwania i limitu czasu testów.
 FIX234 • 1.0.0.141 — Zbiorczy raport sesji diagnostycznej TXT.
 FIX233 • 1.0.0.140 — Ostatni wynik każdego narzędzia w otwartym oknie diagnostyki.
 FIX232 • 1.0.0.139 — Raport TXT z diagnostyki komputera i sieci.
